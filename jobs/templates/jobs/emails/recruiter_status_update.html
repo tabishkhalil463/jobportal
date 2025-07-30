@@ -1,0 +1,11 @@
+
+<html>
+  <body>
+    <h2>Application Status Updated</h2>
+    <p>Dear {{ recruiter.get_full_name|default:recruiter.username }},</p>
+    <p>You have updated the status of <strong>{{ candidate.first_name }} {{ candidate.last_name }}</strong>'s application for the position <strong>{{ job.title }}</strong> to: <strong>{{ status }}</strong>.</p>
+    <p>This is a confirmation that the candidate has been notified of this update.</p>
+    <br>
+    <p>Best regards,<br>JobPortal Team</p>
+  </body>
+</html> 

@@ -1,0 +1,130 @@
+/* Job Detail Page Styles */
+
+.header {
+    background: #22336b !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.navbar {
+    background: transparent !important;
+}
+.navbar .nav-links a, .navbar .nav-links .btn-link {
+    color: #fff !important;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+.navbar .nav-links a:hover, .navbar .nav-links .btn-link:hover {
+    color: #e91e63 !important;
+}
+.logo {
+    filter: brightness(0) invert(1);
+}
+
+.job-detail {
+    max-width: 900px;
+    margin: 2.5rem auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    padding: 2.5rem 2rem;
+}
+.job-header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #22336b;
+    margin-bottom: 0.5rem;
+}
+.job-header h2 {
+    font-size: 1.2rem;
+    color: #555;
+    margin-bottom: 1rem;
+}
+.job-meta {
+    font-size: 1rem;
+    color: #6c757d;
+    margin-bottom: 1.2rem;
+}
+.job-meta span {
+    margin-right: 18px;
+    color: #6c757d !important;
+    font-weight: 600;
+}
+.job-meta i.fa-tag,
+.job-meta i.fa-tags,
+.job-meta i.fa-clock,
+.job-meta i.fa-dollar-sign,
+.job-meta i.fa-briefcase {
+    color: #e91e63 !important;
+}
+.job-content h3 {
+    color: #22336b;
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-top: 1.5rem;
+    margin-bottom: 0.7rem;
+}
+.rich-text-content {
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+.job-actions {
+    margin-top: 2rem;
+    margin-bottom: 1.2rem;
+}
+.job-actions .btn {
+    font-size: 1.05rem;
+    padding: 0.5rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 600;
+    margin-right: 0.7rem;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.job-actions .btn-primary {
+    background: #22336b !important;
+    color: #fff !important;
+    border: 2px solid #22336b !important;
+}
+.job-actions .btn-primary:hover {
+    background: #e91e63 !important;
+    color: #fff !important;
+    border-color: #e91e63 !important;
+}
+.job-actions .btn.btn-success {
+    background: #27ae60 !important;
+    color: #fff !important;
+    border: 2px solid #27ae60 !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    padding: 0.5rem 1.5rem !important;
+    font-size: 1.05rem !important;
+    transition: background 0.2s, color 0.2s, border-color 0.2s !important;
+}
+.job-actions .btn.btn-success:hover,
+.job-actions .btn.btn-success:focus {
+    background: #219150 !important;
+    color: #fff !important;
+    border-color: #219150 !important;
+}
+.job-actions .btn-danger {
+    background: #e53935 !important;
+    color: #fff !important;
+    border: 2px solid #e53935 !important;
+}
+.job-actions .btn-danger:hover {
+    background: #b71c1c !important;
+    color: #fff !important;
+    border-color: #b71c1c !important;
+}
+.job-footer {
+    text-align: right;
+    color: #888;
+    font-size: 0.98rem;
+    margin-top: 2.2rem;
+}
+.job-footer p {
+    font-style: italic;
+}
+@media (max-width: 991px) {
+    .job-detail {
+        padding: 1.2rem 0.5rem;
+    }
+} 

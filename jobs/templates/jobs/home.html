@@ -1,0 +1,211 @@
+{% extends 'jobs/base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="hero-overlay">
+        <div class="container hero-inner">
+            <div class="hero-content">
+                <h1 class="hero-title" style="color: #fff;">Your Dream Job is Waiting</h1>
+            </div>
+            <div class="hero-filter-form search-style">
+                <form method="get" class="hero-search-row" action="/jobs/">
+                    <div class="search-field">
+                        <label class="search-label" for="search-job"><i class="fas fa-search"></i> Search Job</label>
+                        <input type="text" name="keyword" id="search-job" class="form-control search-input" placeholder="Keyword">
+                    </div>
+                    <div class="search-field">
+                        <label class="search-label" for="search-location"><i class="fas fa-map-marker-alt"></i> Location</label>
+                        <input type="text" name="location" id="search-location" class="form-control search-input" placeholder="Select Location">
+                    </div>
+                    <button type="submit" class="btn btn-search">Search</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Explore Categories Section -->
+<section id="explore-categories" class="categories-section container">
+    <div style="text-align: center;">
+        <h2 class="section-title">Explore Categories</h2>
+        <div class="categories-desc-custom">
+            <span class="desc-line1">
+                Browse through a variety of job categories to find the perfect match for your skills and interests. Whether you are <br>
+                <span class="desc-line2">looking for a role in technology, healthcare, design, or more, we've got you covered!</span>
+            </span>
+        </div>
+    </div>
+    <div class="row">
+        {% for category in categories %}
+        <div class="col-6 col-md-3 mb-4">
+            <a href="/jobs/?category={{ category.id }}" style="text-decoration:none;">
+                <div class="category-card">
+                    {% if category.name == 'Information Technology' %}
+                        <i class="fas fa-laptop-code"></i>
+                    {% elif category.name == 'Finance' %}
+                        <i class="fas fa-coins"></i>
+                    {% elif category.name == 'Marketing' %}
+                        <i class="fas fa-bullhorn"></i>
+                    {% elif category.name == 'Human Resources' %}
+                        <i class="fas fa-users"></i>
+                    {% elif category.name == 'Engineering' %}
+                        <i class="fas fa-cogs"></i>
+                    {% elif category.name == 'Healthcare' %}
+                        <i class="fas fa-heartbeat"></i>
+                    {% elif category.name == 'Education' %}
+                        <i class="fas fa-graduation-cap"></i>
+                    {% elif category.name == 'Sales' %}
+                        <i class="fas fa-chart-line"></i>
+                    {% elif category.name == 'Design' %}
+                        <i class="fas fa-paint-brush"></i>
+                    {% elif category.name == 'Customer Service' %}
+                        <i class="fas fa-headset"></i>
+                    {% else %}
+                        <i class="fas fa-briefcase"></i>
+                    {% endif %}
+                    <span>{{ category.name }}</span>
+                    <div style="font-size:0.98rem; color:#6c757d; font-weight:500; margin-top:0.2rem;">
+                        ({{ category.active_job_count }} Openings)
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Jobs List Section -->
+<section class="jobs-section">
+    <div style="text-align: center;">
+        <h2 class="section-title">Latest Jobs</h2>
+    </div>
+    <div class="row">
+        <div class="col-12">
+            {% for job in jobs %}
+            <div class="card mb-4 job-card job-flex">
+                <div class="job-main-info">
+                    <h2 class="card-title">{{ job.title }}</h2>
+                    <div class="job-meta">
+                        <span class="job-company">{{ job.company }}</span>
+                        <span><i class="fas fa-map-marker-alt"></i> {{ job.location }}</span>
+                        <span><i class="fas fa-clock"></i> {{ job.job_type }}</span>
+                        <span><i class="fas fa-dollar-sign"></i> {{ job.currency }} {{ job.salary_display|cut:job.get_currency_display }}</span>
+                    </div>
+                    <div class="rich-text-content">{{ job.description|safe|truncatewords:30 }}</div>
+                    <div class="job-posted">
+                        Posted on {{ job.posted_on|date:"M d, Y" }}
+                    </div>
+                </div>
+                <div class="job-actions-col">
+                    <a href="{% url 'job_detail' job.id %}" class="btn btn-outline-primary job-action-btn">View Details</a>
+                    {% if user.is_authenticated and user.userprofile.role == 'candidate' and user != job.employer %}
+                    <a href="{% url 'apply_job' job.id %}" class="btn btn-outline-success job-action-btn">Apply Now</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% empty %}
+            <div class="no-jobs">
+                <p>No jobs available at the moment. Please check back later.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="browse-all-btn">
+        <a href="/jobs/" class="btn btn-outline-primary btn-lg">Browse All Jobs</a>
+    </div>
+</section>
+
+<!-- About Us Section -->
+<section class="about-section">
+    <div style="text-align: center;">
+        <h2 class="section-title">About Us</h2>
+    </div>
+    <div class="about-content" style="max-width:1200px; margin:0 auto;">
+        <div style="display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center; margin-bottom:2.5rem;">
+            <div style="flex: 1 1 300px; min-width: 260px; max-width: 370px; background: none;">
+                <h4 style="color:#22336b; font-weight:600; margin-bottom:0.7rem;">Our Mission</h4>
+                <p style="color:#444; font-size:1.08rem; line-height:1.7;">At <strong>JobPortal</strong>, our mission is to bridge the gap between talented job seekers and top employers. We strive to make the job search and hiring process simple, transparent, and effective for everyone.</p>
+            </div>
+            <div style="flex: 1 1 300px; min-width: 260px; max-width: 370px; background: none;">
+                <h4 style="color:#22336b; font-weight:600; margin-bottom:0.7rem;">What We Offer</h4>
+                <p style="color:#444; font-size:1.08rem; line-height:1.7;">We provide a seamless platform for candidates to discover jobs, create standout profiles, and apply with ease. Employers can post jobs, manage applications, and find the perfect fit for their teams—all in one place.</p>
+            </div>
+            <div style="flex: 1 1 300px; min-width: 260px; max-width: 370px; background: none;">
+                <h4 style="color:#22336b; font-weight:600; margin-bottom:0.7rem;">Why Choose Us?</h4>
+                <p style="color:#444; font-size:1.08rem; line-height:1.7;">With smart search filters, a secure and user-friendly interface, and dedicated support, <strong>JobPortal</strong> is your trusted partner for career growth and talent acquisition. Join us and take your next step with confidence!</p>
+            </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center;">
+            <div style="flex: 1 1 300px; min-width: 260px; max-width: 370px; background: none;">
+                <h4 style="color:#22336b; font-weight:600; margin-bottom:0.7rem;">Our Values</h4>
+                <p style="color:#444; font-size:1.08rem; line-height:1.7;">Integrity, transparency, and innovation are at the heart of everything we do. We are committed to building a trustworthy and forward-thinking platform for all users.</p>
+            </div>
+            <div style="flex: 1 1 300px; min-width: 260px; max-width: 370px; background: none;">
+                <h4 style="color:#22336b; font-weight:600; margin-bottom:0.7rem;">Community Focus</h4>
+                <p style="color:#444; font-size:1.08rem; line-height:1.7;">We believe in the power of community. Our platform fosters connections, encourages growth, and supports both job seekers and employers at every step.</p>
+            </div>
+            <div style="flex: 1 1 300px; min-width: 260px; max-width: 370px; background: none;">
+                <h4 style="color:#22336b; font-weight:600; margin-bottom:0.7rem;">Continuous Improvement</h4>
+                <p style="color:#444; font-size:1.08rem; line-height:1.7;">We are always evolving. Feedback from our users drives us to enhance features, improve usability, and deliver the best possible experience.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+.rich-text-content {
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.rich-text-content ul {
+    list-style-type: disc;
+    margin-left: 20px;
+    margin-bottom: 15px;
+}
+
+.rich-text-content li {
+    margin-bottom: 8px;
+}
+
+.rich-text-content strong {
+    font-weight: 600;
+}
+
+.rich-text-content em {
+    font-style: italic;
+}
+
+.job-card {
+    margin-bottom: 20px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+}
+
+.job-meta {
+    margin: 10px 0;
+    color: #6c757d;
+}
+
+.job-meta span {
+    margin-right: 15px;
+}
+
+.job-actions {
+    margin-top: 15px;
+}
+
+.job-posted {
+    margin-top: 10px;
+    color: #6c757d;
+    font-size: 0.9em;
+}
+</style>
+{% endblock %}

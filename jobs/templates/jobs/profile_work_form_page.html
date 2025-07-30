@@ -1,0 +1,52 @@
+{% extends 'jobs/base.html' %}
+{% block content %}
+<div class="card mt-4">
+  <div class="card-header"><h4>Work Experience</h4></div>
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="form-row">
+        <div class="form-group col-md-6">{{ form.position.label_tag }}{{ form.position }}</div>
+        <div class="form-group col-md-6">{{ form.company.label_tag }}{{ form.company }}</div>
+      </div>
+      <div class="form-group">{{ form.start_date.label_tag }}{{ form.start_date }}</div>
+      <div class="form-group">
+        <label for="id_end_date">End date</label>
+        <div class="input-group">
+          {{ form.end_date }}
+          <div class="input-group-append d-flex align-items-center" style="margin-left: 15px;">
+            <div class="form-check mb-0" style="display: flex; align-items: center;">
+              {{ form.currently_working }}
+              <label class="form-check-label" for="id_currently_working" style="margin-left: 5px; margin-bottom: 0;">Currently Working Here</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">{{ form.description.label_tag }}{{ form.description }}</div>
+      <div class="d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary mr-2">Save</button>
+        <a href="{% url 'profile' %}?tab=work#work" class="btn btn-secondary">Cancel</a>
+      </div>
+      <script>
+        document.addEventListener('DOMContentLoaded', function() {
+          var checkbox = document.getElementById('id_currently_working');
+          var endDate = document.getElementById('id_end_date');
+          function toggleEndDate() {
+            if (checkbox.checked) {
+              endDate.disabled = true;
+              endDate.value = '';
+            } else {
+              endDate.disabled = false;
+            }
+          }
+          if (checkbox && endDate) {
+            checkbox.addEventListener('change', toggleEndDate);
+            toggleEndDate();
+          }
+        });
+      </script>
+    </form>
+  </div>
+</div>
+{% endblock %} 

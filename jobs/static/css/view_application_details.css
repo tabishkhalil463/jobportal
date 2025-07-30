@@ -1,0 +1,190 @@
+/* Recruiter View Application Details Custom Styles */
+
+body {
+    background: #f7f8fa;
+}
+
+.card {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 4px 24px rgba(34,51,107,0.10);
+    padding: 2.5rem 2.5rem 2rem 2.5rem;
+    border: none;
+}
+
+.section-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #22336b;
+    margin-top: 0.1rem;
+    margin-bottom: 1.1rem;
+    letter-spacing: 0.5px;
+    padding-left: 0.7rem;
+    text-align: center;
+    position: relative;
+    display: block;
+}
+
+.section-title::after {
+    content: '';
+    display: block;
+    margin: 0 auto;
+    margin-top: 0.7rem;
+    width: 70px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #22336b 0%, #e91e63 100%);
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+
+.section-title:hover::after {
+    width: 110px;
+}
+
+.section-title.sub {
+    color: #343a40 !important;
+    text-align: left !important;
+    padding-left: 0.7rem;
+    font-weight: 600;
+    display: block;
+}
+
+.section-title.sub::after {
+    display: none !important;
+    content: none !important;
+}
+
+.info-entry {
+    background: none !important;
+    border: none !important;
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+    margin-bottom: 1.2rem;
+    font-size: 1.08rem;
+    color: #343a40;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.info-entry strong {
+    color: #e91e63;
+    min-width: 140px;
+    font-weight: 600;
+    margin-right: 0.7rem;
+}
+.info-entry a {
+    color: #22336b;
+    font-weight: 600;
+    text-decoration: underline;
+    transition: color 0.18s;
+}
+.info-entry a:hover {
+    color: #e91e63;
+}
+
+.card-header {
+    background: none !important;
+    color: #22336b !important;
+    text-align: center;
+    border-radius: 12px 12px 0 0;
+    padding: 1.5rem 1rem;
+    margin-bottom: 2rem;
+    border-bottom: none !important;
+}
+
+.card-header h2 {
+    font-size: 2rem;
+    font-weight: 600;
+    margin-bottom: 0;
+    color: #343a40;
+    text-align: center;
+    position: relative;
+    display: inline-block;
+}
+
+.card-header h2::after {
+    content: '';
+    display: block;
+    margin: 0 auto;
+    margin-top: 0.7rem;
+    width: 70px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #22336b 0%, #e91e63 100%);
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+
+.card-header h2:hover::after {
+    width: 110px;
+}
+
+h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0;
+}
+
+.card {
+    max-width: 1000px;
+    margin: 3rem auto;
+}
+
+.edu-work-flex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    margin-bottom: 0;
+}
+.edu-work-flex .info-entry {
+    flex: 1 1 320px;
+    min-width: 220px;
+    margin-bottom: 0;
+}
+.edu-work-flex.single .info-entry {
+    width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 700px) {
+    .edu-work-flex {
+        flex-direction: column;
+        gap: 0.7rem;
+    }
+}
+
+.section-divider {
+    width: 100%;
+    height: 5px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #22336b 0%, #e91e63 100%);
+    margin: 2.2rem 0 2.2rem 0;
+    transition: height 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.section-divider:hover {
+    height: 9px;
+}
+
+.btn-secondary {
+    background: #22336b !important;
+    color: #fff !important;
+    border: 2px solid #22336b !important;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.5rem 1.3rem;
+    font-size: 1rem;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.btn-secondary:hover, .btn-secondary:focus {
+    background: #e91e63 !important;
+    color: #fff !important;
+    border-color: #e91e63 !important;
+}
+
+.navbar .btn-link {
+    color: #fff !important;
+    font-weight: 600;
+    transition: color 0.18s;
+}
+.navbar .btn-link:hover, .navbar .btn-link:focus {
+    color: #e91e63 !important;
+} 

@@ -1,0 +1,11 @@
+
+<html>
+  <body>
+    <h2>Application Status Updated for {{ job.title }}</h2>
+    <p>Dear {{ candidate.applicant.get_full_name|default:candidate.applicant.username }},</p>
+    <p>The status of your application for <strong>{{ job.title }}</strong> has been updated to: <strong>{{ status }}</strong>.</p>
+    <p>Please log in to your account to view more details.</p>
+    <br>
+    <p>Best regards,<br>JobPortal Team</p>
+  </body>
+</html> 

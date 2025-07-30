@@ -1,0 +1,204 @@
+{% extends 'jobs/base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap4-theme@1.0.0/dist/select2-bootstrap4.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="{% static 'css/profile.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<ul class="nav nav-tabs" id="profileTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <a class="nav-link active" id="profile-details-tab" data-toggle="tab" href="#profile-details" role="tab" aria-controls="profile-details" aria-selected="true">Profile Details</a>
+    </li>
+    <li class="nav-item" role="presentation">
+        <a class="nav-link" id="password-tab" data-toggle="tab" href="#password" role="tab" aria-controls="password" aria-selected="false">Update/Change Password</a>
+    </li>
+</ul>
+<div class="tab-content mt-3" id="profileTabsContent">
+    <div class="tab-pane fade show active" id="profile-details" role="tabpanel" aria-labelledby="profile-details-tab">
+        <h2 class="profile-section-heading">Personal Information</h2>
+        <form method="post" enctype="multipart/form-data" id="profile-form" novalidate>
+            {% csrf_token %}
+            {{ form.management_form }}
+            {{ education_formset.management_form }}
+            {{ work_formset.management_form }}
+            <div class="row">
+                <!-- First Name and Last Name -->
+                <div class="col-md-6 mb-3">
+                    <div class="form-group">
+                        <label for="id_first_name">First Name</label>
+                        {{ form.first_name }}
+                        {% if form.first_name.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.first_name.errors|join:", " }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="form-group">
+                        <label for="id_last_name">Last Name</label>
+                        {{ form.last_name }}
+                        {% if form.last_name.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.last_name.errors|join:", " }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <!-- Email and Phone -->
+                <div class="col-md-6 mb-3">
+                    <div class="form-group">
+                        <label for="id_email">Email</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.email.errors|join:", " }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="form-group">
+                        <label for="id_phone">Phone Number</label>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <img id="country-flag" src="https://flagcdn.com/24x18/pk.png" alt="Flag" style="width:24px;height:18px;border-radius:3px;border:1px solid #ccc;">
+                            <select class="form-control" id="country-code-select" style="max-width: 110px;">
+                                <option value="+92" data-flag="pk">+92 (PK)</option>
+                                <option value="+1" data-flag="us">+1 (US)</option>
+                                <option value="+44" data-flag="gb">+44 (UK)</option>
+                                <option value="+91" data-flag="in">+91 (IN)</option>
+                                <option value="+971" data-flag="ae">+971 (UAE)</option>
+                                <option value="+61" data-flag="au">+61 (AUS)</option>
+                                <option value="+81" data-flag="jp">+81 (JP)</option>
+                                <option value="+49" data-flag="de">+49 (DE)</option>
+                                <option value="+33" data-flag="fr">+33 (FR)</option>
+                                <option value="+86" data-flag="cn">+86 (CN)</option>
+                                <option value="+880" data-flag="bd">+880 (BD)</option>
+                                <option value="+7" data-flag="ru">+7 (RU)</option>
+                                <option value="+39" data-flag="it">+39 (IT)</option>
+                                <option value="+34" data-flag="es">+34 (ES)</option>
+                                <option value="+966" data-flag="sa">+966 (SA)</option>
+                                <option value="+20" data-flag="eg">+20 (EG)</option>
+                                <option value="+62" data-flag="id">+62 (ID)</option>
+                                <option value="+234" data-flag="ng">+234 (NG)</option>
+                                <option value="+90" data-flag="tr">+90 (TR)</option>
+                                <option value="+27" data-flag="za">+27 (ZA)</option>
+                                <option value="+82" data-flag="kr">+82 (KR)</option>
+                                <!-- Add more as needed -->
+                            </select>
+                            {{ form.phone }}
+                        </div>
+                        {% if form.phone.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.phone.errors|join:", " }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <!-- Bio -->
+                <div class="col-12 mb-3">
+                    <div class="form-group">
+                        <label for="id_bio">Bio{% if form.bio.field.required %}*{% endif %}</label>
+                        {{ form.bio }}
+                        {% if form.bio.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.bio.errors|join:", " }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end">
+                <button type="submit" name="update_profile" class="btn btn-primary" id="update-profile">Update Profile</button>
+            </div>
+        </form>
+    </div>
+    <div class="tab-pane fade" id="password" role="tabpanel" aria-labelledby="password-tab">
+        <h2 class="profile-section-heading">Update/Change Password</h2>
+        <form method="post" id="password-form">
+            {% csrf_token %}
+            {{ password_form|crispy }}
+            <div class="d-flex justify-content-end">
+            <button type="submit" name="change_password" class="btn btn-warning">Change Password</button>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="/static/js/profile.js"></script>
+<script>
+$(document).ready(function() {
+    // Handle file selection
+    $('#id_resume').on('change', function() {
+        var file = this.files[0];
+        if (file) {
+            // Update file input label
+            $(this).next('.custom-file-label').html(file.name);
+            
+            // Show preview
+            $('#preview-filename').text(file.name);
+            $('#preview-filesize').text(formatFileSize(file.size));
+            $('#resume-preview-container').show();
+            
+            // Hide current resume if exists
+            $('#current-resume').hide();
+        } else {
+            $('#resume-preview-container').hide();
+        }
+    });
+
+    // Handle resume removal - direct removal without confirmation
+    $(document).on('click', '.remove-resume', function(e) {
+        e.preventDefault();
+        
+        // Add hidden input for resume removal
+        if (!$('#remove_resume_flag').length) {
+            $('<input>').attr({
+                type: 'hidden',
+                id: 'remove_resume_flag',
+                name: 'remove_resume',
+                value: 'true'
+            }).appendTo('#profile-form');
+        }
+        
+        // Clear file input and update label
+        $('#id_resume').val('');
+        $('.custom-file-label').html('Choose file');
+        
+        // Hide all previews
+        $('#resume-preview-container').hide();
+        $('#current-resume').hide();
+        
+        // Submit the form
+        $('#profile-form').submit();
+    });
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Rename New Password Confirmation label
+    $("#password-form label[for='id_new_password2']").text('Confirm New Password');
+});
+</script>
+{% endblock %}

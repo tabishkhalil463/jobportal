@@ -1,0 +1,56 @@
+{% extends 'jobs/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/job_detail.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="job-detail">
+    <div class="job-header">
+        <h1>{{ job.title }}</h1>
+        <h2>{{ job.company }} - {{ job.location }}</h2>
+        <div class="job-meta">
+            <span><i class="fas fa-clock"></i> {{ job.job_type }}</span>
+            <span><i class="fas fa-dollar-sign"></i> {{ job.currency }} {{ job.salary_display|cut:job.get_currency_display }}</span>
+            <span><i class="fas fa-tag"></i> {{ job.category.name }}</span>
+        </div>
+    </div>
+    
+    <div class="job-content">
+        <div class="job-description">
+            
+            <h3>Job Description</h3>
+            <div class="rich-text-content">{{ job.description|safe }}</div>
+        </div>
+        
+        <div class="job-requirements">
+           
+            <h3>Requirements</h3>
+            <div class="rich-text-content">{{ job.requirements|safe }}</div>
+        </div>
+        
+        <div class="job-actions">
+          
+            {% if user.is_authenticated %}
+                {% if user.userprofile.role == 'recruiter' and user == job.employer %}
+                    <a href="{% url 'edit_job' job.id %}" class="btn btn-primary">Edit Job</a>
+                    <form action="{% url 'delete_job' job.id %}" method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this job?')">Delete Job</button>
+                    </form>
+                {% elif user.userprofile.role == 'candidate' %}
+                    <a href="{% url 'apply_job' job.id %}" class="btn btn-success">Apply Now</a>
+                {% endif %}
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-primary" style="background:#22336b; color:#fff; border:2px solid #22336b; font-weight:600; border-radius:8px; padding:0.5rem 1.5rem;">Login to Apply</a>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="job-footer">
+       
+        <p>Posted on {{ job.posted_on|date:"F d, Y" }} by {{ job.employer.first_name }} {{ job.employer.last_name }}</p>
+    </div>
+</div>
+{% endblock %}

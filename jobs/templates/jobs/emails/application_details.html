@@ -1,0 +1,50 @@
+
+<html>
+  <body>
+    <h2>New Application Details for {{ job.title }}</h2>
+    <p>Dear {{ recruiter.get_full_name|default:recruiter.username }},</p>
+    <p>You have received a new application for your job posting. Here are the application details:</p>
+    
+    <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0;">
+      <h3>Personal Information</h3>
+      <p><strong>Full Name:</strong> {{ candidate.first_name }} {{ candidate.last_name }}</p>
+      <p><strong>Email:</strong> {{ candidate.email }}</p>
+      <p><strong>Phone:</strong> {{ candidate.phone }}</p>
+      <p><strong>Location:</strong> {{ candidate.city }}, {{ candidate.province }}, {{ candidate.country }}</p>
+      {% if candidate.address %}
+        <p><strong>Address:</strong> {{ candidate.address }}</p>
+      {% endif %}
+      {% if candidate.referral_source %}
+        <p><strong>Referral Source:</strong> {{ candidate.referral_source }}</p>
+      {% endif %}
+      <p><strong>Skills:</strong> {{ candidate.skills }}</p>
+    </div>
+
+    <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0;">
+      <h3>Education Details</h3>
+      {% for edu in candidate.education_details.all %}
+        <p><strong>{{ edu.degree }}</strong> in {{ edu.major }} from {{ edu.university }} (CGPA: {{ edu.cgpa }}, Graduated: {{ edu.graduation_year|date:"Y" }})</p>
+      {% endfor %}
+    </div>
+
+    <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0;">
+      <h3>Work Experience</h3>
+      {% for work in candidate.work_experiences.all %}
+        {% if work.is_fresher == 'Yes' %}
+          <p>Fresher</p>
+        {% else %}
+          <p><strong>{{ work.position }}</strong> at {{ work.company }} 
+          {% if work.location %}({{ work.location }}){% endif %}
+          ({{ work.start_date|date:"M Y" }} - {% if work.currently_working %}Present{% else %}{{ work.end_date|date:"M Y" }}{% endif %})</p>
+          {% if work.description %}
+            <p>{{ work.description }}</p>
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <p>Please log in to your dashboard to view the complete application, including resume and cover letter.</p>
+    <br>
+    <p>Best regards,<br>JobPortal Team</p>
+  </body>
+</html> 

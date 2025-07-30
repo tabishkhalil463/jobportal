@@ -1,0 +1,293 @@
+/* Recruiter Dashboard Custom Styles */
+
+.recruiter-dashboard-heading {
+    border-bottom: none !important;
+    background: none !important;
+    text-align: center !important;
+    margin-bottom: 2rem;
+    display: inline-block;
+    width: auto;
+    color: #343a40;
+    font-weight: 600;
+    font-size: 2rem;
+    font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+    position: relative;
+}
+
+.recruiter-dashboard-heading::after {
+    content: '';
+    display: block;
+    margin: 0 auto;
+    margin-top: 0.7rem;
+    width: 70px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #22336b 0%, #e91e63 100%);
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+
+.recruiter-dashboard-heading:hover::after {
+    width: 110px;
+}
+
+.card-header:has(.recruiter-dashboard-heading) {
+    border-bottom: none !important;
+    background: none !important;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.card-header {
+    margin-bottom: 2.0rem !important;
+    margin-top: 3.5rem !important;
+}
+
+.job-listings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 2rem;
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+}
+
+.job-card {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 4px 24px rgba(34,51,107,0.10);
+    padding: 2rem 1.5rem 1.5rem 1.5rem;
+    transition: box-shadow 0.25s, transform 0.18s;
+    border: 2px solid #dbdee1 !important;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.job-card:hover {
+    box-shadow: 0 8px 32px rgba(233,30,99,0.13);
+    transform: translateY(-6px) scale(1.025);
+}
+
+.job-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #22336b;
+    margin-bottom: 0.7rem;
+}
+
+.job-meta {
+    font-size: 1rem;
+    color: #6c757d;
+    margin-bottom: 0.7rem;
+}
+
+.job-meta span {
+    margin-right: 18px;
+}
+
+.job-meta i {
+    color: #e91e63 !important;
+}
+
+.job-company i,
+.job-meta-row i,
+.job-salary i {
+    color: #e91e63 !important;
+}
+
+.job-card .btn-primary {
+    background: #22336b !important;
+    color: #fff !important;
+    border: 2px solid #22336b !important;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.5rem 1.3rem;
+    font-size: 1rem;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.job-card .btn-primary:hover, .job-card .btn-primary:focus {
+    background: #e91e63 !important;
+    color: #fff !important;
+    border-color: #e91e63 !important;
+}
+
+.job-company {
+    color: #555 !important;
+}
+
+.job-salary {
+    color: #6c757d !important;
+    font-weight: 600 !important;
+}
+
+.job-meta-row span {
+    color: #6c757d !important;
+    font-weight: 600 !important;
+}
+
+.job-applications-text {
+    color: #6c757d !important;
+    font-weight: 600 !important;
+}
+
+.nav-tabs {
+    border-bottom: none !important;
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-bottom: 2.2rem;
+}
+
+.nav-tabs .nav-link {
+    border: none !important;
+    border-radius: 18px 18px 0 0 !important;
+    background: #f5f6fa !important;
+    color: #22336b !important;
+    font-weight: 700;
+    padding: 0.85rem 2.2rem;
+    font-size: 1.13rem;
+    transition: background 0.22s, color 0.22s, box-shadow 0.22s;
+    box-shadow: 0 2px 8px rgba(34,51,107,0.06);
+    margin-bottom: -2px;
+}
+
+.nav-tabs .nav-link.active {
+    background: #fff !important;
+    color: #22336b !important;
+    box-shadow: 0 4px 16px rgba(34,51,107,0.10);
+    border-bottom: 2.5px solid #e91e63 !important;
+    z-index: 2;
+}
+
+.nav-tabs .nav-link:hover, .nav-tabs .nav-link:focus {
+    background: #fce4ef !important;
+    color: #e91e63 !important;
+}
+
+.tab-content {
+    background: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+.tab-pane .table {
+    width: 100%;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(34,51,107,0.10);
+    overflow: hidden;
+    margin-top: 1.2rem;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.tab-pane .table th {
+    background: #22336b;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.08rem;
+    border: none;
+    padding: 1rem 0.7rem;
+    letter-spacing: 0.5px;
+}
+
+.tab-pane .table td {
+    background: #f8f9fb;
+    color: #343a40;
+    font-size: 1.04rem;
+    border: none;
+    padding: 0.85rem 0.7rem;
+    vertical-align: middle;
+    font-weight: 500;
+}
+
+.tab-pane .table tbody tr:nth-child(even) td {
+    background: #f1f3f7;
+}
+
+.tab-pane .table tbody tr:hover td {
+    background: inherit !important;
+    color: inherit !important;
+    transition: none;
+}
+
+.tab-pane .table thead tr {
+    border-radius: 16px 16px 0 0;
+}
+
+.tab-pane .table th:first-child {
+    border-top-left-radius: 16px;
+}
+.tab-pane .table th:last-child {
+    border-top-right-radius: 16px;
+}
+
+.tab-pane .table .btn-link {
+    color: #22336b !important;
+    font-weight: 600;
+    text-decoration: underline;
+    transition: color 0.18s;
+    padding: 0;
+}
+.tab-pane .table .btn-link:hover, .tab-pane .table .btn-link:focus {
+    color: #e91e63 !important;
+    text-decoration: underline;
+}
+
+.tab-pane .table .btn-primary {
+    background: #22336b !important;
+    color: #fff !important;
+    border: 2px solid #22336b !important;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.5rem 1.3rem;
+    font-size: 1rem;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.tab-pane .table .btn-primary:hover, .tab-pane .table .btn-primary:focus {
+    background: #e91e63 !important;
+    color: #fff !important;
+    border-color: #e91e63 !important;
+}
+
+.navbar .btn-link {
+    color: #fff !important;
+    font-weight: 600;
+    transition: color 0.18s;
+}
+.navbar .btn-link:hover, .navbar .btn-link:focus {
+    color: #e91e63 !important;
+}
+
+.tab-pane .table td:nth-child(6) {
+    padding-right: 0.4rem !important;
+}
+.tab-pane .table td:nth-child(7) {
+    padding-left: 0.4rem !important;
+}
+
+.tab-pane .table th:nth-child(6),
+.tab-pane .table td:nth-child(6) {
+    width: 140px;
+    min-width: 110px;
+    max-width: 100px;
+}
+
+.btn-primary {
+    background: #22336b !important;
+    color: #fff !important;
+    border: 2px solid #22336b !important;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.5rem 1.3rem;
+    font-size: 1rem;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.btn-primary:hover, .btn-primary:focus {
+    background: #e91e63 !important;
+    color: #fff !important;
+    border-color: #e91e63 !important;
+} 

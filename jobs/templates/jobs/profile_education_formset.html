@@ -1,0 +1,32 @@
+
+{{ formset.management_form }}
+<div id="education-formset">
+  {% for form in formset %}
+  <div class="education-entry">
+    {{ form.id }}
+    {# --- FORM FIELDS: Education fields --- #}
+    {% for field in form.visible_fields %}
+      {% if field.name != 'user' and field.name != 'DELETE' %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}*{% endif %}</label>
+          {{ field }}
+          {% if field.name in 'university,degree,major' %}
+            <input type="text" name="{{ field.name|slice:":-9" }}-other_{{ field.name }}" class="form-control other-field" style="display:none;" placeholder="Enter {{ field.label|lower }}">
+          {% endif %}
+          <div class="invalid-feedback" id="{{ field.id_for_label}}-error"></div>
+        </div>
+      {% endif %}
+    {% endfor %}
+    {{ form.DELETE.as_hidden }}
+    <button type="button" class="btn btn-danger remove-education">Remove</button>
+  </div>
+  {% endfor %}
+</div>
+<div class="d-flex justify-content-between mt-3">
+  <button type="button" class="btn btn-secondary" id="education-back">Back</button>
+  <button type="button" class="btn btn-success" id="add-education">Add</button>
+  <button type="submit" class="btn btn-primary" id="education-next">Next</button>
+</div>
+{% block extra_js %}
+<script src="/static/js/profile_education_formset.js"></script>
+{% endblock %} 

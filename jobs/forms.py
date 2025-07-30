@@ -1,0 +1,471 @@
+from django import forms
+from django.forms import inlineformset_factory, modelformset_factory
+from .models import Job, JobApplication, JobCategory, UserProfile, CandidateApplication, EducationDetail, WorkExperience
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
+import uuid
+
+PAKISTANI_UNIVERSITIES = [
+    ('', 'Select a university'),
+    ('NUST', 'National University of Sciences and Technology (NUST)'),
+    ('LUMS', 'Lahore University of Management Sciences (LUMS)'),
+    ('UET', 'University of Engineering and Technology (UET)'),
+    ('PU', 'University of the Punjab'),
+    ('KU', 'University of Karachi'),
+    ('COMSATS', 'COMSATS University Islamabad'),
+    ('QAU', 'Quaid-i-Azam University'),
+    ('Aga Khan', 'Aga Khan University'),
+    ('IBA', 'Institute of Business Administration'),
+    ('GCU', 'Government College University'),
+    ('Other', 'Other'),
+]
+
+DEGREES = [
+    ('', 'Select a degree'),
+    ('BS', 'Bachelor of Science (BS)'),
+    ('MS', 'Master of Science (MS)'),
+    ('BEd', 'Bachelor of Education (BEd)'),
+    ('BSc', 'Bachelor of Science (BSc)'),
+    ('PhD', 'Doctor of Philosophy (PhD)'),
+    ('BA', 'Bachelor of Arts (BA)'),
+    ('MA', 'Master of Arts (MA)'),
+    ('MBA', 'Master of Business Administration (MBA)'),
+    ('Other', 'Other'),
+]
+
+MAJORS = [
+    ('', 'Select a major'),
+    ('Computer Science', 'Computer Science'),
+    ('Electrical Engineering', 'Electrical Engineering'),
+    ('Business Administration', 'Business Administration'),
+    ('Mechanical Engineering', 'Mechanical Engineering'),
+    ('Software Engineering', 'Software Engineering'),
+    ('Civil Engineering', 'Civil Engineering'),
+    ('Mathematics', 'Mathematics'),
+    ('Physics', 'Physics'),
+    ('Chemistry', 'Chemistry'),
+    ('Economics', 'Economics'),
+    ('Other', 'Other'),
+]
+
+PAKISTAN_CITIES_FULL = [
+    ('', 'Select a city'),
+    ('Karachi, Sindh, Pakistan', 'Karachi, Sindh, Pakistan'),
+    ('Lahore, Punjab, Pakistan', 'Lahore, Punjab, Pakistan'),
+    ('Islamabad, Islamabad Capital Territory, Pakistan', 'Islamabad, Islamabad Capital Territory, Pakistan'),
+    ('Rawalpindi, Punjab, Pakistan', 'Rawalpindi, Punjab, Pakistan'),
+    ('Faisalabad, Punjab, Pakistan', 'Faisalabad, Punjab, Pakistan'),
+    ('Multan, Punjab, Pakistan', 'Multan, Punjab, Pakistan'),
+    ('Peshawar, Khyber Pakhtunkhwa, Pakistan', 'Peshawar, Khyber Pakhtunkhwa, Pakistan'),
+    ('Quetta, Balochistan, Pakistan', 'Quetta, Balochistan, Pakistan'),
+    ('Sialkot, Punjab, Pakistan', 'Sialkot, Punjab, Pakistan'),
+    ('Gujranwala, Punjab, Pakistan', 'Gujranwala, Punjab, Pakistan'),
+    ('Hyderabad, Sindh, Pakistan', 'Hyderabad, Sindh, Pakistan'),
+    ('Sargodha, Punjab, Pakistan', 'Sargodha, Punjab, Pakistan'),
+    ('Bahawalpur, Punjab, Pakistan', 'Bahawalpur, Punjab, Pakistan'),
+    ('Sukkur, Sindh, Pakistan', 'Sukkur, Sindh, Pakistan'),
+    ('Larkana, Sindh, Pakistan', 'Larkana, Sindh, Pakistan'),
+    ('Sheikhupura, Punjab, Pakistan', 'Sheikhupura, Punjab, Pakistan'),
+    ('Jhang, Punjab, Pakistan', 'Jhang, Punjab, Pakistan'),
+    ('Rahim Yar Khan, Punjab, Pakistan', 'Rahim Yar Khan, Punjab, Pakistan'),
+    ('Mardan, Khyber Pakhtunkhwa, Pakistan', 'Mardan, Khyber Pakhtunkhwa, Pakistan'),
+    ('Kasur, Punjab, Pakistan', 'Kasur, Punjab, Pakistan'),
+    ('Sahiwal, Punjab, Pakistan', 'Sahiwal, Punjab, Pakistan'),
+    ('Okara, Punjab, Pakistan', 'Okara, Punjab, Pakistan'),
+    ('Wah Cantt, Punjab, Pakistan', 'Wah Cantt, Punjab, Pakistan'),
+    ('Dera Ghazi Khan, Punjab, Pakistan', 'Dera Ghazi Khan, Punjab, Pakistan'),
+    ('Mirpur Khas, Sindh, Pakistan', 'Mirpur Khas, Sindh, Pakistan'),
+    ('Nawabshah, Sindh, Pakistan', 'Nawabshah, Sindh, Pakistan'),
+    ('Mingora, Khyber Pakhtunkhwa, Pakistan', 'Mingora, Khyber Pakhtunkhwa, Pakistan'),
+    ('Chiniot, Punjab, Pakistan', 'Chiniot, Punjab, Pakistan'),
+    ('Kamoke, Punjab, Pakistan', 'Kamoke, Punjab, Pakistan'),
+    ('Mandi Bahauddin, Punjab, Pakistan', 'Mandi Bahauddin, Punjab, Pakistan'),
+    ('Jhelum, Punjab, Pakistan', 'Jhelum, Punjab, Pakistan'),
+    ('Khanewal, Punjab, Pakistan', 'Khanewal, Punjab, Pakistan'),
+    ('Hafizabad, Punjab, Pakistan', 'Hafizabad, Punjab, Pakistan'),
+    ('Kohat, Khyber Pakhtunkhwa, Pakistan', 'Kohat, Khyber Pakhtunkhwa, Pakistan'),
+    ('Jacobabad, Sindh, Pakistan', 'Jacobabad, Sindh, Pakistan'),
+    ('Shikarpur, Sindh, Pakistan', 'Shikarpur, Sindh, Pakistan'),
+    ('Muzaffargarh, Punjab, Pakistan', 'Muzaffargarh, Punjab, Pakistan'),
+    ('Khanpur, Punjab, Pakistan', 'Khanpur, Punjab, Pakistan'),
+    ('Gojra, Punjab, Pakistan', 'Gojra, Punjab, Pakistan'),
+    ('Bahawalnagar, Punjab, Pakistan', 'Bahawalnagar, Punjab, Pakistan'),
+    ('Abbottabad, Khyber Pakhtunkhwa, Pakistan', 'Abbottabad, Khyber Pakhtunkhwa, Pakistan'),
+    ('Lahore, Pakistan', 'Lahore, Pakistan'),
+    ('Karachi, Pakistan', 'Karachi, Pakistan'),
+    ('Lahore', 'Lahore'),
+    ('Karachi', 'Karachi'),
+    ('Other', 'Other'),
+]
+
+IT_SKILLS = [
+    ('Python', 'Python'),
+    ('Java', 'Java'),
+    ('JavaScript', 'JavaScript'),
+    ('C++', 'C++'),
+    ('C#', 'C#'),
+    ('SQL', 'SQL'),
+    ('HTML/CSS', 'HTML/CSS'),
+    ('React', 'React'),
+    ('Node.js', 'Node.js'),
+    ('Django', 'Django'),
+    ('Flutter', 'Flutter'),
+    ('AWS', 'AWS'),
+    ('Docker', 'Docker'),
+    ('Kubernetes', 'Kubernetes'),
+    ('Machine Learning', 'Machine Learning'),
+    ('Data Analysis', 'Data Analysis'),
+]
+
+# JobForm: Form for creating and editing Job postings
+class JobForm(forms.ModelForm):
+    location = forms.ChoiceField(choices=PAKISTAN_CITIES_FULL, required=True, widget=forms.Select(attrs={'class': 'form-control'}))
+    class Meta:
+        model = Job
+        fields = ['title', 'company', 'location', 'category', 'salary', 'currency',
+                 'description', 'requirements', 'job_type']
+        widgets = {
+            'title': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Enter job title'
+            }),
+            'company': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Enter company name'
+            }),
+            'category': forms.Select(attrs={'class': 'form-control'}),
+            'description': forms.Textarea(attrs={
+                'class': 'form-control rich-text-editor',
+                'rows': 10,
+                'placeholder': 'Enter your Description'
+            }),
+            'requirements': forms.Textarea(attrs={
+                'class': 'form-control rich-text-editor',
+                'rows': 10,
+                'placeholder': 'Enter your Requirements'
+            }),
+            'salary': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Enter salary amount'
+            }),
+            'currency': forms.Select(attrs={
+                'class': 'form-control',
+                'id': 'currency-select'
+            }),
+        }
+    
+    def __init__(self, *args, **kwargs):
+        super(JobForm, self).__init__(*args, **kwargs)
+        self.fields['category'].queryset = JobCategory.objects.all()  # type: ignore
+        self.fields['category'].empty_label = "Select a category"
+        if not JobCategory.objects.exists():  # type: ignore
+            self.fields['category'].help_text = "No categories available. Please contact the administrator."
+        
+        for field_name, field in self.fields.items():
+            if field_name not in ['description', 'requirements']:  # Skip rich text fields
+                field.widget.attrs['class'] = 'form-control'
+        # Only add empty option and set initial if not editing an instance
+        if not self.instance or not self.instance.pk:
+            currency_choices = [('', 'Select currency')] + [c for c in self.fields['currency'].choices if c[0] != '']
+            self.fields['currency'].choices = currency_choices
+            self.fields['currency'].initial = ''
+        else:
+            # Editing: don't prepend empty, keep current value
+            self.fields['currency'].choices = [c for c in self.fields['currency'].choices if c[0] != '']
+
+# CandidateApplicationForm: Form for candidate job applications
+class CandidateApplicationForm(forms.ModelForm):
+    skills = forms.MultipleChoiceField(choices=IT_SKILLS, widget=forms.SelectMultiple(attrs={'class': 'form-control'}), required=True)
+    
+    class Meta:
+        model = CandidateApplication
+        fields = ['first_name', 'last_name', 'email', 'phone', 'country', 'province', 'city', 
+                  'address', 'referral_source', 'resume', 'cover_letter', 'skills']
+        widgets = {
+            'address': forms.Textarea(attrs={'rows': 4, 'class': 'form-control'}),
+            'referral_source': forms.Select(attrs={'class': 'form-control'}),
+            'resume': forms.FileInput(attrs={'class': 'form-control'}),
+            'cover_letter': forms.FileInput(attrs={'class': 'form-control'}),
+        }
+    
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+        self.fields['skills'].choices = IT_SKILLS
+        self.fields['skills'].widget.attrs['class'] += ' select2'
+        for field_name, field in self.fields.items():
+            field.widget.attrs['class'] = field.widget.attrs.get('class', '') + ' form-control'
+            if field.required:
+                field.widget.attrs['required'] = 'required'
+        self.fields['cover_letter'].required = False
+        self.fields['address'].required = False
+        self.fields['referral_source'].required = False
+        
+        # Hide resume field for recruiters
+        if self.user and hasattr(self.user, 'userprofile') and self.user.userprofile.role == 'recruiter':
+            del self.fields['resume']
+
+    # Validate that at least one skill is selected
+    def clean_skills(self):
+        skills = self.cleaned_data['skills']
+        if not skills:
+            raise forms.ValidationError("At least one skill is required.")
+        return ','.join(skills)
+
+# EducationDetailForm: Form for candidate's education details
+class EducationDetailForm(forms.ModelForm):
+    university = forms.ChoiceField(choices=PAKISTANI_UNIVERSITIES, widget=forms.Select(attrs={'class': 'form-control', 'required': 'required'}))
+    degree = forms.ChoiceField(choices=DEGREES, widget=forms.Select(attrs={'class': 'form-control', 'required': 'required'}))
+    major = forms.ChoiceField(choices=MAJORS, widget=forms.Select(attrs={'class': 'form-control', 'required': 'required'}))
+    graduation_year = forms.DateField(widget=forms.DateInput(attrs={'class': 'form-control datepicker', 'required': 'required'}))
+    
+    class Meta:
+        model = EducationDetail
+        fields = ['university', 'degree', 'major', 'cgpa', 'graduation_year']
+        widgets = {
+            'cgpa': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'max': '4', 'class': 'form-control', 'required': 'required'}),
+        }
+
+    # Custom validation for university field
+    def clean_university(self):
+        university = self.cleaned_data['university']
+        if university == 'Other':
+            other_university = self.data.get('other_university')
+            if not other_university:
+                raise forms.ValidationError("Please specify the university name.")
+            return other_university
+        return university
+
+    # Custom validation for degree field
+    def clean_degree(self):
+        degree = self.cleaned_data['degree']
+        if degree == 'Other':
+            other_degree = self.data.get('other_degree')
+            if not other_degree:
+                raise forms.ValidationError("Please specify the degree.")
+            return other_degree
+        return degree
+
+    # Custom validation for major field
+    def clean_major(self):
+        major = self.cleaned_data['major']
+        if major == 'Other':
+            other_major = self.data.get('other_major')
+            if not other_major:
+                raise forms.ValidationError("Please specify the major.")
+            return other_major
+        return major
+
+# WorkExperienceForm: Form for candidate's work experience
+class WorkExperienceForm(forms.ModelForm):
+    class Meta:
+        model = WorkExperience
+        fields = ['company', 'position', 'location', 'start_date', 'end_date', 'currently_working', 'description']
+        widgets = {
+            'position': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Job Title'}),
+            'company': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Company'}),
+            'location': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Location'}),
+            'start_date': forms.DateInput(attrs={'type': 'date'}),
+            'end_date': forms.DateInput(attrs={'type': 'date'}),
+            'description': forms.Textarea(attrs={'rows': 4}),
+        }
+
+    # Custom validation for end date
+    def clean(self):
+        cleaned_data = super().clean()
+        currently_working = cleaned_data.get('currently_working')
+        end_date = cleaned_data.get('end_date')
+
+        if not currently_working and not end_date:
+            raise forms.ValidationError("End date is required if you're not currently working here.")
+
+        return cleaned_data
+
+# Inline formset for candidate's education details
+EducationDetailFormSet = inlineformset_factory(
+    CandidateApplication,
+    EducationDetail,
+    form=EducationDetailForm,
+    extra=1,
+    can_delete=True
+)
+
+# Inline formset for candidate's work experience
+WorkExperienceFormSet = inlineformset_factory(
+    CandidateApplication,
+    WorkExperience,
+    form=WorkExperienceForm,
+    extra=1,
+    can_delete=True
+)
+
+# CustomUserCreationForm: Registration form for new users
+class CustomUserCreationForm(UserCreationForm):
+    first_name = forms.CharField(max_length=30, required=True)
+    last_name = forms.CharField(max_length=30, required=True)
+    email = forms.EmailField(required=True)
+    role = forms.ChoiceField(
+        choices=UserProfile.ROLE_CHOICES,
+        widget=forms.RadioSelect,
+        required=True,
+        label="I am"
+    )
+
+    class Meta:
+        model = User
+        fields = ('first_name', 'last_name', 'email', 'role', 'password1', 'password2')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field_name, field in self.fields.items():
+            field.widget.attrs['class'] = 'form-control'
+        self.fields['first_name'].widget.attrs['placeholder'] = 'First name'
+        self.fields['last_name'].widget.attrs['placeholder'] = 'Last name'
+        self.fields['email'].widget.attrs['placeholder'] = 'Email'
+        self.fields['password1'].widget.attrs['placeholder'] = 'Password'
+        self.fields['password2'].widget.attrs['placeholder'] = 'Confirm Password'
+        self.fields['password1'].widget.attrs['id'] = 'password1'
+        self.fields['password2'].widget.attrs['id'] = 'password2'
+        self.fields['password1'].help_text = ''
+        self.fields['password2'].help_text = ''
+        self.fields['password2'].label = 'Confirm Password'
+
+    # Ensure email is unique
+    def clean_email(self):
+        email = self.cleaned_data['email']
+        if User.objects.filter(email=email).exists():
+            raise forms.ValidationError("A user with this email already exists.")
+        return email
+
+    # Save user and set role in profile
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.first_name = self.cleaned_data['first_name']
+        user.last_name = self.cleaned_data['last_name']
+        user.email = self.cleaned_data['email']
+        email_prefix = user.email.split('@')[0]
+        base_username = email_prefix[:30].replace('.', '_').replace('@', '_')
+        username = base_username
+        counter = 1
+        while User.objects.filter(username=username).exists():
+            username = f"{base_username}_{counter}"
+            counter += 1
+        user.username = username
+        if commit:
+            user.save()
+            profile = user.userprofile
+            profile.role = self.cleaned_data['role']
+            profile.save()
+        return user
+
+# ProfileForm: Form for updating user profile
+class ProfileForm(forms.ModelForm):
+    first_name = forms.CharField(max_length=30, required=True)
+    last_name = forms.CharField(max_length=30, required=True)
+    email = forms.EmailField(required=True)
+    
+    class Meta:
+        model = UserProfile
+        fields = ['first_name', 'last_name', 'email', 'phone', 'bio']
+        
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+        if self.user:
+            self.fields['first_name'].initial = self.user.first_name
+            self.fields['last_name'].initial = self.user.last_name
+            self.fields['email'].initial = self.user.email
+        self.fields['phone'].required = False
+        self.fields['bio'].required = False
+        for field_name, field in self.fields.items():
+            field.widget.attrs['class'] = 'form-control'
+            
+        # Hide resume field for recruiters
+        if 'resume' in self.fields:
+            del self.fields['resume']
+
+    # Save profile and update user fields
+    def save(self, commit=True):
+        profile = super().save(commit=False)
+        if self.user:
+            self.user.first_name = self.cleaned_data['first_name']
+            self.user.last_name = self.cleaned_data['last_name']
+            self.user.email = self.cleaned_data['email']
+            if commit:
+                self.user.save()
+                # Handle resume upload
+                resume = self.cleaned_data.get('resume')
+                if resume:
+                    profile.resume = resume
+                    profile.original_resume_name = resume.name
+                profile.save()
+        return profile
+
+# EmailAuthenticationForm: Custom login form using email
+class EmailAuthenticationForm(forms.Form):
+    email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Email'}))
+    password = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Password', 'id': 'password'}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.label_suffix = ''
+
+    # Authenticate user by email and password
+    def clean(self):
+        cleaned_data = super().clean()
+        email = cleaned_data.get('email')
+        password = cleaned_data.get('password')
+        
+        if email and password:
+            from django.contrib.auth import authenticate
+            user = authenticate(email=email, password=password)
+            if user is None:
+                raise forms.ValidationError("Invalid email or password.")
+            cleaned_data['user'] = user
+        return cleaned_data
+
+# ProfileEducationForm: Form for editing education in user profile
+class ProfileEducationForm(forms.ModelForm):
+    university = forms.ChoiceField(choices=PAKISTANI_UNIVERSITIES, widget=forms.Select(attrs={'class': 'form-control', 'required': 'required'}))
+    degree = forms.ChoiceField(choices=DEGREES, widget=forms.Select(attrs={'class': 'form-control', 'required': 'required'}))
+    major = forms.ChoiceField(choices=MAJORS, widget=forms.Select(attrs={'class': 'form-control', 'required': 'required'}))
+    graduation_year = forms.DateField(widget=forms.DateInput(attrs={'class': 'form-control datepicker', 'required': 'required'}))
+
+    class Meta:
+        model = EducationDetail
+        exclude = ['application']
+        widgets = {
+            'cgpa': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'max': '4', 'class': 'form-control', 'required': 'required'}),
+        }
+
+# ProfileWorkExperienceForm: Form for editing work experience in user profile
+class ProfileWorkExperienceForm(forms.ModelForm):
+    start_date = forms.DateField(widget=forms.DateInput(attrs={'class': 'form-control datepicker', 'type': 'date'}), required=True)
+    end_date = forms.DateField(widget=forms.DateInput(attrs={'class': 'form-control datepicker', 'type': 'date'}), required=False)
+
+    class Meta:
+        model = WorkExperience
+        fields = ['position', 'company', 'currently_working', 'start_date', 'end_date', 'description']
+        widgets = {
+            'position': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Job Title'}),
+            'company': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Company'}),
+            'currently_working': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Description'}),
+        }
+
+    # Custom validation for end date
+    def clean(self):
+        cleaned_data = super().clean()
+        currently_working = cleaned_data.get('currently_working')
+        end_date = cleaned_data.get('end_date')
+        if not currently_working and not end_date:
+            self.add_error('end_date', "End date is required if you're not currently working here.")
+        return cleaned_data
+
+# Model formset for editing education in user profile
+ProfileEducationFormSet = modelformset_factory(
+    EducationDetail,
+    form=ProfileEducationForm,
+    extra=1,
+    can_delete=True
+)

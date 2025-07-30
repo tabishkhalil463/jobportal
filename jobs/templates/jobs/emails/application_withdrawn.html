@@ -1,0 +1,11 @@
+
+<html>
+  <body>
+    <h2>Application Withdrawn for {{ job.title }}</h2>
+    <p>Dear {{ recruiter.get_full_name|default:recruiter.username }},</p>
+    <p>The candidate <strong>{{ candidate.applicant.get_full_name|default:candidate.applicant.username }}</strong> ({{ candidate.email }}) has withdrawn their application for your job posting: <strong>{{ job.title }}</strong>.</p>
+    <p>You may review your applications dashboard for more details.</p>
+    <br>
+    <p>Best regards,<br>JobPortal Team</p>
+  </body>
+</html> 

@@ -1,0 +1,12 @@
+
+<html>
+  <body>
+    <h2>New Application for {{ job.title }}</h2>
+    <p>Dear {{ recruiter.get_full_name|default:recruiter.username }},</p>
+    <p>You have received a new application for your job posting: <strong>{{ job.title }}</strong>.</p>
+    <p>Candidate: {{ candidate.get_full_name|default:candidate.username }} ({{ candidate.email }})</p>
+    <p>Please log in to your dashboard to review the application.</p>
+    <br>
+    <p>Best regards,<br>JobPortal Team</p>
+  </body>
+</html> 

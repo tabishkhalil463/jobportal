@@ -1,0 +1,87 @@
+{% extends 'jobs/base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/view_application_details.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Application Details for {{ application.job.title }}</h2>
+    </div>
+    <div class="card-body">
+        <div class="section-title">Personal Information</div>
+        <div class="edu-work-flex single">
+            <div class="info-entry"><strong>Full Name:</strong> {{ application.candidate_application.first_name }} {{ application.candidate_application.last_name }}</div>
+        </div>
+        <div class="edu-work-flex">
+            <div class="info-entry"><strong>Email:</strong> {{ application.candidate_application.email }}</div>
+            <div class="info-entry"><strong>Phone No :</strong> {{ application.candidate_application.phone }}</div>
+        </div>
+        <div class="edu-work-flex">
+            <div class="info-entry"><strong>Resume:</strong> {% if application.candidate_application.resume %}<a href="{{ application.candidate_application.resume.url }}" target="_blank">Download</a>{% else %}Resume not provided{% endif %}</div>
+            {% if application.candidate_application.cover_letter %}
+                <div class="info-entry"><strong>Cover Letter:</strong> <a href="{{ application.candidate_application.cover_letter.url }}" target="_blank">Download</a></div>
+            {% else %}
+                <div class="info-entry"><strong>Cover Letter:</strong> Cover letter not provided</div>
+            {% endif %}
+        </div>
+        <div class="edu-work-flex">
+            <div class="info-entry"><strong>Address:</strong> {% if application.candidate_application.address %}{{ application.candidate_application.address }}{% else %}Address not provided{% endif %}</div>
+        </div>
+        <div class="edu-work-flex">
+            <div class="info-entry"><strong>Location:</strong> {% if application.candidate_application.city or application.candidate_application.province or application.candidate_application.country %}{{ application.candidate_application.city }}, {{ application.candidate_application.province }}, {{ application.candidate_application.country }}{% else %}Location not provided{% endif %}</div>
+            <div class="info-entry"><strong>Referral Source:</strong> {% if application.candidate_application.referral_source %}{{ application.candidate_application.referral_source }}{% else %}Referral source not provided{% endif %}</div>
+        </div>
+        <div class="edu-work-flex single">
+            <div class="info-entry"><strong>Skills:</strong> {% if application.candidate_application.skills %}{{ application.candidate_application.skills|unique_skills }}{% else %}Skills not provided{% endif %}</div>
+        </div>
+        <div class="section-divider"></div>
+        <div class="section-title">Education Details</div>
+        {% for edu in application.candidate_application.education_details.all %}
+            {% if application.candidate_application.education_details.count > 1 %}
+                <div class="section-title sub" style="font-size:1.08rem; margin-top:1.2rem; margin-bottom:0.5rem;">Education {{ forloop.counter }}</div>
+            {% endif %}
+            <div class="edu-work-flex">
+                <div class="info-entry"><strong>University:</strong> {{ edu.university|university_full_name }}</div>
+            </div>
+            <div class="edu-work-flex">
+                <div class="info-entry"><strong>Degree:</strong> {{ edu.degree|degree_full_name }}</div>
+                <div class="info-entry"><strong>Major:</strong> {{ edu.major }}</div>
+            </div>
+            <div class="edu-work-flex">
+                <div class="info-entry"><strong>CGPA:</strong> {{ edu.cgpa }}</div>
+                <div class="info-entry"><strong>Graduated:</strong> {{ edu.graduation_year|date:"j F Y" }}</div>
+            </div>
+        {% empty %}
+            <div class="info-entry">No education details provided.</div>
+        {% endfor %}
+        <div class="section-divider"></div>
+        <div class="section-title">Work Experience</div>
+        {% for work in application.candidate_application.work_experiences.all %}
+            {% if application.candidate_application.work_experiences.count > 1 %}
+                <div class="section-title sub" style="font-size:1.08rem; margin-top:1.2rem; margin-bottom:0.5rem;">Work Experience {{ forloop.counter }}</div>
+            {% endif %}
+            <div class="edu-work-flex single">
+                <div class="info-entry"><strong>Position:</strong> {{ work.position }}</div>
+            </div>
+            <div class="edu-work-flex">
+                <div class="info-entry"><strong>Company:</strong> {{ work.company }}</div>
+                {% if work.location %}<div class="info-entry"><strong>Location:</strong> {{ work.location }}</div>{% endif %}
+            </div>
+            <div class="edu-work-flex">
+                <div class="info-entry"><strong>Start Date:</strong> {{ work.start_date|date:"j F Y" }}</div>
+                <div class="info-entry"><strong>End Date:</strong> {% if work.currently_working %}Present{% else %}{{ work.end_date|date:"j F Y" }}{% endif %}</div>
+            </div>
+            <div class="edu-work-flex single">
+                <div class="info-entry"><strong>Description:</strong> {% if work.description %}{{ work.description }}{% else %}No description provided.{% endif %}</div>
+            </div>
+        {% empty %}
+            <div class="info-entry">No work experience provided.</div>
+        {% endfor %}
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+
+<form id="work-form" method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="form-row">
+    <div class="form-group col-md-6">{{ form.job_title.label_tag }}{{ form.job_title }}</div>
+    <div class="form-group col-md-6">{{ form.company.label_tag }}{{ form.company }}</div>
+  </div>
+  <div class="form-row">
+    <div class="form-group col-md-6">{{ form.location.label_tag }}{{ form.location }}</div>
+    <div class="form-group col-md-6">{{ form.skills.label_tag }}{{ form.skills }}</div>
+  </div>
+  <div class="form-row">
+    <div class="form-group col-md-4">{{ form.start_date.label_tag }}{{ form.start_date }}</div>
+    <div class="form-group col-md-4">{{ form.end_date.label_tag }}{{ form.end_date }}</div>
+    <div class="form-group col-md-4">{{ form.currently_working.label_tag }}{{ form.currently_working }}</div>
+  </div>
+  <div class="form-group">{{ form.description.label_tag }}{{ form.description }}</div>
+  <div class="d-flex justify-content-end">
+    <button type="submit" class="btn btn-primary mr-2">Save</button>
+    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+  </div>
+</form> 

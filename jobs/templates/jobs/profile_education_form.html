@@ -1,0 +1,18 @@
+
+<form id="education-form" method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="form-row">
+    <div class="form-group col-md-6">{{ form.university.label_tag }}{{ form.university }}</div>
+    <div class="form-group col-md-6">{{ form.degree.label_tag }}{{ form.degree }}</div>
+  </div>
+  <div class="form-row">
+    <div class="form-group col-md-6">{{ form.major.label_tag }}{{ form.major }}</div>
+    <div class="form-group col-md-3">{{ form.cgpa.label_tag }}{{ form.cgpa }}</div>
+    <div class="form-group col-md-3">{{ form.graduation_year.label_tag }}{{ form.graduation_year }}</div>
+  </div>
+  <div class="d-flex justify-content-end">
+    <button type="submit" class="btn btn-primary mr-2">Save</button>
+    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+  </div>
+</form> 

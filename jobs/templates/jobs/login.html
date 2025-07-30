@@ -1,0 +1,64 @@
+{% extends 'jobs/base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/login.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="card" style="max-width: 500px; margin: 50px auto;">
+    <div class="card-header">
+        <h2 class="login-title">Login</h2>
+    </div>
+    <div class="card-body">
+        {% if form.errors %}
+            <div class="alert alert-danger">Invalid email or password.</div>
+        {% endif %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            {# --- FORM FIELDS: Email and password fields --- #}
+            <div class="form-group">
+                <label for="id_email">Email</label>
+                {{ form.email }}
+            </div>
+            <div class="form-group" style="position:relative;">
+                <label for="id_password">Password</label>
+                {{ form.password }}
+                <span id="togglePassword" style="position:absolute; right:18px; top:38px; cursor:pointer;">
+                    <i class="fas fa-eye"></i>
+                </span>
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary btn-block">Login</button>
+            </div>
+            <div class="forgot-password-link">
+                <a href="{% url 'password_reset' %}">Forgot password?</a>
+            </div>
+            <p>Don't have an account? <a href="{% url 'register' %}">Register</a></p>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const password = document.getElementById('password');
+    const togglePassword = document.getElementById('togglePassword');
+    togglePassword.addEventListener('click', function() {
+        if (password.type === 'password') {
+            password.type = 'text';
+            togglePassword.innerHTML = '<i class="fas fa-eye-slash"></i>';
+        } else {
+            password.type = 'password';
+            togglePassword.innerHTML = '<i class="fas fa-eye"></i>';
+        }
+    });
+});
+</script>
+{% endblock %}

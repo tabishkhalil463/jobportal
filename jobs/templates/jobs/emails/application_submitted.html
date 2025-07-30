@@ -1,0 +1,11 @@
+
+<html>
+  <body>
+    <h2>Application Submitted for {{ job.title }}</h2>
+    <p>Dear {{ user.get_full_name|default:user.username }},</p>
+    <p>Your application for the position of <strong>{{ job.title }}</strong> has been successfully submitted.</p>
+    <p>We wish you the best of luck!</p>
+    <br>
+    <p>Best regards,<br>JobPortal Team</p>
+  </body>
+</html> 

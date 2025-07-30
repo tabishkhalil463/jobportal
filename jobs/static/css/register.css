@@ -1,0 +1,159 @@
+/* Register Page Styles */
+
+/* Navbar color (copied from home.css) */
+.header {
+    background: #22336b !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.navbar {
+    background: transparent !important;
+}
+.navbar .nav-links a, .navbar .nav-links .btn-link {
+    color: #fff !important;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+.navbar .nav-links a:hover, .navbar .nav-links .btn-link:hover {
+    color: #e91e63 !important;
+}
+.logo {
+    filter: brightness(0) invert(1);
+}
+
+/* Hide asterisk for required fields (like login page) */
+span.asteriskField {
+    display: none !important;
+}
+
+.login-title {
+    color: #343a40 !important;
+    font-size: 2rem;
+    font-weight: 500 !important;
+    font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+    margin-bottom: 0.7rem !important;
+    text-align: center;
+    position: relative;
+    display: inline-block;
+}
+.login-title::after {
+    content: '';
+    display: block;
+    margin: 0 auto;
+    margin-top: 0.7rem;
+    width: 70px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #22336b 0%, #e91e63 100%);
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.login-title:hover::after {
+    width: 110px;
+}
+
+.card-header {
+    text-align: center !important;
+    background: none !important;
+    border-bottom: none !important;
+    padding-bottom: 0.3rem !important;
+}
+
+.btn-primary {
+    background: #22336b !important;
+    color: #fff !important;
+    border: 2px solid #22336b !important;
+}
+
+.btn-primary:hover {
+    background: #e91e63 !important;
+    color: #fff !important;
+    border-color: #e91e63 !important;
+}
+
+.card-body a[href*='login'] {
+    color: #22336b !important;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+.card-body a[href*='login']:hover {
+    color: #e91e63 !important;
+}
+
+.role-selection {
+    display: flex;
+    margin-bottom: 1.5rem;
+    gap: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-left: 0;
+}
+
+form .role-selection {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+.role-selection input[type="radio"] {
+    display: none;
+}
+
+.role-option {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    line-height: 1.5;
+    padding: 10px 15px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+    border-radius: 4px;
+    border: 1px solid #ced4da;
+    background: #fff;
+    color: #333;
+    box-sizing: border-box;
+}
+
+.role-option + .role-option {
+    border-left: none;
+    border-radius: 4px;
+}
+
+.role-option.selected,
+.role-selection input[type="radio"]:checked + .role-option {
+    background: #22336b;
+    color: #fff;
+    border-color: #22336b;
+}
+.role-option:hover {
+    background: #22336b;
+    color: #fff;
+    border-color: #22336b;
+}
+.password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.password-wrapper input[type="password"],
+.password-wrapper input[type="text"] {
+    padding-right: 12.9rem;
+}
+.password-wrapper #togglePassword1,
+.password-wrapper #togglePassword2 {
+    color: #22336b;
+    transition: color 0.2s;
+    position: absolute;
+    right: 18px;
+    top: 55%;
+    transform: translateY(-50%);
+}
+.password-wrapper #togglePassword1:hover,
+.password-wrapper #togglePassword2:hover {
+    color: #e91e63;
+}

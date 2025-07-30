@@ -1,0 +1,169 @@
+/* Job List Page Styles */
+
+html, body {
+    height: 100%;
+}
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+.jobs-section.container {
+    max-width: 1300px;
+    margin: 0 auto 3rem auto;
+    padding: 2.5rem 1rem 6.35rem 1rem;
+    background: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    flex: 1 0 auto;
+}
+.job-card {
+    padding: 0.7rem 0.9rem 0.7rem 0.9rem !important;
+    max-width: 1300px !important;
+    margin: 0 auto 0.8rem auto !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important;
+}
+.card-body {
+    padding: 0 !important;
+}
+.card-title {
+    font-size: 1.18rem !important;
+    margin-bottom: 0.35rem !important;
+}
+.job-meta {
+    font-size: 0.92rem !important;
+    margin: 0 0 0.4rem 0 !important;
+    color: #6c757d;
+}
+.job-meta span {
+    margin-right: 15px;
+}
+.rich-text-content {
+    font-size: 0.98rem !important;
+    margin-bottom: 0.4rem !important;
+    line-height: 1.35 !important;
+}
+.job-actions {
+    margin-top: 0.2rem !important;
+    margin-bottom: 0.1rem !important;
+}
+.job-list-view-btn {
+    background: #22336b !important;
+    color: #fff !important;
+    border: 2px solid #22336b !important;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.5rem 1.5rem;
+    font-size: 1.05rem;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.job-list-view-btn:hover {
+    background: #e91e63 !important;
+    color: #fff !important;
+    border-color: #e91e63 !important;
+}
+.job-posted {
+    margin-top: 0.15rem !important;
+    font-size: 0.85em !important;
+    font-style: italic !important;
+    color: #6c757d;
+}
+.no-jobs {
+    text-align: center;
+    color: #888;
+    font-size: 1.1rem;
+    margin: 2rem 0;
+}
+.pagination .page-link {
+    color: #22336b;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.pagination .page-link:hover, .pagination .page-link:focus {
+    background: #e91e63;
+    color: #fff;
+    border-color: #e91e63;
+}
+.pagination .page-item.active .page-link, .pagination .page-link:active {
+    background: #22336b;
+    color: #fff;
+    border-color: #22336b;
+}
+.footer {
+    flex-shrink: 0;
+}
+select.form-control, input.form-control {
+    border-radius: 24px !important;
+}
+.btn-primary, .btn-secondary {
+    background: #22336b !important;
+    color: #fff !important;
+    border: 2px solid #22336b !important;
+    font-weight: 600;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+    border-radius: 24px !important;
+}
+.btn-primary:hover, .btn-primary:focus {
+    background: #e91e63 !important;
+    color: #fff !important;
+    border-color: #e91e63 !important;
+}
+.btn-secondary {
+    background: #6c757d !important;
+    color: #fff !important;
+    border: 2px solid #6c757d !important;
+    border-radius: 24px !important;
+    font-weight: 600;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+    min-width: 120px;
+}
+.btn-secondary:hover, .btn-secondary:focus {
+    background: #6c757d !important;
+    color: #fff !important;
+    border-color: #6c757d !important;
+}
+.job-search-bar input[type="text"], .job-search-bar input[type="search"] {
+    background: #fff !important;
+    border: 1.5px solid #ced4da !important;
+    border-radius: 40px !important;
+    color: #333;
+    box-shadow: none;
+    height: 48px !important;
+}
+.job-search-bar button[type="submit"] {
+    border-radius: 40px;
+    height: 48px;
+    min-width: 120px;
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+select.form-control {
+    color: #333;
+    border-radius: 24px !important;
+    /* Custom arrow color */
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1.2rem center;
+    background-size: 1.2em;
+    padding-right: 2.5em;
+}
+.btn-primary {
+    min-width: 120px;
+}
+.jobs-section .job-actions a.btn.btn-success {
+    background: #27ae60 !important;
+    color: #fff !important;
+    border: 2px solid #27ae60 !important;
+}
+.jobs-section .job-actions a.btn.btn-success:hover,
+.jobs-section .job-actions a.btn.btn-success:focus {
+    background: #219150 !important;
+    color: #fff !important;
+    border-color: #219150 !important;
+} 

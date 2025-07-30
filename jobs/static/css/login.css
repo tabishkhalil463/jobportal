@@ -1,0 +1,167 @@
+/* Login Page Styles */
+
+.header {
+    background: #22336b !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.navbar {
+    background: transparent !important;
+}
+.navbar .nav-links a, .navbar .nav-links .btn-link {
+    color: #fff !important;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+.navbar .nav-links a:hover, .navbar .nav-links .btn-link:hover {
+    color: #e91e63 !important;
+}
+.logo {
+    filter: brightness(0) invert(1);
+}
+
+.card {
+    max-width: 500px;
+    margin: 60px auto 0 auto;
+    border-radius: 14px;
+    box-shadow: 0 2px 16px rgba(34,51,107,0.08);
+    border: none;
+    background: #fff;
+}
+.card-header {
+    background: none;
+    border-bottom: none;
+    text-align: center;
+    padding-top: 2rem;
+}
+.card-header h2 {
+    color: #22336b;
+    font-weight: 700;
+    font-size: 2rem;
+    margin-bottom: 0;
+}
+.card-body {
+    padding: 2rem 2.2rem 2.2rem 2.2rem;
+}
+.btn-primary {
+    background: #22336b !important;
+    color: #fff !important;
+    border: 2px solid #22336b !important;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.6rem 1.5rem;
+    font-size: 1.08rem;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.btn-primary:hover {
+    background: #e91e63 !important;
+    color: #fff !important;
+    border-color: #e91e63 !important;
+}
+.alert {
+    margin-bottom: 1.2rem;
+}
+.form-group a {
+    color: #22336b;
+    text-decoration: underline;
+    transition: color 0.2s;
+}
+.form-group a:hover {
+    color: #e91e63;
+}
+
+.password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.password-wrapper input[type="password"],
+.password-wrapper input[type="text"] {
+    padding-right: 11.2rem;
+}
+.password-wrapper #togglePassword {
+    position: absolute;
+    right: 1.3rem;
+    top: 0;
+    bottom: 0;
+    margin: auto 0;
+    height: 2.35rem;
+    width: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: #22336b;
+    font-size: 1.0rem;
+    cursor: pointer;
+    z-index: 2;
+    padding: 0;
+    box-shadow: none;
+    transition: color 0.2s;
+}
+.password-wrapper #togglePassword:hover {
+    color: #e91e63; 
+    background: transparent;
+}
+
+.card-body a[href*='register'] {
+    color: #22336b !important;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+.card-body a[href*='register']:hover {
+    color: #e91e63 !important;
+}
+
+.card-body a[href*='password_reset'] {
+    font-weight: 600;
+}
+
+.login-title {
+    color: #343a40 !important;
+    font-size: 2rem;
+    font-weight: 500 !important;
+    font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+    margin-bottom: 2rem;
+    text-align: center;
+    position: relative;
+    display: inline-block;
+}
+.login-title::after {
+    content: '';
+    display: block;
+    margin: 0 auto;
+    margin-top: 0.7rem;
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #22336b 0%, #e91e63 100%);
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.login-title:hover::after {
+    width: 110px;
+}
+
+span.asteriskField {
+    display: none !important;
+}
+
+.forgot-password-link {
+    text-align: center;
+    margin-bottom: 1rem;
+}
+.forgot-password-link a {
+    color: #22336b;
+    font-weight: 600;
+}
+.forgot-password-link a:hover {
+    color: #e91e63;
+}
+
+#togglePassword i {
+    color: #22336b;
+    transition: color 0.2s;
+}
+#togglePassword:hover i {
+    color: #e91e63;
+} 

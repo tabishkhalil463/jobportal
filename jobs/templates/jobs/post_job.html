@@ -1,0 +1,97 @@
+{% extends 'jobs/base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/skins/ui/oxide/skin.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/post_job.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="card">
+    <div class="card-header">
+        <h2>Post a New Job</h2>
+    </div>
+    <div class="card-body">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        
+        <form method="post" class="job-form">
+            {% csrf_token %}
+            {# --- FORM FIELDS: Loop through job form fields, handle salary/currency inline --- #}
+            {% for field in form %}
+                {% if field.name == 'salary' %}
+                    <div class="salary-group">
+                        <div class="form-group currency-group">
+                            <label for="id_currency">Currency</label>
+                            {{ form.currency }}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                        </div>
+                    </div>
+                {% elif field.name != 'currency' %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                {% endif %}
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">Post Job</button>
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js"></script>
+<script>
+    tinymce.init({
+        selector: '.rich-text-editor',
+        plugins: 'lists link image table code help wordcount',
+        toolbar: 'undo redo | blocks | bold italic | alignleft aligncenter alignright | indent outdent | bullist numlist | code | table',
+        height: 300,
+        menubar: false,
+        branding: false,
+        promotion: false,
+        content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; }',
+        setup: function(editor) {
+            editor.on('init', function() {
+                // Remove required attribute from hidden textarea
+                var textarea = document.getElementById(editor.id);
+                if (textarea) textarea.removeAttribute('required');
+            });
+        }
+    });
+
+    // Custom validation for TinyMCE fields
+    document.addEventListener('DOMContentLoaded', function() {
+        var form = document.querySelector('.job-form');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                var valid = true;
+                tinymce.triggerSave(); // Update textarea values
+                var description = document.getElementById('id_description');
+                var requirements = document.getElementById('id_requirements');
+                if (description && !description.value.trim()) {
+                    valid = false;
+                    alert('Please enter a job description.');
+                    tinymce.get('id_description').focus();
+                } else if (requirements && !requirements.value.trim()) {
+                    valid = false;
+                    alert('Please enter job requirements.');
+                    tinymce.get('id_requirements').focus();
+                }
+                if (!valid) e.preventDefault();
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+
+  <body>
+    <h2>Update on Your Application for {{ job.title }}</h2>
+    <p>Dear {{ candidate.applicant.get_full_name|default:candidate.applicant.username }},</p>
+    <p>Thank you for your interest in the <strong>{{ job.title }}</strong> position at <strong>{{ job.company }}</strong>.</p>
+    <p>We appreciate the time and effort you put into your application. After careful consideration, we regret to inform you that you have not been selected for this position.</p>
+    <p>This decision was not easy, as we received applications from many qualified candidates. We encourage you to apply for future openings that match your skills and experience.</p>
+    <p>We wish you the best in your job search and future endeavors.</p>
+    <br>
+    <p>Best regards,<br>JobPortal Team</p>
+  </body>
+</html> 

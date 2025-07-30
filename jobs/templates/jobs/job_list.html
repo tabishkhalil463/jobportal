@@ -1,0 +1,225 @@
+{% extends 'jobs/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<link rel="stylesheet" href="{% static 'css/job_list.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="jobs-section container">
+    <div style="text-align: center;">
+        <h2 class="section-title">All Jobs</h2>
+    </div>
+    <div class="row">
+        <div class="col-12">
+            <form method="get" action="" class="job-search-bar" style="display: flex; justify-content: center; align-items: center; margin: 2rem 0 1.5rem 0; gap: 1rem;">
+               
+                <div style="position: relative; width: 500px; max-width: 90%;">
+                    <span style="position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: #888; font-size: 1.3rem;">
+                        <i class="fas fa-search"></i>
+                    </span>
+                    <input type="text" name="keyword" class="form-control" placeholder="Search for jobs or keywords" style="padding-left: 45px; border-radius: 40px; height: 52px; background: #f5f6f7; border: none; font-size: 1.15rem; box-shadow: none;">
+                </div>
+                <button type="submit" class="btn btn-primary" style="border-radius: 40px; height: 52px; min-width: 120px; font-weight: 600; font-size: 1.1rem;">Search</button>
+            </form>
+        </div>
+    </div>
+    <form method="get" class="mb-4" style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; align-items: center;">
+        
+        <select name="location" class="form-control" style="max-width: 180px;">
+            <option value="">Location</option>
+            <option value="Karachi" {% if request.GET.location == 'Karachi' %}selected{% endif %}>Karachi</option>
+            <option value="Lahore" {% if request.GET.location == 'Lahore' %}selected{% endif %}>Lahore</option>
+            <option value="Islamabad" {% if request.GET.location == 'Islamabad' %}selected{% endif %}>Islamabad</option>
+            <option value="Rawalpindi" {% if request.GET.location == 'Rawalpindi' %}selected{% endif %}>Rawalpindi</option>
+            <option value="Faisalabad" {% if request.GET.location == 'Faisalabad' %}selected{% endif %}>Faisalabad</option>
+            <option value="Multan" {% if request.GET.location == 'Multan' %}selected{% endif %}>Multan</option>
+            <option value="Peshawar" {% if request.GET.location == 'Peshawar' %}selected{% endif %}>Peshawar</option>
+            <option value="Quetta" {% if request.GET.location == 'Quetta' %}selected{% endif %}>Quetta</option>
+            <option value="Sialkot" {% if request.GET.location == 'Sialkot' %}selected{% endif %}>Sialkot</option>
+            <option value="Gujranwala" {% if request.GET.location == 'Gujranwala' %}selected{% endif %}>Gujranwala</option>
+            <option value="Hyderabad" {% if request.GET.location == 'Hyderabad' %}selected{% endif %}>Hyderabad</option>
+            <option value="Sukkur" {% if request.GET.location == 'Sukkur' %}selected{% endif %}>Sukkur</option>
+            <option value="Bahawalpur" {% if request.GET.location == 'Bahawalpur' %}selected{% endif %}>Bahawalpur</option>
+            <option value="Sargodha" {% if request.GET.location == 'Sargodha' %}selected{% endif %}>Sargodha</option>
+            <option value="Mardan" {% if request.GET.location == 'Mardan' %}selected{% endif %}>Mardan</option>
+            <option value="Abbottabad" {% if request.GET.location == 'Abbottabad' %}selected{% endif %}>Abbottabad</option>
+            <option value="Sheikhupura" {% if request.GET.location == 'Sheikhupura' %}selected{% endif %}>Sheikhupura</option>
+            <option value="Jhang" {% if request.GET.location == 'Jhang' %}selected{% endif %}>Jhang</option>
+            <option value="Rahim Yar Khan" {% if request.GET.location == 'Rahim Yar Khan' %}selected{% endif %}>Rahim Yar Khan</option>
+            <option value="Gujrat" {% if request.GET.location == 'Gujrat' %}selected{% endif %}>Gujrat</option>
+            <option value="Sahiwal" {% if request.GET.location == 'Sahiwal' %}selected{% endif %}>Sahiwal</option>
+            <option value="Wah Cantt" {% if request.GET.location == 'Wah Cantt' %}selected{% endif %}>Wah Cantt</option>
+            <option value="Dera Ghazi Khan" {% if request.GET.location == 'Dera Ghazi Khan' %}selected{% endif %}>Dera Ghazi Khan</option>
+            <option value="Mirpur Khas" {% if request.GET.location == 'Mirpur Khas' %}selected{% endif %}>Mirpur Khas</option>
+            <option value="Okara" {% if request.GET.location == 'Okara' %}selected{% endif %}>Okara</option>
+            <option value="Chiniot" {% if request.GET.location == 'Chiniot' %}selected{% endif %}>Chiniot</option>
+            <option value="Bannu" {% if request.GET.location == 'Bannu' %}selected{% endif %}>Bannu</option>
+            <option value="Larkana" {% if request.GET.location == 'Larkana' %}selected{% endif %}>Larkana</option>
+            <option value="Kasur" {% if request.GET.location == 'Kasur' %}selected{% endif %}>Kasur</option>
+            <option value="Nawabshah" {% if request.GET.location == 'Nawabshah' %}selected{% endif %}>Nawabshah</option>
+            <option value="Dera Ismail Khan" {% if request.GET.location == 'Dera Ismail Khan' %}selected{% endif %}>Dera Ismail Khan</option>
+            <option value="Muzaffargarh" {% if request.GET.location == 'Muzaffargarh' %}selected{% endif %}>Muzaffargarh</option>
+            <option value="Kohat" {% if request.GET.location == 'Kohat' %}selected{% endif %}>Kohat</option>
+            <option value="Khanewal" {% if request.GET.location == 'Khanewal' %}selected{% endif %}>Khanewal</option>
+            <option value="Jacobabad" {% if request.GET.location == 'Jacobabad' %}selected{% endif %}>Jacobabad</option>
+            <option value="Shikarpur" {% if request.GET.location == 'Shikarpur' %}selected{% endif %}>Shikarpur</option>
+            <option value="Kāmoke" {% if request.GET.location == 'Kāmoke' %}selected{% endif %}>Kāmoke</option>
+            <option value="Hafizabad" {% if request.GET.location == 'Hafizabad' %}selected{% endif %}>Hafizabad</option>
+            <option value="Kāmoke" {% if request.GET.location == 'Kāmoke' %}selected{% endif %}>Kāmoke</option>
+            <option value="Muridke" {% if request.GET.location == 'Muridke' %}selected{% endif %}>Muridke</option>
+            <option value="Pakpattan" {% if request.GET.location == 'Pakpattan' %}selected{% endif %}>Pakpattan</option>
+            <option value="Jhelum" {% if request.GET.location == 'Jhelum' %}selected{% endif %}>Jhelum</option>
+            <option value="Kāmoke" {% if request.GET.location == 'Kāmoke' %}selected{% endif %}>Kāmoke</option>
+            <option value="Kāmoke" {% if request.GET.location == 'Kāmoke' %}selected{% endif %}>Kāmoke</option>
+            <option value="Attock" {% if request.GET.location == 'Attock' %}selected{% endif %}>Attock</option>
+            <option value="Vehari" {% if request.GET.location == 'Vehari' %}selected{% endif %}>Vehari</option>
+            <option value="Swabi" {% if request.GET.location == 'Swabi' %}selected{% endif %}>Swabi</option>
+            <option value="Tando Adam" {% if request.GET.location == 'Tando Adam' %}selected{% endif %}>Tando Adam</option>
+            <option value="Chishtian" {% if request.GET.location == 'Chishtian' %}selected{% endif %}>Chishtian</option>
+            <option value="Daska" {% if request.GET.location == 'Daska' %}selected{% endif %}>Daska</option>
+            <option value="Mandi Bahauddin" {% if request.GET.location == 'Mandi Bahauddin' %}selected{% endif %}>Mandi Bahauddin</option>
+            <option value="Ahmadpur East" {% if request.GET.location == 'Ahmadpur East' %}selected{% endif %}>Ahmadpur East</option>
+            <option value="Kamalia" {% if request.GET.location == 'Kamalia' %}selected{% endif %}>Kamalia</option>
+            <option value="Khairpur" {% if request.GET.location == 'Khairpur' %}selected{% endif %}>Khairpur</option>
+            <option value="Kandhkot" {% if request.GET.location == 'Kandhkot' %}selected{% endif %}>Kandhkot</option>
+            <option value="Hasilpur" {% if request.GET.location == 'Hasilpur' %}selected{% endif %}>Hasilpur</option>
+            <option value="Arifwala" {% if request.GET.location == 'Arifwala' %}selected{% endif %}>Arifwala</option>
+            <option value="Chakwal" {% if request.GET.location == 'Chakwal' %}selected{% endif %}>Chakwal</option>
+            <option value="Gojra" {% if request.GET.location == 'Gojra' %}selected{% endif %}>Gojra</option>
+            <option value="Mianwali" {% if request.GET.location == 'Mianwali' %}selected{% endif %}>Mianwali</option>
+            <option value="Bahawalnagar" {% if request.GET.location == 'Bahawalnagar' %}selected{% endif %}>Bahawalnagar</option>
+            <option value="Samundri" {% if request.GET.location == 'Samundri' %}selected{% endif %}>Samundri</option>
+            <option value="Jaranwala" {% if request.GET.location == 'Jaranwala' %}selected{% endif %}>Jaranwala</option>
+            <option value="Chichawatni" {% if request.GET.location == 'Chichawatni' %}selected{% endif %}>Chichawatni</option>
+            <option value="Tando Allahyar" {% if request.GET.location == 'Tando Allahyar' %}selected{% endif %}>Tando Allahyar</option>
+            <option value="Dadu" {% if request.GET.location == 'Dadu' %}selected{% endif %}>Dadu</option>
+            <option value="Khuzdar" {% if request.GET.location == 'Khuzdar' %}selected{% endif %}>Khuzdar</option>
+            <option value="Charsadda" {% if request.GET.location == 'Charsadda' %}selected{% endif %}>Charsadda</option>
+            <option value="Kharian" {% if request.GET.location == 'Kharian' %}selected{% endif %}>Kharian</option>
+            <option value="Mian Channu" {% if request.GET.location == 'Mian Channu' %}selected{% endif %}>Mian Channu</option>
+            <option value="Kamoke" {% if request.GET.location == 'Kamoke' %}selected{% endif %}>Kamoke</option>
+            <option value="Turbat" {% if request.GET.location == 'Turbat' %}selected{% endif %}>Turbat</option>
+            <option value="Shahdadkot" {% if request.GET.location == 'Shahdadkot' %}selected{% endif %}>Shahdadkot</option>
+            <option value="Shahdadpur" {% if request.GET.location == 'Shahdadpur' %}selected{% endif %}>Shahdadpur</option>
+            <option value="Kot Addu" {% if request.GET.location == 'Kot Addu' %}selected{% endif %}>Kot Addu</option>
+            <option value="Nowshera" {% if request.GET.location == 'Nowshera' %}selected{% endif %}>Nowshera</option>
+            <option value="Jatoi" {% if request.GET.location == 'Jatoi' %}selected{% endif %}>Jatoi</option>
+            <option value="Dera Allahyar" {% if request.GET.location == 'Dera Allahyar' %}selected{% endif %}>Dera Allahyar</option>
+            <option value="Tando Muhammad Khan" {% if request.GET.location == 'Tando Muhammad Khan' %}selected{% endif %}>Tando Muhammad Khan</option>
+            <option value="Kotli" {% if request.GET.location == 'Kotli' %}selected{% endif %}>Kotli</option>
+            <option value="Jalalpur Jattan" {% if request.GET.location == 'Jalalpur Jattan' %}selected{% endif %}>Jalalpur Jattan</option>
+            <option value="Haroonabad" {% if request.GET.location == 'Haroonabad' %}selected{% endif %}>Haroonabad</option>
+            <option value="Kahror Pakka" {% if request.GET.location == 'Kahror Pakka' %}selected{% endif %}>Kahror Pakka</option>
+            <option value="Lodhran" {% if request.GET.location == 'Lodhran' %}selected{% endif %}>Lodhran</option>
+            <option value="Muridke" {% if request.GET.location == 'Muridke' %}selected{% endif %}>Muridke</option>
+            <option value="Pattoki" {% if request.GET.location == 'Pattoki' %}selected{% endif %}>Pattoki</option>
+            <option value="Jampur" {% if request.GET.location == 'Jampur' %}selected{% endif %}>Jampur</option>
+            <option value="Kamber Ali Khan" {% if request.GET.location == 'Kamber Ali Khan' %}selected{% endif %}>Kamber Ali Khan</option>
+            <option value="Hujra Shah Muqim" {% if request.GET.location == 'Hujra Shah Muqim' %}selected{% endif %}>Hujra Shah Muqim</option>
+            <option value="Gujar Khan" {% if request.GET.location == 'Gujar Khan' %}selected{% endif %}>Gujar Khan</option>
+            <option value="Karak" {% if request.GET.location == 'Karak' %}selected{% endif %}>Karak</option>
+            <option value="Mianwali" {% if request.GET.location == 'Mianwali' %}selected{% endif %}>Mianwali</option>
+            <option value="Tando Jam" {% if request.GET.location == 'Tando Jam' %}selected{% endif %}>Tando Jam</option>
+            <option value="Ghotki" {% if request.GET.location == 'Ghotki' %}selected{% endif %}>Ghotki</option>
+            <option value="Sambrial" {% if request.GET.location == 'Sambrial' %}selected{% endif %}>Sambrial</option>
+            <option value="Shujaabad" {% if request.GET.location == 'Shujaabad' %}selected{% endif %}>Shujaabad</option>
+            <option value="Kohat" {% if request.GET.location == 'Kohat' %}selected{% endif %}>Kohat</option>
+            <option value="Dipalpur" {% if request.GET.location == 'Dipalpur' %}selected{% endif %}>Dipalpur</option>
+            <option value="Mardan" {% if request.GET.location == 'Mardan' %}selected{% endif %}>Mardan</option>
+            <option value="Kotri" {% if request.GET.location == 'Kotri' %}selected{% endif %}>Kotri</option>
+            <option value="Khushab" {% if request.GET.location == 'Khushab' %}selected{% endif %}>Khushab</option>
+            <option value="Narowal" {% if request.GET.location == 'Narowal' %}selected{% endif %}>Narowal</option>
+            <option value="Chaman" {% if request.GET.location == 'Chaman' %}selected{% endif %}>Chaman</option>
+            <option value="Khanpur" {% if request.GET.location == 'Khanpur' %}selected{% endif %}>Khanpur</option>
+            <option value="Khairpur Mir's" {% if request.GET.location == "Khairpur Mir's" %}selected{% endif %}>Khairpur Mir's</option>
+            <option value="Jhang Sadar" {% if request.GET.location == 'Jhang Sadar' %}selected{% endif %}>Jhang Sadar</option>
+            <option value="Dera Murad Jamali" {% if request.GET.location == 'Dera Murad Jamali' %}selected{% endif %}>Dera Murad Jamali</option>
+            <option value="Tando Allahyar" {% if request.GET.location == 'Tando Allahyar' %}selected{% endif %}>Tando Allahyar</option>
+            <option value="Kambar" {% if request.GET.location == 'Kambar' %}selected{% endif %}>Kambar</option>
+            <option value="Kandhkot" {% if request.GET.location == 'Kandhkot' %}selected{% endif %}>Kandhkot</option>
+            <option value="Dera Ghazi Khan" {% if request.GET.location == 'Dera Ghazi Khan' %}selected{% endif %}>Dera Ghazi Khan</option>
+            <option value="Kohat" {% if request.GET.location == 'Kohat' %}selected{% endif %}>Kohat</option>
+            <option value="Khanewal" {% if request.GET.location == 'Khanewal' %}selected{% endif %}>Khanewal</option>
+            <option value="Jacobabad" {% if request.GET.location == 'Jacobabad' %}selected{% endif %}>Jacobabad</option>
+            <option value="Shikarpur" {% if request.GET.location == 'Shikarpur' %}selected{% endif %}>Shikarpur</option>
+            <option value="Kamoke" {% if request.GET.location == 'Kamoke' %}selected{% endif %}>Kamoke</option>
+        </select>
+        <select name="category" class="form-control" style="max-width: 180px;">
+            <option value="">Job Categories</option>
+            {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="job_type" class="form-control" style="max-width: 180px;">
+            <option value="">Job Type</option>
+            <option value="Full-time" {% if request.GET.job_type == 'Full-time' %}selected{% endif %}>Full-time</option>
+            <option value="Part-time" {% if request.GET.job_type == 'Part-time' %}selected{% endif %}>Part-time</option>
+            <option value="Contract" {% if request.GET.job_type == 'Contract' %}selected{% endif %}>Contract</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{% url 'job_list' %}" class="btn btn-secondary">Reset</a>
+    </form>
+    <div class="row">
+        <div class="col-12">
+            
+            {% for job in jobs %}
+            <div class="card mb-4 job-card">
+                <div class="card-body">
+                    <h2 class="card-title">{{ job.title }}</h2>
+                    <div class="job-meta">
+                        <span class="job-company">{{ job.company }}</span>
+                        <span><i class="fas fa-map-marker-alt"></i> {{ job.location }}</span>
+                        <span><i class="fas fa-clock"></i> {{ job.job_type }}</span>
+                        <span><i class="fas fa-dollar-sign"></i> {{ job.currency }} {{ job.salary_display|cut:job.get_currency_display }}</span>
+                    </div>
+                    <div class="rich-text-content">{{ job.description|safe|truncatewords:30 }}</div>
+                    <div class="job-actions">
+                        <a href="{% url 'job_detail' job.id %}" class="btn job-list-view-btn">View Details</a>
+                        {% if user.is_authenticated and user.userprofile.role == 'candidate' and user != job.employer %}
+                        <a href="{% url 'apply_job' job.id %}" class="btn btn-success">Apply Now</a>
+                        {% endif %}
+                    </div>
+                    <div class="job-posted">
+                        Posted on {{ job.posted_on|date:"M d, Y" }}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="no-jobs">
+                <p>No jobs available at the moment. Please check back later.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% if page_obj.has_other_pages %}
+    
+    <nav aria-label="Job pagination">
+        <ul class="pagination justify-content-center mt-4">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+            {% endif %}
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                {% endif %}
+            {% endfor %}
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">Next</span></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %} 

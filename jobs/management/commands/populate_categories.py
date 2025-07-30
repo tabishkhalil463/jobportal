@@ -1,0 +1,24 @@
+from django.core.management.base import BaseCommand
+from jobs.models import JobCategory
+
+class Command(BaseCommand):
+    help = 'Populates JobCategory with default categories'
+
+    def handle(self, *args, **kwargs):
+        categories = [
+            'Information Technology',
+            'Finance',
+            'Marketing',
+            'Human Resources',
+            'Engineering',
+            'Healthcare',
+            'Education',
+            'Sales',
+            'Design',
+            'Customer Service',
+        ]
+        
+        for category_name in categories:
+            JobCategory.objects.get_or_create(name=category_name)
+        
+        self.stdout.write(self.style.SUCCESS('Successfully populated job categories'))
