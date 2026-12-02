@@ -94,6 +94,10 @@ Django on port 8001 by default. Set `DJANGO_BASE_URL` in
 `frontend/.env.local` if Django is running on a different origin.
 Sign-in and job details still open the existing Django pages.
 
+The homepage background uses a 30-second edit of
+[People Working in the Office](https://www.pexels.com/video/people-working-in-the-office-7438231/)
+by cottonbro studio under the [Pexels license](https://www.pexels.com/license/).
+
 ## Project Structure
 
 ```

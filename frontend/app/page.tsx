@@ -59,9 +59,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         </div>
       </header>
       <main id="main" tabIndex={-1}>
-        <section className="container-shell hero" aria-labelledby="hero-title">
+        <section className="hero" aria-labelledby="hero-title">
           <HeroVideo />
-          <div className="hero-content">
+          <div className="container-shell hero-content">
             <h1 id="hero-title">Find your next role.</h1>
             <p>Explore open roles by job title, company, or location.</p>
             <form className="search-form" action="/#jobs" method="get" role="search">
@@ -110,6 +110,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           )}
         </section>
       </main>
+      <footer className="site-footer">
+        <div className="container-shell footer-inner">
+          <div>
+            <a className="brand" href="/">JobPortal<span aria-hidden="true">.</span></a>
+            <p>Find opportunities by role, company, or location.</p>
+          </div>
+          <nav aria-label="Footer navigation">
+            <a href="#jobs">Browse jobs</a>
+            <a href={new URL("/login/", djangoUrl).href}>Sign in</a>
+            <a href={new URL("/register/", djangoUrl).href}>Create an account</a>
+          </nav>
+        </div>
+      </footer>
     </>
   );
 }
