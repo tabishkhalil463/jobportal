@@ -18,57 +18,44 @@ A comprehensive job portal built with Django that allows job seekers to browse a
 - Send notifications to candidates
 - Dashboard for job management
 
-## Technology Stack
+## Technology stack
 
-- **Backend**: Django 4.x
-- **Database**: SQLite (development) / PostgreSQL (production)
-- **Frontend**: HTML, CSS, JavaScript, Bootstrap
-- **Email**: Django's email backend
-- **Task Queue**: Celery (for background tasks)
+Python 3.13, Django 5.2 LTS, MySQL, Django templates and Bootstrap.
+Celery can use Redis for asynchronous notifications.
 
-## Installation and Setup
+## Local setup
 
-### Prerequisites
-- Python 3.8 or higher
-- pip (Python package installer)
+Open PowerShell in the directory containing manage.py and run:
 
-### Step 1: Clone the Repository
-```bash
-git clone <your-github-repo-url>
-cd jobportal
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-### Step 2: Create Virtual Environment
-```bash
-python -m venv venv
-# On Windows
-venv\Scripts\activate
-# On macOS/Linux
-source venv/bin/activate
+Put the generated value in `DJANGO_SECRET_KEY` in the ignored `.env` file.
+Set `DB_USER` and `DB_PASSWORD` for your local MySQL server and start MySQL.
+Shell environment variables take precedence over `.env`.
+
+With an existing, migrated database:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py check --database default
+.\.venv\Scripts\python.exe manage.py migrate --check
+.\.venv\Scripts\python.exe manage.py runserver
 ```
 
-### Step 3: Install Dependencies
-```bash
-pip install -r requirements.txt
-```
+Open http://127.0.0.1:8000/. By default, local email is printed to the
+terminal and Celery runs those tasks directly without Redis.
 
-### Step 4: Database Setup
-```bash
-python manage.py makemigrations
-python manage.py migrate
-```
+For asynchronous SMTP delivery, configure `EMAIL_BACKEND`, `EMAIL_HOST`,
+`EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`,
+`DEFAULT_FROM_EMAIL`, and `CELERY_BROKER_URL`. Run Redis and a Celery
+worker with `celery -A jobportal worker` in a supported environment.
 
-### Step 5: Create Superuser (Optional)
-```bash
-python manage.py createsuperuser
-```
-
-### Step 6: Run the Development Server
-```bash
-python manage.py runserver
-```
-
-The application will be available at `http://127.0.0.1:8000/`
+Migration `jobs.0009` has a known invalid datetime default that blocks
+fresh database setup. This setup uses an existing, migrated database.
 
 ## Project Structure
 
