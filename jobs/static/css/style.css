@@ -39,8 +39,88 @@ body {
     padding: 0;
 }
 
-.nav-links li {
-    margin-left: 25px;
+.header .navbar-collapse {
+    justify-content: flex-end;
+}
+
+.header .nav-links {
+    gap: .25rem 1rem;
+}
+
+.site-brand,
+.site-brand:hover,
+.site-menu-toggle {
+    color: #fff;
+}
+
+.site-brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.site-menu-toggle {
+    min-height: 44px;
+    border: 1px solid #aab5d9;
+    border-radius: .4rem;
+}
+
+.header .nav-links a,
+.header .nav-links .btn-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 44px;
+}
+
+.header :focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+.skip-link {
+    position: fixed;
+    top: .5rem;
+    left: .5rem;
+    transform: translateY(-150%);
+    z-index: 101;
+    background: #fff;
+    padding: .5rem 1rem;
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+.site-alerts {
+    margin: 1rem auto 0;
+    max-width: 40rem;
+}
+
+.dashboard-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.dashboard-table-scroll:focus-visible {
+    outline: 2px solid #22336b;
+    outline-offset: 2px;
+}
+
+.job-meta-row,
+.form-actions {
+    flex-wrap: wrap;
+}
+
+@media (max-width: 991.98px) {
+    .header .navbar-collapse.show {
+        max-height: calc(100dvh - 5rem);
+        overflow-y: auto;
+    }
+
+    .header .nav-links {
+        flex-direction: column;
+        padding-top: .5rem;
+    }
 }
 
 .nav-links a {
@@ -189,19 +269,6 @@ label {
 
 /* Responsive */
 @media (max-width: 768px) {
-    .navbar {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-    
-    .nav-links {
-        margin-top: 15px;
-    }
-    
-    .nav-links li {
-        margin: 0 15px 0 0;
-    }
-    
     .job-meta span {
         margin-right: 10px;
         margin-bottom: 5px;

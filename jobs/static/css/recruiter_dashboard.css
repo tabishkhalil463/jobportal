@@ -45,7 +45,7 @@
 
 .job-listings {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
     gap: 2rem;
     margin-top: 2rem;
     margin-bottom: 2rem;
@@ -290,4 +290,4 @@
     background: #e91e63 !important;
     color: #fff !important;
     border-color: #e91e63 !important;
-} 
+}
