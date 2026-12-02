@@ -20,7 +20,7 @@ A comprehensive job portal built with Django that allows job seekers to browse a
 
 ## Technology stack
 
-Python 3.13, Django 5.2 LTS, MySQL, Django templates and Bootstrap.
+Python 3.13, Django 5.2 LTS, PostgreSQL or MySQL, Django templates and Bootstrap.
 Celery can use Redis for asynchronous notifications.
 
 ## Local setup
@@ -54,8 +54,23 @@ For asynchronous SMTP delivery, configure `EMAIL_BACKEND`, `EMAIL_HOST`,
 `DEFAULT_FROM_EMAIL`, and `CELERY_BROKER_URL`. Run Redis and a Celery
 worker with `celery -A jobportal worker` in a supported environment.
 
-Migration `jobs.0009` has a known invalid datetime default that blocks
-fresh database setup. This setup uses an existing, migrated database.
+### Start with a new PostgreSQL database
+
+Create an empty database and a PostgreSQL login with permission to create
+tables in that database. In `.env`, set `DB_ENGINE=postgresql`,
+`DB_PORT=5432`, and the matching `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and
+`DB_HOST`. Set `DB_SSLMODE=require` if your provider requires TLS.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py populate_categories
+.\.venv\Scripts\python.exe manage.py seed_demo_jobs
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+The demo seed adds fictional listings and can be rerun sequentially without
+duplicating them. Its sample recruiter account cannot be used to sign in.
+Changing the database settings does not transfer existing MySQL data.
 
 ## Project Structure
 
@@ -114,4 +129,4 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## Support
 
-For support and questions, please open an issue on GitHub or contact the development team. 
+For support and questions, please open an issue on GitHub or contact the development team.
