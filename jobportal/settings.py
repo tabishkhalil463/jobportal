@@ -82,16 +82,23 @@ WSGI_APPLICATION = 'jobportal.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+DB_ENGINE = os.getenv("DB_ENGINE", "mysql")
+if DB_ENGINE not in {"mysql", "postgresql"}:
+    raise ImproperlyConfigured("DB_ENGINE must be mysql or postgresql.")
+
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.mysql",
+        "ENGINE": f"django.db.backends.{DB_ENGINE}",
         "NAME": os.getenv("DB_NAME", "jobportal_db"),
-        "USER": os.getenv("DB_USER", "root"),
+        "USER": os.getenv("DB_USER", "postgres" if DB_ENGINE == "postgresql" else "root"),
         "PASSWORD": os.getenv("DB_PASSWORD", ""),
         "HOST": os.getenv("DB_HOST", "localhost"),
-        "PORT": os.getenv("DB_PORT", "3306"),
+        "PORT": os.getenv("DB_PORT", "5432" if DB_ENGINE == "postgresql" else "3306"),
     }
 }
+
+if DB_ENGINE == "postgresql" and os.getenv("DB_SSLMODE"):
+    DATABASES["default"]["OPTIONS"] = {"sslmode": os.environ["DB_SSLMODE"]}
 
 
 # Password validation
