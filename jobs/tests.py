@@ -57,6 +57,19 @@ class HiringWorkflowTests(TestCase):
                 self.assertEqual(list(response.context["jobs"]), [self.job])
         self.assertEqual(len(self.client.get(reverse("home")).context["jobs"]), 3)
 
+    def test_public_jobs_api_filters_active_listings(self):
+        Job.objects.create(
+            employer=self.recruiter,
+            is_active=False,
+            **{**self.job_data, "title": "Django Draft", "category": self.category},
+        )
+        url = reverse("public_jobs_api")
+        result = self.client.get(url, {"keyword": "Django", "location": "Lahore"})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["count"], 1)
+        self.assertEqual([job["id"] for job in result.json()["jobs"]], [self.job.pk])
+        self.assertEqual(self.client.post(url).status_code, 405)
+
     def test_signed_out_job_post_redirects_to_login(self):
         post_url = reverse("post_job")
         self.assertRedirects(self.client.get(post_url), f"{reverse('login')}?next={post_url}")

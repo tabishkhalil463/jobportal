@@ -76,6 +76,22 @@ The demo seed adds fictional listings and can be rerun sequentially without
 duplicating them. Its sample recruiter account cannot be used to sign in.
 Changing the database settings does not transfer existing MySQL data.
 
+### Run the React frontend locally
+
+Start Django on port 8001, then open a second PowerShell terminal in the
+repository root and run the frontend with Node.js 24.
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000/. The frontend reads published listings from
+Django on port 8001 by default. Set `DJANGO_BASE_URL` in
+`frontend/.env.local` if Django is running on a different origin.
+Sign-in and job details still open the existing Django pages.
+
 ## Project Structure
 
 ```

@@ -3,6 +3,7 @@ from . import views
 
 # URL patterns for the jobs app
 urlpatterns = [
+    path('api/v1/jobs/', views.public_jobs_api, name='public_jobs_api'),
     # Home and job detail pages
     path('', views.home, name='home'),
     path('job/<int:job_id>/', views.job_detail, name='job_detail'),

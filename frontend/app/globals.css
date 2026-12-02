@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --ink: #172842;
+  --muted: #4d6176;
+  --canvas: #f8f8f4;
+  --paper: #fff;
+  --wash: #e6f4ef;
+  --line: #d6e2df;
+  --teal: #086456;
+}
+
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.5 Inter, "Segoe UI", system-ui, sans-serif; }
+a, button { -webkit-tap-highlight-color: transparent; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #b45309; outline-offset: 3px; }
+.container-shell { width: min(100% - 2rem, 72rem); margin-inline: auto; }
+.skip-link { position: absolute; inset: .5rem auto auto .5rem; z-index: 2; background: white; padding: .6rem 1rem; transform: translateY(-160%); }
+.skip-link:focus { transform: none; }
+.site-header { background: transparent; }
+.header-inner { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; min-height: 4.5rem; }
+.brand { font-weight: 750; font-size: 1.45rem; letter-spacing: -.055em; }
+.brand span { color: var(--teal); }
+.header-inner nav { display: flex; gap: .25rem 1rem; flex-wrap: wrap; font-weight: 600; }
+.header-inner nav a { padding: .65rem 0; }
+.header-inner nav a:hover, .job-card h3 a:hover { text-decoration: underline; }
+
+.hero { isolation: isolate; position: relative; overflow: hidden; border-radius: 1.1rem; background: #132a38; }
+.hero-video, .hero::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-video { object-fit: cover; z-index: -2; }
+.hero::after { content: ""; background: linear-gradient(90deg, #081d28ee, #102e3db8); z-index: -1; }
+.hero-content { padding: clamp(1rem, 5vw, 4rem); padding-bottom: 4.5rem; color: white; }
+.hero h1 { margin: 0; font-size: clamp(2.25rem, 6vw, 4.6rem); line-height: 1.04; font-weight: 750; letter-spacing: -.05em; }
+.hero p { margin-block: .65rem 1.4rem; color: #e0f0ef; }
+.search-form { max-width: 54rem; padding: .9rem; background: var(--paper); color: var(--ink); border-radius: .8rem; display: grid; grid-template-columns: 1.2fr 1fr auto; gap: .75rem; align-items: end; }
+.search-form label { display: grid; gap: .32rem; min-width: 0; font-size: .86rem; font-weight: 650; }
+.search-form input { width: 100%; min-height: 2.75rem; appearance: none; border: 1px solid #a7bab6; border-radius: .45rem; padding: .55rem .65rem; font-size: 1rem; color: var(--ink); }
+.primary { min-height: 2.75rem; border-radius: .45rem; background: var(--teal); color: #fff; padding: .6rem 1rem; font-weight: 650; cursor: pointer; }
+.motion-control { position: absolute; inset: auto 1rem 1rem auto; min-height: 2.75rem; padding: .45rem .7rem; color: #fff; background: #102532; border: 1px solid #b8cece; border-radius: .45rem; cursor: pointer; }
+.motion-control:focus-visible { outline-color: #ffe0a3; }
+
+.results { padding-block: 2rem 3rem; scroll-margin-top: 1rem; }
+.results-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+.results-heading h2 { font-size: 1.6rem; font-weight: 720; letter-spacing: -.025em; }
+.results-heading span, .job-meta { color: var(--muted); }
+.job-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.job-card { display: flex; flex-direction: column; gap: .3rem; background: var(--paper); border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; overflow-wrap: anywhere; }
+.company { color: var(--teal); font-weight: 650; font-size: .86rem; }
+.job-card h3 { font-size: 1.16rem; font-weight: 700; }
+.job-meta, .summary { font-size: .93rem; }
+.salary { margin-top: auto; padding-top: .4rem; font-weight: 700; }
+.empty { background: var(--wash); padding: 1rem; border-radius: .7rem; }
+.empty a, .pagination a { color: var(--teal); text-decoration: underline; }
+.pagination { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1.1rem; }
+.pagination a { padding: .45rem; }
+
+@media (max-width: 630px) {
+  .container-shell { width: calc(100% - 1rem); }
+  .header-inner { padding-inline: .5rem; }
+  .search-form, .job-grid { grid-template-columns: minmax(0, 1fr); }
+}

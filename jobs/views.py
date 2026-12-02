@@ -14,10 +14,46 @@ from django.template.loader import render_to_string
 from django.conf import settings
 from django.forms import modelformset_factory
 from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_safe
+from django.utils.html import strip_tags
 from django.views.decorators.csrf import csrf_exempt
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from jobs.tasks import send_email_task
+
+
+@require_safe
+def public_jobs_api(request):
+    jobs = Job.objects.filter(is_active=True).order_by("-posted_on", "-pk")
+    keyword = request.GET.get("keyword", "").strip()[:120]
+    location = request.GET.get("location", "").strip()[:100]
+    if keyword:
+        jobs = jobs.filter(
+            Q(title__icontains=keyword)
+            | Q(company__icontains=keyword)
+            | Q(description__icontains=keyword)
+        )
+    if location:
+        jobs = jobs.filter(location__icontains=location)
+    page = Paginator(jobs, 12).get_page(request.GET.get("page"))
+    return JsonResponse({
+        "count": page.paginator.count,
+        "page": page.number,
+        "pages": page.paginator.num_pages,
+        "jobs": [
+            {
+                "id": job.pk,
+                "title": job.title,
+                "company": job.company,
+                "location": job.location,
+                "type": job.job_type,
+                "salary": f"{job.currency} {job.salary}",
+                "summary": strip_tags(job.description)[:220],
+                "path": reverse("job_detail", args=[job.pk]),
+            }
+            for job in page
+        ],
+    })
 
 # Home page view: shows latest jobs and job categories
 def home(request):
