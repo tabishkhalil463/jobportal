@@ -1,20 +1,36 @@
 from pathlib import Path
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+load_dotenv(BASE_DIR / ".env", interpolate=False)
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "Use your own secret key" # Change this to your own secret key
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+def env_flag(name, default=False):
+    value = os.getenv(name)
+    if value is None:
+        return default
+    value = value.strip().lower()
+    if value not in {"true", "false", "1", "0"}:
+        raise ImproperlyConfigured(f"{name} must be true, false, 1, or 0.")
+    return value in {"true", "1"}
 
-ALLOWED_HOSTS = []
+
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY in the environment or .env.")
+
+DEBUG = env_flag("DJANGO_DEBUG")
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",")
+    if host.strip()
+]
 
 
 # Application definition
@@ -67,13 +83,13 @@ WSGI_APPLICATION = 'jobportal.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
-   'default': {
-        'ENGINE': 'django.db.backends.mysql', # Change this to your db engine
-        'NAME': 'Your Db name', # Change this to your db name
-        'USER': 'Your Db user', # Change this to your db user
-        'PASSWORD': 'Your Db password', # Change this to your db password
-        'HOST': 'Your Db host', # Change this to your db host
-        'PORT': 'Your Db port', # Change this to your db port
+    "default": {
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": os.getenv("DB_NAME", "jobportal_db"),
+        "USER": os.getenv("DB_USER", "root"),
+        "PASSWORD": os.getenv("DB_PASSWORD", ""),
+        "HOST": os.getenv("DB_HOST", "localhost"),
+        "PORT": os.getenv("DB_PORT", "3306"),
     }
 }
 
@@ -125,17 +141,20 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Email backend configuration
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587 # Change this to your email port
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'your-email@gmail.com'  # Replace with your Gmail address
-EMAIL_HOST_PASSWORD = 'your-email-password'  # Use an App Password if 2FA is enabled
-DEFAULT_FROM_EMAIL = 'your-email@gmail.com' # Change this to your email address
+# Local development uses console email and requires no broker.
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+)
+EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_USE_TLS = env_flag("EMAIL_USE_TLS", True)
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "jobportal@example.test")
 
-# Celery Configuration
-CELERY_BROKER_URL = 'redis://localhost:6379/0' # Change this to your redis broker url
-CELERY_RESULT_BACKEND = 'redis://localhost:6379/0' # Change this to your redis result backend url
-
-
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
+CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", CELERY_BROKER_URL)
+CELERY_TASK_ALWAYS_EAGER = env_flag(
+    "CELERY_TASK_ALWAYS_EAGER",
+    EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend",
+)
