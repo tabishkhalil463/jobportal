@@ -6,7 +6,7 @@ from .models import Job, JobApplication, JobCategory, UserProfile, CandidateAppl
 from .forms import JobForm, CandidateApplicationForm, EducationDetailFormSet, WorkExperienceFormSet, CustomUserCreationForm, ProfileForm, EmailAuthenticationForm, ProfileEducationForm, ProfileWorkExperienceForm, ProfileEducationFormSet
 from django.db import transaction
 from django.http import JsonResponse
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.mail import send_mail
@@ -21,7 +21,7 @@ from jobs.tasks import send_email_task
 
 # Home page view: shows latest jobs and job categories
 def home(request):
-    jobs = Job.objects.filter(is_active=True).order_by('-posted_on')[:3]  # Show 3 latest jobs
+    jobs = Job.objects.filter(is_active=True).order_by('-posted_on')
     categories = JobCategory.objects.annotate(
         active_job_count=Count('job', filter=Q(job__is_active=True))
     )
@@ -31,7 +31,7 @@ def home(request):
         jobs = jobs.filter(category_id=category_id)
     if location:
         jobs = jobs.filter(location__icontains=location)
-    return render(request, 'jobs/home.html', {'jobs': jobs, 'categories': categories})
+    return render(request, 'jobs/home.html', {'jobs': jobs[:3], 'categories': categories})
 
 # Job detail page: shows details for a specific job
 def job_detail(request, job_id):
@@ -41,6 +41,9 @@ def job_detail(request, job_id):
 # Post a new job (recruiter only)
 @login_required
 def post_job(request):
+    if getattr(getattr(request.user, "userprofile", None), "role", None) != "recruiter":
+        raise PermissionDenied("Only recruiters can post jobs.")
+
     if request.method == 'POST':
         form = JobForm(request.POST)
         if form.is_valid():
@@ -74,9 +77,9 @@ def edit_job(request, job_id):
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'recruiter' or job.employer != request.user:
-            return render(request, 'jobs/error.html', {'message': 'You are not authorized to edit this job.'})
+            raise PermissionDenied('You are not authorized to edit this job.')
     except UserProfile.DoesNotExist:  # type: ignore
-        return render(request, 'jobs/error.html', {'message': 'User profile not found. Please contact support.'})
+        raise PermissionDenied('User profile not found. Please contact support.')
     
     if request.method == 'POST':
         form = JobForm(request.POST, instance=job)
@@ -95,9 +98,9 @@ def delete_job(request, job_id):
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'recruiter' or job.employer != request.user:
-            return render(request, 'jobs/error.html', {'message': 'You are not authorized to delete this job.'})
+            raise PermissionDenied('You are not authorized to delete this job.')
     except UserProfile.DoesNotExist:  # type: ignore
-        return render(request, 'jobs/error.html', {'message': 'User profile not found. Please contact support.'})
+        raise PermissionDenied('User profile not found. Please contact support.')
     
     if request.method == 'POST':
         job.delete()
@@ -246,9 +249,9 @@ def withdraw_application(request, application_id):
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'candidate' or application.candidate_application.applicant != request.user:
-            return render(request, 'jobs/error.html', {'message': 'You are not authorized to withdraw this application.'})
+            raise PermissionDenied('You are not authorized to withdraw this application.')
     except UserProfile.DoesNotExist:  # type: ignore
-        return render(request, 'jobs/error.html', {'message': 'User profile not found. Please contact support.'})
+        raise PermissionDenied('User profile not found. Please contact support.')
     
     if request.method == 'POST':
         candidate_app = application.candidate_application
@@ -279,9 +282,9 @@ def view_application(request, application_id):
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'candidate' or application.candidate_application.applicant != request.user:
-            return render(request, 'jobs/error.html', {'message': 'You are not authorized to view this application.'})
+            raise PermissionDenied('You are not authorized to view this application.')
     except UserProfile.DoesNotExist:  # type: ignore
-        return render(request, 'jobs/error.html', {'message': 'User profile not found. Please contact support.'})
+        raise PermissionDenied('User profile not found. Please contact support.')
     
     return render(request, 'jobs/view_application.html', {'application': application})
 
@@ -292,9 +295,9 @@ def view_application_details(request, application_id):
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'recruiter' or application.job.employer != request.user:
-            return render(request, 'jobs/error.html', {'message': 'You are not authorized to view this application.'})
+            raise PermissionDenied('You are not authorized to view this application.')
     except UserProfile.DoesNotExist:  # type: ignore
-        return render(request, 'jobs/error.html', {'message': 'User profile not found. Please contact support.'})
+        raise PermissionDenied('User profile not found. Please contact support.')
     
     return render(request, 'jobs/view_application_details.html', {'application': application})
 
@@ -355,7 +358,7 @@ def dashboard(request):
                 'role': 'candidate'
             })
     except UserProfile.DoesNotExist:  # type: ignore
-        return render(request, 'jobs/error.html', {'message': 'User profile not found. Please contact support.'})
+        raise PermissionDenied('User profile not found. Please contact support.')
 
 # Update application status (recruiter only)
 @login_required
@@ -364,9 +367,9 @@ def update_application_status(request, application_id):
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'recruiter' or application.job.employer != request.user:
-            return render(request, 'jobs/error.html', {'message': 'You are not authorized to update this application.'})
+            raise PermissionDenied('You are not authorized to update this application.')
     except UserProfile.DoesNotExist:  # type: ignore
-        return render(request, 'jobs/error.html', {'message': 'User profile not found. Please contact support.'})
+        raise PermissionDenied('User profile not found. Please contact support.')
     
     if request.method == 'POST':
         status = request.POST.get('status')
@@ -418,7 +421,7 @@ def profile(request):
     try:
         user_profile = request.user.userprofile
     except UserProfile.DoesNotExist:  # type: ignore
-        return render(request, 'jobs/error.html', {'message': 'User profile not found. Please contact support.'})
+        raise PermissionDenied('User profile not found. Please contact support.')
 
     password_form = PasswordChangeForm(user=request.user)
     education_qs = EducationDetail.objects.filter(user=request.user)  # type: ignore
@@ -650,6 +653,9 @@ def save_work_experience(request):
 
 # Utility: send notification email using a template
 def send_notification_email(subject, to_email, template, context):
+    if not settings.JOB_NOTIFICATIONS_ENABLED:
+        return
+
     message = render_to_string(template, context)
     send_email_task.delay(
         subject,
