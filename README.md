@@ -83,6 +83,8 @@ repository root and run the frontend with Node.js 24.
 
 ```powershell
 Set-Location frontend
+nvm use 24.13.1
+node --version
 npm ci
 npm run dev
 ```
