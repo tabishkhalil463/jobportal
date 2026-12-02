@@ -53,6 +53,10 @@ For asynchronous SMTP delivery, configure `EMAIL_BACKEND`, `EMAIL_HOST`,
 `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`,
 `DEFAULT_FROM_EMAIL`, and `CELERY_BROKER_URL`. Run Redis and a Celery
 worker with `celery -A jobportal worker` in a supported environment.
+Set `JOB_NOTIFICATIONS_ENABLED=false` to skip hiring notifications, including
+registration welcome email. For a demo with all outgoing email disabled, also
+set `EMAIL_BACKEND=django.core.mail.backends.dummy.EmailBackend` so password-reset
+requests do not send email.
 
 ### Start with a new PostgreSQL database
 
