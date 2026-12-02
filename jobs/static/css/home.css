@@ -466,15 +466,6 @@ body {
     filter: brightness(0) invert(1);
 }
 
-.header.hide-on-scroll {
-    transition: transform 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.25s;
-}
-.header.hide-on-scroll.navbar-hidden {
-    transform: translateY(-100%);
-    opacity: 0;
-    pointer-events: none;
-}
-
 .categories-desc {
     max-width: 650px;
     margin: 0.7rem auto 2.2rem auto;

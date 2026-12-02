@@ -1,5 +1,59 @@
 /* Job List Page Styles */
 
+.job-search-form {
+    padding: clamp(.9rem, 3vw, 1.5rem);
+    margin: 1.5rem 0 2rem;
+    border: 1px solid #dce2ec;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.job-search-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .85rem;
+}
+
+.job-search-keyword {
+    grid-column: 1 / -1;
+}
+
+.job-search-fields .form-control {
+    min-height: 44px;
+}
+
+.job-search-actions,
+.jobs-section .job-actions,
+.jobs-section .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.job-search-actions {
+    margin-top: 1rem;
+}
+
+.jobs-section .job-card {
+    overflow-wrap: anywhere;
+}
+
+.jobs-section .rich-text-content img {
+    max-width: 100%;
+    height: auto;
+}
+
+@media (max-width: 575.98px) {
+    .job-search-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .job-search-actions > *,
+    .jobs-section .job-actions > * {
+        flex: 1 1 8rem;
+    }
+}
+
 html, body {
     height: 100%;
 }
@@ -125,21 +179,6 @@ select.form-control, input.form-control {
     color: #fff !important;
     border-color: #6c757d !important;
 }
-.job-search-bar input[type="text"], .job-search-bar input[type="search"] {
-    background: #fff !important;
-    border: 1.5px solid #ced4da !important;
-    border-radius: 40px !important;
-    color: #333;
-    box-shadow: none;
-    height: 48px !important;
-}
-.job-search-bar button[type="submit"] {
-    border-radius: 40px;
-    height: 48px;
-    min-width: 120px;
-    font-weight: 600;
-    font-size: 1.1rem;
-}
 select.form-control {
     color: #333;
     border-radius: 24px !important;
@@ -166,4 +205,4 @@ select.form-control {
     background: #219150 !important;
     color: #fff !important;
     border-color: #219150 !important;
-} 
+}

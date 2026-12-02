@@ -85,6 +85,7 @@
 .tabs {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: center;
     align-items: center;
     gap: 1.5rem;
@@ -94,7 +95,7 @@
     padding: 0;
     list-style: none;
     text-align: center;
-    margin-left: 435px;
+    width: 100%;
 }
 .tabs .tab {
     display: flex !important;
@@ -114,7 +115,7 @@
     outline: none;
     list-style: none;
     width: auto !important;
-    min-width: 251px !important;
+    min-width: 0;
     max-width: none !important;
 }
 .tabs .tab.active {
@@ -245,7 +246,7 @@ input[name$='end_date'] {
     color: #22336b;
     margin: 0 auto 2rem auto;
     max-width: 650px;
-    min-width: 320px;
+    overflow-wrap: anywhere;
     padding: 2.2rem 2.2rem 1.5rem 2.2rem;
 }
 #review-content h4 {
@@ -302,3 +303,22 @@ input[name$='end_date'] {
   display: none !important;
 }
 
+
+@media (max-width: 575.98px) {
+    .tabs .tab {
+        flex: 1 1 8rem;
+        padding: .7rem;
+    }
+
+    #review-content {
+        padding: 1rem;
+    }
+
+    #review-content li {
+        flex-wrap: wrap;
+    }
+
+    #review-content strong {
+        min-width: 0;
+    }
+}
