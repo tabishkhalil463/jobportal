@@ -1,0 +1,33 @@
+import AccountForm from "./account-form";
+import { getPortalSession, getPortalViewer } from "./portal-api";
+import { PortalFooter, PortalHeader } from "./portal-chrome";
+
+export default async function AccountPage({ mode, destination }: { mode: "login" | "register"; destination?: string }) {
+  const viewer = await getPortalViewer(await getPortalSession());
+  const registering = mode === "register";
+  const title = registering ? "Create an account" : "Sign in";
+  return (
+    <>
+      <a className="skip-link" href="#main">Skip to content</a>
+      <PortalHeader viewer={viewer} />
+      <main id="main" tabIndex={-1}>
+        <section className="jp-page-hero" aria-labelledby="account-title">
+          <div className="jp-width">
+            <h1 id="account-title">{title}</h1>
+            {registering && <p className="job-detail-location">Choose a candidate or recruiter account to get started.</p>}
+          </div>
+        </section>
+        <div className="jp-width">
+          <div className="account-panel">
+            <AccountForm mode={mode} destination={destination} />
+            <p className="account-links">
+              {registering ? "Already have an account? " : "New to JobPortal? "}
+              <a href={registering ? "/login/" : "/register/"}>{registering ? "Sign in" : "Create an account"}</a>
+            </p>
+          </div>
+        </div>
+      </main>
+      <PortalFooter viewer={viewer} />
+    </>
+  );
+}

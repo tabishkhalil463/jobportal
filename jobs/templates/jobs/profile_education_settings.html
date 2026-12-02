@@ -1,0 +1,15 @@
+{% extends 'jobs/base.html' %}
+
+{% block title %}Education | JobPortal{% endblock %}
+
+{% block content %}
+<section class="card" aria-labelledby="education-heading">
+    <a class="portal-back" href="{% url 'profile' %}">← Your profile</a>
+    <h1 class="portal-page-heading" id="education-heading">Education</h1>
+    <form method="post">
+        {% csrf_token %}
+        {% include 'jobs/profile_education_formset.html' %}
+        <button type="submit" class="btn btn-primary">Save education</button>
+    </form>
+</section>
+{% endblock %}

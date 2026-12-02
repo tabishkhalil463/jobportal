@@ -1,18 +1,4 @@
-{% extends 'jobs/base.html' %}
-{% load static %}
-
-
-{% block content %}
-
-<div class="card">
-    <div class="card-header">
-        <h2>Logged Out</h2>
-    </div>
-    <div class="card-body">
-        <p>You have been successfully logged out.</p>
-        <div class="border-top pt-3">
-            <a href="{% url 'login' %}" class="btn btn-primary">Log In Again</a>
-        </div>
-    </div>
-</div>
-{% endblock %}
+{% extends 'jobs/account_shell.html' %}
+{% block title %}Signed out | JobPortal{% endblock %}
+{% block account_heading %}You’re signed out{% endblock %}
+{% block account_content %}<a href="{% url 'login' %}" class="btn btn-primary">Sign in</a>{% endblock %}

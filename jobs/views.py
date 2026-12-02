@@ -1,3 +1,6 @@
+from html import unescape
+import re
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login, authenticate, update_session_auth_hash, logout
@@ -6,6 +9,7 @@ from .models import Job, JobApplication, JobCategory, UserProfile, CandidateAppl
 from .forms import JobForm, CandidateApplicationForm, EducationDetailFormSet, WorkExperienceFormSet, CustomUserCreationForm, ProfileForm, EmailAuthenticationForm, ProfileEducationForm, ProfileWorkExperienceForm, ProfileEducationFormSet
 from django.db import transaction
 from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 from django.contrib.auth.forms import PasswordChangeForm
@@ -15,7 +19,9 @@ from django.conf import settings
 from django.forms import modelformset_factory
 from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_safe
+from django.views.decorators.cache import never_cache
 from django.utils.html import strip_tags
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
@@ -23,10 +29,82 @@ from jobs.tasks import send_email_task
 
 
 @require_safe
+@never_cache
+def account_csrf_api(request):
+    return JsonResponse({"csrf_token": get_token(request)})
+
+
+@require_POST
+@never_cache
+def account_login_api(request):
+    form = EmailAuthenticationForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": dict(form.errors)}, status=400)
+
+    login(request, form.cleaned_data["user"])
+    destination = request.POST.get("next", "")
+    if not destination.startswith("/") or not url_has_allowed_host_and_scheme(destination, allowed_hosts=set()):
+        destination = reverse("dashboard")
+    return JsonResponse({"redirect": destination})
+
+
+@require_POST
+@never_cache
+def account_register_api(request):
+    form = CustomUserCreationForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": dict(form.errors)}, status=400)
+
+    register_user(request, form)
+    return JsonResponse({"redirect": reverse("dashboard")}, status=201)
+
+
+@require_safe
+@never_cache
+def portal_viewer_api(request):
+    role = getattr(getattr(request.user, "userprofile", None), "role", None)
+    return JsonResponse({
+        "authenticated": request.user.is_authenticated,
+        "recruiter": role == "recruiter",
+    })
+
+
+@require_safe
+@never_cache
+def job_detail_api(request, job_id):
+    job = get_object_or_404(Job.objects.select_related("category"), pk=job_id)
+    role = getattr(getattr(request.user, "userprofile", None), "role", None)
+    can_manage = role == "recruiter" and request.user.pk == job.employer_id
+    if not job.is_active and not can_manage:
+        return JsonResponse({"detail": "Job not found."}, status=404)
+
+    def description_text(value):
+        with_breaks = re.sub(r"</(?:p|div|li|h[1-6])\s*>|<br\s*/?>", "\n", value, flags=re.I)
+        return unescape(strip_tags(with_breaks)).strip()
+
+    return JsonResponse({
+        "id": job.pk,
+        "title": job.title,
+        "company": job.company,
+        "location": job.location,
+        "type": job.job_type,
+        "salary": f"{job.currency} {job.salary}",
+        "category": job.category.name,
+        "description": description_text(job.description),
+        "requirements": description_text(job.requirements),
+        "posted_on": job.posted_on.date().isoformat(),
+        "can_manage": can_manage,
+        "can_apply": job.is_active and role == "candidate",
+    })
+
+
+@require_safe
 def public_jobs_api(request):
     jobs = Job.objects.filter(is_active=True).order_by("-posted_on", "-pk")
     keyword = request.GET.get("keyword", "").strip()[:120]
     location = request.GET.get("location", "").strip()[:100]
+    category = request.GET.get("category", "")
+    job_type = request.GET.get("job_type", "")
     if keyword:
         jobs = jobs.filter(
             Q(title__icontains=keyword)
@@ -35,11 +113,17 @@ def public_jobs_api(request):
         )
     if location:
         jobs = jobs.filter(location__icontains=location)
+    if re.fullmatch(r"[1-9]\d{0,18}", category) and int(category) <= 2**63 - 1:
+        jobs = jobs.filter(category_id=category)
+    if job_type in dict(Job.JOB_TYPE):
+        jobs = jobs.filter(job_type=job_type)
     page = Paginator(jobs, 12).get_page(request.GET.get("page"))
     return JsonResponse({
         "count": page.paginator.count,
         "page": page.number,
         "pages": page.paginator.num_pages,
+        "categories": list(JobCategory.objects.order_by("name").values("id", "name")),
+        "job_types": [value for value, _ in Job.JOB_TYPE],
         "jobs": [
             {
                 "id": job.pk,
@@ -48,7 +132,8 @@ def public_jobs_api(request):
                 "location": job.location,
                 "type": job.job_type,
                 "salary": f"{job.currency} {job.salary}",
-                "summary": strip_tags(job.description)[:220],
+                "summary": " ".join(unescape(strip_tags(job.description)).split())[:360],
+                "posted_on": job.posted_on.date().isoformat(),
                 "path": reverse("job_detail", args=[job.pk]),
             }
             for job in page
@@ -338,20 +423,23 @@ def view_application_details(request, application_id):
     return render(request, 'jobs/view_application_details.html', {'application': application})
 
 # User registration view
+def register_user(request, form):
+    user = form.save()
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    send_notification_email(
+        subject="Welcome to JobPortal",
+        to_email=user.email,
+        template="jobs/emails/welcome.html",
+        context={"user": user},
+    )
+
+
 def register(request):
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
-            user = form.save()
-            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            register_user(request, form)
             messages.success(request, 'Registration successful!')
-            # Send welcome email
-            send_notification_email(
-                subject='Welcome to JobPortal',
-                to_email=user.email,
-                template='jobs/emails/welcome.html',
-                context={'user': user}
-            )
             return redirect('home')
         else:
             messages.error(request, 'Please correct the errors below.')
@@ -573,7 +661,7 @@ def profile_education_list(request):
             return redirect(f"{reverse('profile')}?tab=education#education")
     else:
         formset = ProfileEducationFormSet(queryset=qs)
-    return render(request, 'jobs/profile_education_formset.html', {'formset': formset})
+    return render(request, 'jobs/profile_education_settings.html', {'formset': formset})
 
 # Add education detail to profile
 @login_required

@@ -1,0 +1,10 @@
+<div class="account-field">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  <div class="{% if password %}account-password{% endif %}">
+    {{ field }}
+    {% if password %}
+      <button type="button" data-password-target="{{ field.id_for_label }}" aria-controls="{{ field.id_for_label }}" aria-pressed="false">Show</button>
+    {% endif %}
+  </div>
+  {{ field.errors }}
+</div>

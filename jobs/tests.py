@@ -1,7 +1,7 @@
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from .models import Job, JobCategory
@@ -69,6 +69,59 @@ class HiringWorkflowTests(TestCase):
         self.assertEqual(result.json()["count"], 1)
         self.assertEqual([job["id"] for job in result.json()["jobs"]], [self.job.pk])
         self.assertEqual(self.client.post(url).status_code, 405)
+
+    def test_job_detail_api_limits_closed_listings_to_owner(self):
+        self.job.is_active = False
+        self.job.save(update_fields=["is_active"])
+        url = reverse("job_detail_api", args=[self.job.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.other_recruiter)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.recruiter)
+        result = self.client.get(url)
+        self.assertEqual(result.status_code, 200)
+        self.assertTrue(result.json()["can_manage"])
+        self.assertFalse(result.json()["can_apply"])
+
+    def test_login_api_requires_csrf_and_rejects_an_external_redirect(self):
+        self.recruiter.set_password("A-demo-password-513!")
+        self.recruiter.save(update_fields=["password"])
+        browser = Client(enforce_csrf_checks=True)
+        url = reverse("account_login_api")
+        credentials = {
+            "email": self.recruiter.email,
+            "password": "A-demo-password-513!",
+            "next": "//example.test/",
+        }
+        self.assertEqual(browser.post(url, credentials).status_code, 403)
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        result = browser.post(url, credentials, HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["redirect"], reverse("dashboard"))
+        self.assertTrue(browser.get(reverse("portal_viewer_api")).json()["recruiter"])
+
+    @override_settings(JOB_NOTIFICATIONS_ENABLED=False)
+    def test_registration_api_creates_an_authenticated_candidate_session(self):
+        browser = Client(enforce_csrf_checks=True)
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        result = browser.post(
+            reverse("account_register_api"),
+            {
+                "first_name": "Demo",
+                "last_name": "Applicant",
+                "email": "new-applicant@example.test",
+                "password1": "A-demo-password-751!",
+                "password2": "A-demo-password-751!",
+                "role": "candidate",
+            },
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(result.status_code, 201)
+        self.assertEqual(result.json()["redirect"], reverse("dashboard"))
+        self.assertEqual(
+            browser.get(reverse("portal_viewer_api")).json(),
+            {"authenticated": True, "recruiter": False},
+        )
 
     def test_signed_out_job_post_redirects_to_login(self):
         post_url = reverse("post_job")
