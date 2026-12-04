@@ -14,7 +14,7 @@
     {% if already_applied %}
       <div style="background: #fff; border-radius: 8px; padding: 1.5rem 1rem; box-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: center;">
         <span style="font-size: 1.1rem; margin-bottom: 1.2rem;">You have already applied for this job. You cannot submit multiple applications.</span>
-        <a href="{% url 'job_detail' job.id %}" class="btn btn-primary" style="margin-top: 0;">View Job Details</a>
+        <a href="{% url 'job_detail' job.public_key %}" class="btn btn-primary" style="margin-top: 0;">View Job Details</a>
       </div>
     {% else %}
       <div id="form-errors" class="alert alert-danger" style="display:none;"></div>

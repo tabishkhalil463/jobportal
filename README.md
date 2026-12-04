@@ -168,3 +168,28 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 ## Support
 
 For support and questions, please open an issue on GitHub or contact the development team.
+
+
+## Public identifiers
+
+The database retains integer primary keys and foreign keys. Public API `id` values are UUID v4 strings. Jobs use `/job/<stable-slug>--<uuid>/`; companies use `/companies/<stable-slug>--<uuid>/`. Company records are backfilled from existing job company names, while the original company text remains compatible with job forms. Company pages list active vacancies only.
+
+Applications, application documents, profile education, work experience, category filters, saved jobs and formset row identifiers use UUIDs. Administrative database relationships and Django's signed password-reset mechanism remain internal/framework-managed. Public identifiers are non-editable and ordinary model saves, queryset updates and bulk updates reject changes. Direct SQL access remains trusted database administration.
+
+Migrations `0024` and `0025` first add nullable columns, backfill each existing row with a distinct UUID, then enforce non-null uniqueness with indexed constraints. Existing primary keys, application links and saved jobs are preserved. For another environment, back up the database and stop writes while running `python manage.py migrate`; deploy the frontend and backend together. Do not roll back to the old API client after deployment without restoring a compatible version. Slugs are generated once, so renaming a title does not break its canonical URL. Set `PORTAL_PUBLIC_ORIGIN` in the frontend environment to the live site origin for canonical metadata.
+
+Legacy integer GET/HEAD resource URLs redirect permanently after applicable ownership checks. Legacy mutation URLs return `410` and require resubmission to the public URL; the server never silently repeats a mutation. Existing external API clients must switch category filters, job saves, and form submissions to UUID values. The React frontend redirects old job links to canonical slug–UUID routes. Random identifiers supplement, and never replace, candidate ownership, recruiter ownership, authenticated document access, and CSRF checks.
+
+Development checks:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m ruff check jobs
+python manage.py makemigrations --check --dry-run
+python manage.py test
+cd frontend
+npm ci
+npm run lint
+npm run typecheck
+npm run build
+```

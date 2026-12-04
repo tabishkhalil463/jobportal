@@ -1,3 +1,4 @@
+import uuid
 from html import unescape
 import re
 from datetime import timedelta
@@ -5,17 +6,16 @@ from decimal import Decimal, InvalidOperation
 
 from django.shortcuts import redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth import login, authenticate, update_session_auth_hash, logout
+from django.contrib.auth import login, logout
 from django.contrib import messages
-from .models import Job, JobApplication, JobCategory, UserProfile, CandidateApplication, EducationDetail, WorkExperience
+from .models import Job, JobApplication, JobCategory, UserProfile, EducationDetail, WorkExperience
 from .forms import JobForm, CandidateApplicationForm, EducationDetailFormSet, WorkExperienceFormSet, CustomUserCreationForm, ProfileForm, EmailAuthenticationForm, ProfileEducationForm, ProfileWorkExperienceForm, ProfileEducationFormSet
 from django.db import transaction
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 from django.contrib.auth.forms import PasswordChangeForm
-from django.core.mail import send_mail
 from django.template.loader import render_to_string
 from django.conf import settings
 from django.forms import modelformset_factory
@@ -24,13 +24,13 @@ from django.views.decorators.http import require_safe
 from django.views.decorators.cache import never_cache
 from django.utils.html import strip_tags
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.csrf import csrf_exempt
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.utils import timezone
 from jobs.tasks import send_email_task
 from .workflow_api import render
-from .models import SavedJob
+from .forms import PublicModelFormSet
+from .models import SavedJob, Company
 from django.views.decorators.http import require_http_methods
 
 
@@ -40,14 +40,12 @@ def saved_jobs_api(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Sign in to save jobs."}, status=401)
     if request.method == "GET":
-        return JsonResponse({"ids": list(SavedJob.objects.filter(user=request.user).values_list("job_id", flat=True))})
+        return JsonResponse({"ids": list(SavedJob.objects.filter(user=request.user).values_list("job__public_id", flat=True))})
     try:
-        job_id = int(request.POST.get("job_id", ""))
-        if job_id < 1 or job_id > 2**63 - 1:
-            raise ValueError
-    except ValueError:
+        job_id = uuid.UUID(request.POST.get("job_id", ""))
+    except (ValueError, TypeError, AttributeError):
         return JsonResponse({"error": "Invalid job."}, status=400)
-    job = get_object_or_404(Job, pk=job_id)
+    job = get_object_or_404(Job, public_id=job_id, is_active=True)
     saved = request.POST.get("saved")
     if saved not in {"true", "false"}:
         return JsonResponse({"error": "Specify whether to save the job."}, status=400)
@@ -102,7 +100,7 @@ def portal_viewer_api(request):
 @require_safe
 @never_cache
 def job_detail_api(request, job_id):
-    job = get_object_or_404(Job.objects.select_related("category"), pk=job_id)
+    job = get_object_or_404(Job.objects.select_related("category", "company_record"), public_id=job_id)
     role = getattr(getattr(request.user, "userprofile", None), "role", None)
     can_manage = role == "recruiter" and request.user.pk == job.employer_id
     if not job.is_active and not can_manage:
@@ -113,9 +111,11 @@ def job_detail_api(request, job_id):
         return unescape(strip_tags(with_breaks)).strip()
 
     return JsonResponse({
-        "id": job.pk,
+        "id": str(job.public_id),
+        "path": reverse("job_detail", args=[job.public_key]),
         "title": job.title,
         "company": job.company,
+        "company_path": f"/companies/{job.company_record.public_key}/" if job.company_record else None,
         "location": job.location,
         "type": job.job_type,
         "salary": f"{job.currency} {job.salary}",
@@ -130,18 +130,23 @@ def job_detail_api(request, job_id):
 
 @require_safe
 def public_jobs_api(request):
-    jobs = Job.objects.filter(is_active=True).select_related("category").order_by("-posted_on", "-pk")
+    jobs = Job.objects.filter(is_active=True).select_related("category", "company_record").order_by("-posted_on", "-pk")
     keyword = request.GET.get("keyword", "").strip()[:120]
     location = request.GET.get("location", "").strip()[:100]
-    categories = [value for value in request.GET.getlist("category")[:50]
-                  if re.fullmatch(r"[1-9]\d{0,18}", value) and int(value) <= 2**63 - 1]
+    categories = []
+    for value in request.GET.getlist("category")[:50]:
+        try:
+            categories.append(uuid.UUID(value))
+        except (ValueError, TypeError, AttributeError):
+            return JsonResponse({"error": "Invalid category identifier."}, status=400)
+
     types = [value for value in request.GET.getlist("job_type") if value in dict(Job.JOB_TYPE)]
     if keyword:
         jobs = jobs.filter(Q(title__icontains=keyword) | Q(company__icontains=keyword) | Q(description__icontains=keyword))
     if location:
         jobs = jobs.filter(location__icontains=location)
     if categories:
-        jobs = jobs.filter(category_id__in=categories)
+        jobs = jobs.filter(category__public_id__in=categories)
     if types:
         jobs = jobs.filter(job_type__in=types)
     days = request.GET.get("days")
@@ -176,7 +181,7 @@ def public_jobs_api(request):
         "page": page.number,
         "pages": page.paginator.num_pages,
         "page_size": page.paginator.per_page,
-        "categories": list(JobCategory.objects.annotate(job_count=Count("job", filter=Q(job__is_active=True))).order_by("name").values("id", "name", "job_count")),
+        "categories": [{"id": str(category.public_id), "name": category.name, "job_count": category.job_count} for category in JobCategory.objects.annotate(job_count=Count("job", filter=Q(job__is_active=True))).order_by("name")],
         "job_types": [value for value, _ in Job.JOB_TYPE],
         "workplaces": [{"value": value, "label": label} for value, label in Job._meta.get_field("workplace").choices],
         "experience_levels": [{"value": value, "label": label} for value, label in Job._meta.get_field("experience_level").choices],
@@ -189,9 +194,11 @@ def public_jobs_api(request):
         },
         "jobs": [
             {
-                "id": job.pk,
+                "id": str(job.public_id),
+                "path": reverse("job_detail", args=[job.public_key]),
                 "title": job.title,
                 "company": job.company,
+                "company_path": f"/companies/{job.company_record.public_key}/" if job.company_record else None,
                 "category": job.category.name,
                 "location": job.location,
                 "type": job.job_type,
@@ -200,7 +207,6 @@ def public_jobs_api(request):
                 "salary": f"{job.currency} {job.salary}",
                 "summary": " ".join(unescape(strip_tags(job.description)).split())[:360],
                 "posted_on": job.posted_on.date().isoformat(),
-                "path": reverse("job_detail", args=[job.pk]),
             }
             for job in page
         ],
@@ -215,14 +221,24 @@ def home(request):
     category_id = request.GET.get('category')
     location = request.GET.get('location')
     if category_id:
-        jobs = jobs.filter(category_id=category_id)
+        try:
+            category_id = uuid.UUID(category_id)
+        except (ValueError, TypeError, AttributeError):
+            from django.http import Http404
+            raise Http404("Invalid category identifier.")
+        jobs = jobs.filter(category__public_id=category_id)
     if location:
         jobs = jobs.filter(location__icontains=location)
     return render(request, 'jobs/home.html', {'jobs': jobs[:3], 'categories': categories})
 
 # Job detail page: shows details for a specific job
 def job_detail(request, job_id):
-    job = get_object_or_404(Job, pk=job_id)
+    job = get_object_or_404(Job, public_id=job_id)
+    from .identifiers import authorize_legacy
+    authorize_legacy(request, job, "job_detail")
+    canonical = reverse("job_detail", args=[job.public_key])
+    if request.path != canonical:
+        return redirect(canonical, permanent=True)
     return render(request, 'jobs/job_detail.html', {'job': job})
 
 # Post a new job (recruiter only)
@@ -260,7 +276,7 @@ def post_job(request):
 # Edit an existing job (recruiter only, must be owner)
 @login_required
 def edit_job(request, job_id):
-    job = get_object_or_404(Job, pk=job_id)
+    job = get_object_or_404(Job, public_id=job_id)
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'recruiter' or job.employer != request.user:
@@ -273,7 +289,7 @@ def edit_job(request, job_id):
         if form.is_valid():
             form.save()
             messages.success(request, 'Job updated successfully!')
-            return redirect('job_detail', job_id=job.id)
+            return redirect('job_detail', job_id=job.public_key)
     else:
         form = JobForm(instance=job)
     return render(request, 'jobs/edit_job.html', {'form': form, 'job': job})
@@ -281,7 +297,7 @@ def edit_job(request, job_id):
 # Delete a job (recruiter only, must be owner)
 @login_required
 def delete_job(request, job_id):
-    job = get_object_or_404(Job, pk=job_id)
+    job = get_object_or_404(Job, public_id=job_id)
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'recruiter' or job.employer != request.user:
@@ -298,14 +314,14 @@ def delete_job(request, job_id):
 # Apply for a job (candidate only)
 @login_required
 def apply_job(request, job_id):
-    job = get_object_or_404(Job, id=job_id, is_active=True)
+    job = get_object_or_404(Job, public_id=job_id, is_active=True)
     
     # Check if user is a recruiter
     try:
         user_profile = request.user.userprofile
         if user_profile.role == 'recruiter':
             messages.error(request, 'Recruiters cannot apply for jobs.')
-            return redirect('job_detail', job_id=job.id)
+            return redirect('job_detail', job_id=job.public_key)
     except UserProfile.DoesNotExist:  # type: ignore
         messages.error(request, 'User profile not found. Please contact support.')
         return redirect('home')
@@ -418,7 +434,7 @@ def apply_job(request, job_id):
 # Withdraw a job application (candidate only)
 @login_required
 def withdraw_application(request, application_id):
-    application = get_object_or_404(JobApplication, pk=application_id)
+    application = get_object_or_404(JobApplication, public_id=application_id)
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'candidate' or application.candidate_application.applicant != request.user:
@@ -451,7 +467,7 @@ def withdraw_application(request, application_id):
 # View a specific application (candidate only)
 @login_required
 def view_application(request, application_id):
-    application = get_object_or_404(JobApplication, pk=application_id)
+    application = get_object_or_404(JobApplication, public_id=application_id)
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'candidate' or application.candidate_application.applicant != request.user:
@@ -464,7 +480,7 @@ def view_application(request, application_id):
 # View application details (recruiter only, must be job owner)
 @login_required
 def view_application_details(request, application_id):
-    application = get_object_or_404(JobApplication, pk=application_id)
+    application = get_object_or_404(JobApplication, public_id=application_id)
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'recruiter' or application.job.employer != request.user:
@@ -539,7 +555,7 @@ def dashboard(request):
 # Update application status (recruiter only)
 @login_required
 def update_application_status(request, application_id):
-    application = get_object_or_404(JobApplication, pk=application_id)
+    application = get_object_or_404(JobApplication, public_id=application_id)
     try:
         user_profile = request.user.userprofile
         if user_profile.role != 'recruiter' or application.job.employer != request.user:
@@ -603,8 +619,8 @@ def profile(request):
     education_qs = EducationDetail.objects.filter(user=request.user)  # type: ignore
     work_qs = WorkExperience.objects.filter(user=request.user)  # type: ignore
     edu_extra_forms = 1 if not education_qs.exists() else 0
-    ProfileEducationFormSet = modelformset_factory(EducationDetail, form=ProfileEducationForm, extra=edu_extra_forms, can_delete=True)
-    WorkFormSet = modelformset_factory(WorkExperience, form=ProfileWorkExperienceForm, extra=0, can_delete=True)
+    ProfileEducationFormSet = modelformset_factory(EducationDetail, form=ProfileEducationForm, formset=PublicModelFormSet, extra=edu_extra_forms, can_delete=True)
+    WorkFormSet = modelformset_factory(WorkExperience, form=ProfileWorkExperienceForm, formset=PublicModelFormSet, extra=0, can_delete=True)
     form = ProfileForm(instance=user_profile, user=request.user)
     education_formset = ProfileEducationFormSet(queryset=education_qs, prefix='education_formset')
     work_formset = WorkFormSet(queryset=work_qs, prefix='work_formset')
@@ -617,7 +633,7 @@ def profile(request):
         try:
             if form.is_valid() and education_formset.is_valid() and work_formset.is_valid():
                 # Save profile
-                profile = form.save()
+                form.save()
                 
                 # Save education details
                 educations = education_formset.save(commit=False)
@@ -678,7 +694,7 @@ def profile(request):
 # Check if user has already applied for a job (AJAX)
 @login_required
 def check_application(request, job_id):
-    job = get_object_or_404(Job, id=job_id)
+    job = get_object_or_404(Job, public_id=job_id, is_active=True)
     has_applied = JobApplication.objects.filter(
         job=job,
         candidate_application__applicant=request.user,
@@ -686,7 +702,7 @@ def check_application(request, job_id):
     
     return JsonResponse({
         'has_applied': has_applied,
-        'job_id': job.id
+        'job_id': str(job.public_id)
     })
 
 # List and edit education details in profile
@@ -730,7 +746,7 @@ def profile_education_add(request):
 @login_required
 def profile_education_edit(request, pk):
     next_url = request.GET.get('next', '#education')
-    edu = get_object_or_404(EducationDetail, pk=pk, user=request.user)
+    edu = get_object_or_404(EducationDetail, public_id=pk, user=request.user)
     if request.method == 'POST':
         form = ProfileEducationForm(request.POST, instance=edu)
         if form.is_valid():
@@ -745,7 +761,7 @@ def profile_education_edit(request, pk):
 @login_required
 def profile_education_delete(request, pk):
     next_url = request.GET.get('next', '#education')
-    edu = get_object_or_404(EducationDetail, pk=pk, user=request.user)
+    edu = get_object_or_404(EducationDetail, public_id=pk, user=request.user)
     if request.method == 'POST':
         edu.delete()
         return redirect(f"{reverse('profile')}?tab=education{next_url}")
@@ -777,7 +793,7 @@ def profile_work_add(request):
 @login_required
 def profile_work_edit(request, pk):
     next_url = request.GET.get('next', '#work')
-    work = get_object_or_404(WorkExperience, pk=pk, user=request.user)
+    work = get_object_or_404(WorkExperience, public_id=pk, user=request.user)
     if request.method == 'POST':
         form = ProfileWorkExperienceForm(request.POST, instance=work)
         if form.is_valid():
@@ -793,7 +809,7 @@ def profile_work_edit(request, pk):
 @login_required
 def profile_work_delete(request, pk):
     next_url = request.GET.get('next', '#work')
-    work = get_object_or_404(WorkExperience, pk=pk, user=request.user)
+    work = get_object_or_404(WorkExperience, public_id=pk, user=request.user)
     if request.method == 'POST':
         work.delete()
         return redirect(f"{reverse('profile')}?tab=work{next_url}")
@@ -804,7 +820,7 @@ def profile_work_delete(request, pk):
 @login_required
 def save_work_experience(request):
     work_qs = WorkExperience.objects.filter(user=request.user)  # type: ignore
-    WorkFormSet = modelformset_factory(WorkExperience, form=ProfileWorkExperienceForm, extra=0, can_delete=True)
+    WorkFormSet = modelformset_factory(WorkExperience, form=ProfileWorkExperienceForm, formset=PublicModelFormSet, extra=0, can_delete=True)
     formset = WorkFormSet(request.POST, queryset=work_qs)
     if formset.is_valid():
         works = formset.save(commit=False)
@@ -842,7 +858,12 @@ def job_list(request):
     keyword = request.GET.get('keyword')
 
     if category_id:
-        jobs = jobs.filter(category_id=category_id)
+        try:
+            category_id = uuid.UUID(category_id)
+        except (ValueError, TypeError, AttributeError):
+            from django.http import Http404
+            raise Http404("Invalid category identifier.")
+        jobs = jobs.filter(category__public_id=category_id)
     if location:
         jobs = jobs.filter(location__icontains=location)
     if job_type:
@@ -855,11 +876,21 @@ def job_list(request):
         )
 
     categories = JobCategory.objects.all()
-    paginator = Paginator(jobs, 10)
+    paginator = Paginator(jobs, 8)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     return render(request, 'jobs/job_list.html', {
         'page_obj': page_obj,
         'jobs': page_obj.object_list,
         'categories': categories,
+    })
+
+
+@require_safe
+def company_api(request, company_id):
+    company = get_object_or_404(Company, public_id=company_id)
+    return JsonResponse({
+        "id": str(company.public_id), "name": company.name,
+        "path": f"/companies/{company.public_key}/",
+        "jobs": [{"id": str(job.public_id), "title": job.title, "path": reverse("job_detail", args=[job.public_key]), "location": job.location} for job in company.jobs.filter(is_active=True).order_by("-posted_on")[:50]],
     })

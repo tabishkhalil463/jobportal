@@ -8,7 +8,7 @@ import { fetchPortalApi, getPortalSession, getPortalViewer } from "./portal-api"
 import { PortalFooter, PortalHeader } from "./portal-chrome";
 
 type Job = {
-  id: number;
+  id: string;
   title: string;
   company: string;
   category?: string;
@@ -20,12 +20,8 @@ type Job = {
   path: string;
 };
 
-type JobPage = { count: number; page: number; pages: number; jobs: Job[]; categories?: { id: number; name: string; job_count: number }[]; statistics?: { jobs: number; companies: number; candidates: number; categories: number }; job_types?: string[] };
+type JobPage = { count: number; page: number; pages: number; jobs: Job[]; categories?: { id: string; name: string; job_count: number }[]; statistics?: { jobs: number; companies: number; candidates: number; categories: number }; job_types?: string[] };
 export type SearchParams = Record<string, string | string[] | undefined>;
-
-const postedDate = new Intl.DateTimeFormat("en-PK", {
-  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-});
 
 function readParam(params: SearchParams, key: string, limit: number) {
   const value = params[key];
@@ -47,7 +43,7 @@ export default async function JobSearch({ searchParams, directory = false }: {
   const params = await searchParams;
   const keyword = readParam(params, "keyword", 120);
   const location = readParam(params, "location", 100);
-  const category = readParam(params, "category", 19);
+  const category = readParam(params, "category", 36);
   const jobType = readParam(params, "job_type", 20);
   const query = new URLSearchParams();
   if (keyword) query.set("keyword", keyword);

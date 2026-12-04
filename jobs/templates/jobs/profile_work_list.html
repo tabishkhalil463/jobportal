@@ -27,8 +27,8 @@
       <td>{% if work.currently_working %}Present{% else %}{{ work.end_date|date:'Y-m-d' }}{% endif %}</td>
       <td>{{ work.skills }}</td>
       <td>
-        <button class="btn btn-sm btn-primary edit-work-btn" data-id="{{ work.id }}">Edit</button>
-        <button class="btn btn-sm btn-danger delete-work-btn" data-id="{{ work.id }}">Delete</button>
+        <button class="btn btn-sm btn-primary edit-work-btn" data-id="{{ work.public_id }}">Edit</button>
+        <button class="btn btn-sm btn-danger delete-work-btn" data-id="{{ work.public_id }}">Delete</button>
       </td>
     </tr>
     {% empty %}

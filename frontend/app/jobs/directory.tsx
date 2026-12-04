@@ -9,8 +9,8 @@ import JobSkeletons from "./job-skeletons";
 import JobCard from "../job-card";
 import ControlIcon from "./control-icon";
 
-type Job = { id: number; title: string; company: string; location: string; type: string; workplace?: string; experience_level?: string; salary: string; summary: string; posted_on: string; path: string };
-export type DirectoryResults = { count: number; page: number; pages: number; page_size: number; jobs: Job[]; categories: { id: number; name: string }[]; job_types: string[]; workplaces: {value:string;label:string}[]; experience_levels: {value:string;label:string}[]; currencies: string[] };
+type Job = { id: string; title: string; company: string; location: string; type: string; workplace?: string; experience_level?: string; salary: string; summary: string; posted_on: string; path: string };
+export type DirectoryResults = { count: number; page: number; pages: number; page_size: number; jobs: Job[]; categories: { id: string; name: string }[]; job_types: string[]; workplaces: {value:string;label:string}[]; experience_levels: {value:string;label:string}[]; currencies: string[] };
 
 function SalaryRange({ minimum, maximum }: { minimum: string; maximum: string }) {
   const [low, setLow] = useState(minimum);

@@ -35,8 +35,8 @@
       <td>{% if work.currently_working %}Present{% else %}{{ work.end_date|date:'Y-m-d' }}{% endif %}</td>
       <td>{{ work.skills }}</td>
       <td>
-        <a class="btn btn-sm btn-primary" href="{% url 'profile_work_edit' work.id %}?next=#work">Edit</a>
-        <form action="{% url 'profile_work_delete' work.id %}?next=#work" method="post" style="display:inline;">
+        <a class="btn btn-sm btn-primary" href="{% url 'profile_work_edit' work.public_id %}?next=#work">Edit</a>
+        <form action="{% url 'profile_work_delete' work.public_id %}?next=#work" method="post" style="display:inline;">
           {% csrf_token %}
           <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this work experience entry?')">Delete</button>
         </form>

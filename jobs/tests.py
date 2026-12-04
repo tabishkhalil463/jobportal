@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase, override_settings
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from .models import Job, JobApplication, JobCategory, WorkExperience
@@ -25,7 +25,7 @@ class HiringWorkflowTests(TestCase):
             "title": "Django Developer",
             "company": "Example Hiring Studio",
             "location": "Lahore, Punjab, Pakistan",
-            "category": cls.category.pk,
+            "category": str(cls.category.public_id),
             "salary": "120000",
             "currency": "PKR",
             "description": "Maintain a Django application.",
@@ -37,14 +37,72 @@ class HiringWorkflowTests(TestCase):
             **{**cls.job_data, "category": cls.category},
         )
 
+    def test_public_ids_are_stable_unique_and_internal_keys_remain_integers(self):
+        import uuid
+        from django.core.exceptions import ValidationError
+        public_id = self.job.public_id
+        self.assertEqual(public_id.version, 4)
+        self.assertIsInstance(self.job.pk, int)
+        slug = self.job.slug
+        self.job.title = "Renamed Django role"
+        self.job.save()
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.public_id, public_id)
+        self.assertEqual(self.job.slug, slug)
+        self.job.public_id = uuid.uuid4()
+        with self.assertRaises(ValidationError):
+            self.job.save()
+        with self.assertRaises(ValidationError):
+            Job.objects.filter(pk=self.job.pk).update(public_id=uuid.uuid4())
+
+    def test_public_payload_and_company_routes_do_not_expose_primary_keys(self):
+        import uuid
+        data = self.client.get(reverse("public_jobs_api")).json()
+        job = data["jobs"][0]
+        self.assertEqual(uuid.UUID(job["id"]), self.job.public_id)
+        self.assertIn(self.job.public_key, job["path"])
+        self.assertEqual(data["categories"][0]["id"], str(self.category.public_id))
+        company = self.job.company_record
+        result = self.client.get(reverse("company_api", args=[company.public_key])).json()
+        self.assertEqual(result["id"], str(company.public_id))
+        self.assertEqual(result["jobs"][0]["path"], job["path"])
+        self.assertEqual(self.client.get(reverse("public_jobs_api"), {"category": self.category.pk}).status_code, 400)
+
+    def test_legacy_links_redirect_but_private_resources_still_require_ownership(self):
+        expected = reverse("job_detail", args=[self.job.public_key])
+        self.assertEqual(self.client.get(f"/job/{self.job.pk}/")["Location"], expected)
+        self.assertEqual(self.client.get(f"/job/{self.job.pk}/").status_code, 301)
+        self.client.force_login(self.other_recruiter)
+        self.assertEqual(self.client.get(f"/job/{self.job.pk}/edit/").status_code, 403)
+        self.assertEqual(self.client.post(reverse("edit_job", args=[self.job.public_key]), self.job_data).status_code, 403)
+        self.client.force_login(self.recruiter)
+        self.assertEqual(self.client.get(f"/job/{self.job.pk}/edit/")["Location"], expected + "edit/")
+        self.assertEqual(self.client.post(f"/job/{self.job.pk}/edit/", self.job_data).status_code, 410)
+
+    def test_public_profile_formsets_reject_another_users_uuid(self):
+        from django.forms import modelformset_factory
+        from .forms import PublicModelFormSet
+        own = WorkExperience.objects.create(user=self.candidate, position="Developer")
+        other = WorkExperience.objects.create(user=self.other_recruiter, position="Private")
+        factory = modelformset_factory(WorkExperience, fields=["position"], extra=0, formset=PublicModelFormSet)
+        data = {"form-TOTAL_FORMS":"1", "form-INITIAL_FORMS":"1", "form-0-id":str(other.public_id), "form-0-position":"Tampered"}
+        formset = factory(data, queryset=WorkExperience.objects.filter(user=self.candidate))
+        self.assertFalse(formset.is_valid())
+        data["form-0-id"] = str(own.public_id)
+        self.assertTrue(factory(data, queryset=WorkExperience.objects.filter(user=self.candidate)).is_valid())
+        self.client.force_login(self.candidate)
+        result = self.client.get("/api/v1/workflow/profile/").json()
+        work = result["forms"][0]["formsets"][1]["forms"][0]
+        self.assertEqual(next(field["value"] for field in work["fields"] if field["name"].endswith("-id")), str(own.public_id))
+
     def test_saved_jobs_are_private_idempotent_and_removable(self):
         endpoint = reverse("saved_jobs_api")
         self.assertEqual(self.client.get(endpoint).status_code, 401)
         self.client.force_login(self.candidate)
-        payload = {"job_id": self.job.pk, "saved": "true"}
+        payload = {"job_id": str(self.job.public_id), "saved": "true"}
         self.assertEqual(self.client.post(endpoint, payload).status_code, 200)
         self.client.post(endpoint, payload)
-        self.assertEqual(self.client.get(endpoint).json()["ids"], [self.job.pk])
+        self.assertEqual(self.client.get(endpoint).json()["ids"], [str(self.job.public_id)])
         other = Client()
         other.force_login(self.other_recruiter)
         self.assertEqual(other.get(endpoint).json()["ids"], [])
@@ -68,9 +126,9 @@ class HiringWorkflowTests(TestCase):
                 },
             )
         for filters in (
-            {"category": self.category.pk},
+            {"category": str(self.category.public_id)},
             {"location": "lahore"},
-            {"category": self.category.pk, "location": "lahore"},
+            {"category": str(self.category.public_id), "location": "lahore"},
         ):
             with self.subTest(filters=filters):
                 response = self.client.get(reverse("home"), filters)
@@ -88,7 +146,7 @@ class HiringWorkflowTests(TestCase):
         result = self.client.get(url, {"keyword": "Django", "location": "Lahore"})
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.json()["count"], 1)
-        self.assertEqual([job["id"] for job in result.json()["jobs"]], [self.job.pk])
+        self.assertEqual([job["id"] for job in result.json()["jobs"]], [str(self.job.public_id)])
         self.assertEqual(self.client.post(url).status_code, 405)
 
     def test_directory_multi_select_and_ordering(self):
@@ -99,17 +157,17 @@ class HiringWorkflowTests(TestCase):
         )
         url = reverse("public_jobs_api")
         result = self.client.get(url, {
-            "category": [self.category.pk, other.pk],
+            "category": [str(self.category.public_id), str(other.public_id)],
             "job_type": ["Full-time", "Contract"], "sort": "oldest",
         }).json()
-        self.assertEqual([job["id"] for job in result["jobs"]], [self.job.pk, contract.pk])
-        result = self.client.get(url, {"category": other.pk, "job_type": "Contract", "days": "1"}).json()
-        self.assertEqual([job["id"] for job in result["jobs"]], [contract.pk])
+        self.assertEqual([job["id"] for job in result["jobs"]], [str(self.job.public_id), str(contract.public_id)])
+        result = self.client.get(url, {"category": str(other.public_id), "job_type": "Contract", "days": "1"}).json()
+        self.assertEqual([job["id"] for job in result["jobs"]], [str(contract.public_id)])
 
     def test_job_detail_api_limits_closed_listings_to_owner(self):
         self.job.is_active = False
         self.job.save(update_fields=["is_active"])
-        url = reverse("job_detail_api", args=[self.job.pk])
+        url = reverse("job_detail_api", args=[str(self.job.public_id)])
         self.assertEqual(self.client.get(url).status_code, 404)
         self.client.force_login(self.other_recruiter)
         self.assertEqual(self.client.get(url).status_code, 404)
@@ -174,7 +232,7 @@ class HiringWorkflowTests(TestCase):
         self.client.force_login(self.other_recruiter)
         for route in ("edit_job", "delete_job"):
             with self.subTest(route=route):
-                url = reverse(route, args=[self.job.pk])
+                url = reverse(route, args=[str(self.job.public_id)])
                 self.assertEqual(self.client.post(url, self.job_data).status_code, 403)
         self.assertTrue(Job.objects.filter(pk=self.job.pk, employer=self.recruiter).exists())
 
@@ -194,7 +252,7 @@ class HiringWorkflowTests(TestCase):
     @override_settings(JOB_NOTIFICATIONS_ENABLED=False)
     def test_react_workflow_uses_django_permissions_and_transactions(self):
         api = "/api/v1/workflow"
-        apply_url = f"{api}/job/{self.job.pk}/apply/"
+        apply_url = f"{api}/job/{self.job.public_key}/apply/"
         self.assertEqual(self.client.get(apply_url).status_code, 401)
         self.client.force_login(self.candidate)
         self.assertEqual(self.client.get(f"{api}/post/").status_code, 403)
@@ -218,7 +276,7 @@ class HiringWorkflowTests(TestCase):
             application = JobApplication.objects.get(job=self.job, candidate_application__applicant=self.candidate)
             self.assertEqual(application.candidate_application.education_details.get().university, "Sample University")
             self.assertEqual(application.candidate_application.work_experiences.get().position, "Developer")
-            document = reverse("application_document", args=[application.pk, "resume"])
+            document = reverse("application_document", args=[application.public_id, "resume"])
             download = self.client.get(document)
             self.assertEqual(download.status_code, 200)
             self.assertEqual(b"".join(download.streaming_content), b"%PDF-test")
@@ -226,17 +284,17 @@ class HiringWorkflowTests(TestCase):
             self.assertIn("already applied", self.client.get(apply_url).json()["description"])
             self.client.force_login(self.other_recruiter)
             self.assertEqual(self.client.get(document).status_code, 403)
-            self.assertEqual(self.client.get(f"{api}/application/{application.pk}/details/").status_code, 403)
+            self.assertEqual(self.client.get(f"{api}/application/{application.public_id}/details/").status_code, 403)
             self.client.force_login(self.recruiter)
             download = self.client.get(document)
             self.assertEqual(download.status_code, 200)
             self.assertEqual(b"".join(download.streaming_content), b"%PDF-test")
-            result = self.client.post(f"{api}/application/{application.pk}/status/", {"status": "Shortlisted"})
+            result = self.client.post(f"{api}/application/{application.public_id}/status/", {"status": "Shortlisted"})
             self.assertEqual(result.json()["redirect"], "/dashboard/")
             application.refresh_from_db()
             self.assertEqual(application.status, "Shortlisted")
             self.client.force_login(self.candidate)
-            self.assertEqual(self.client.post(f"{api}/application/{application.pk}/withdraw/").json()["redirect"], "/dashboard/")
+            self.assertEqual(self.client.post(f"{api}/application/{application.public_id}/withdraw/").json()["redirect"], "/dashboard/")
             self.assertFalse(JobApplication.objects.filter(pk=application.pk).exists())
 
     @override_settings(JOB_NOTIFICATIONS_ENABLED=False)
@@ -246,13 +304,13 @@ class HiringWorkflowTests(TestCase):
         result = self.client.post(f"{api}/post/", {**self.job_data, "title": "New role"})
         self.assertEqual(result.json()["redirect"], "/dashboard/")
         job = Job.objects.get(title="New role", employer=self.recruiter)
-        edit = f"{api}/job/{job.pk}/edit/"
+        edit = f"{api}/job/{job.public_key}/edit/"
         self.assertEqual(self.client.get(edit).json()["title"], "Edit job")
         result = self.client.post(edit, {**self.job_data, "title": "Updated role"})
-        self.assertEqual(result.json()["redirect"], f"/job/{job.pk}/")
+        self.assertEqual(result.json()["redirect"], f"/job/{job.public_key}/")
         job.refresh_from_db()
         self.assertEqual(job.title, "Updated role")
-        self.assertEqual(self.client.post(f"{api}/job/{job.pk}/delete/").json()["redirect"], "/dashboard/")
+        self.assertEqual(self.client.post(f"{api}/job/{job.public_key}/delete/").json()["redirect"], "/dashboard/")
         self.assertFalse(Job.objects.filter(pk=job.pk).exists())
 
     def test_react_profile_edit_serializes_fields_and_saves_experience(self):
@@ -268,9 +326,9 @@ class HiringWorkflowTests(TestCase):
         self.assertIn("redirect", result.json())
         experience = WorkExperience.objects.get(user=self.candidate)
         self.assertEqual(experience.location, "Lahore")
-        self.assertEqual(self.client.get(f"{api}/profile/work/{experience.pk}/edit/").status_code, 200)
+        self.assertEqual(self.client.get(f"{api}/profile/work/{experience.public_id}/edit/").status_code, 200)
         self.client.force_login(self.other_recruiter)
-        self.assertEqual(self.client.get(f"{api}/profile/work/{experience.pk}/edit/").status_code, 404)
+        self.assertEqual(self.client.get(f"{api}/profile/work/{experience.public_id}/edit/").status_code, 404)
 
     @override_settings(
         EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
@@ -294,3 +352,31 @@ class HiringWorkflowTests(TestCase):
         self.assertEqual(result.json()["redirect"], "/reset/done/")
         self.recruiter.refresh_from_db()
         self.assertTrue(self.recruiter.check_password("New-demo-password-639!"))
+
+
+class PublicIdentifierMigrationTests(TransactionTestCase):
+    def test_existing_records_receive_distinct_ids_without_changing_relations(self):
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+        old_target = [("jobs", "0023_savedjob")]
+        new_target = [("jobs", "0025_backfill_public_identifiers")]
+        executor = MigrationExecutor(connection)
+        executor.migrate(old_target)
+        try:
+            apps = executor.loader.project_state(old_target).apps
+            user = apps.get_model("auth", "User").objects.create(username="migration-recruiter")
+            category = apps.get_model("jobs", "JobCategory").objects.create(name="Technology")
+            model = apps.get_model("jobs", "Job")
+            jobs = [model.objects.create(title=f"Engineer {index}", company="Migration Studio", employer_id=user.pk, category_id=category.pk, location="Lahore", salary="100000", description="Role", requirements="Skills", job_type="Full-time") for index in range(2)]
+            saved = apps.get_model("jobs", "SavedJob").objects.create(user_id=user.pk, job_id=jobs[0].pk)
+            MigrationExecutor(connection).migrate(new_target)
+            upgraded = list(Job.objects.filter(pk__in=[job.pk for job in jobs]))
+            self.assertEqual(len({job.public_id for job in upgraded}), 2)
+            self.assertTrue(all(job.public_id.version == 4 and job.slug for job in upgraded))
+            self.assertEqual(upgraded[0].category_id, category.pk)
+            self.assertEqual(upgraded[0].employer_id, user.pk)
+            self.assertEqual(upgraded[0].company_record_id, upgraded[1].company_record_id)
+            from .models import SavedJob
+            self.assertEqual(SavedJob.objects.get(pk=saved.pk).job_id, jobs[0].pk)
+        finally:
+            MigrationExecutor(connection).migrate(new_target)

@@ -129,7 +129,7 @@
                 <select id="job-category" name="category" class="form-control">
                     <option value="">All categories</option>
                     {% for cat in categories %}
-                    <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                    <option value="{{ cat.public_id }}" {% if request.GET.category == cat.public_id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -163,9 +163,9 @@
                     </div>
                     <div class="rich-text-content">{{ job.description|safe|truncatewords:30 }}</div>
                     <div class="job-actions">
-                        <a href="{% url 'job_detail' job.id %}" class="btn job-list-view-btn">View Details</a>
+                        <a href="{% url 'job_detail' job.public_key %}" class="btn job-list-view-btn">View Details</a>
                         {% if user.is_authenticated and user.userprofile.role == 'candidate' and user != job.employer %}
-                        <a href="{% url 'apply_job' job.id %}" class="btn btn-success">Apply Now</a>
+                        <a href="{% url 'apply_job' job.public_key %}" class="btn btn-success">Apply Now</a>
                         {% endif %}
                     </div>
                     <div class="job-posted">

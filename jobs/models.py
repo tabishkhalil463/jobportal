@@ -1,11 +1,58 @@
+import uuid
+from django.utils.text import slugify
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
+class PublicQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        if "public_id" in kwargs:
+            raise ValidationError("Public identifiers are immutable.")
+        return super().update(**kwargs)
+
+    def bulk_update(self, objs, fields, **kwargs):
+        if "public_id" in fields:
+            raise ValidationError("Public identifiers are immutable.")
+        return super().bulk_update(objs, fields, **kwargs)
+
+
+class PublicIdentity(models.Model):
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    objects = PublicQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            original = type(self).objects.filter(pk=self.pk).values_list("public_id", flat=True).first()
+            if original is not None and original != self.public_id:
+                raise ValidationError("Public identifiers are immutable.")
+        super().save(*args, **kwargs)
+
+
+class Company(PublicIdentity):
+    name = models.CharField(max_length=200, unique=True)
+    slug = models.SlugField(max_length=200, editable=False, default="")
+
+    @property
+    def public_key(self):
+        return f"{self.slug}--{self.public_id}"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)[:200] or "company"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
 # JobCategory model: represents a job category (e.g., IT, Finance)
-class SavedJob(models.Model):
+class SavedJob(PublicIdentity):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="saved_jobs")
     job = models.ForeignKey("Job", on_delete=models.CASCADE, related_name="saves")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -14,14 +61,14 @@ class SavedJob(models.Model):
         constraints = [models.UniqueConstraint(fields=["user", "job"], name="unique_saved_job")]
 
 
-class JobCategory(models.Model):
+class JobCategory(PublicIdentity):
     name = models.CharField(max_length=100)
     
     def __str__(self):
         return self.name
 
 # Job model: represents a job posting
-class Job(models.Model):
+class Job(PublicIdentity):
     JOB_TYPE = (
         ('Full-time', 'Full-time'),
         ('Part-time', 'Part-time'),
@@ -42,6 +89,8 @@ class Job(models.Model):
         ('CNY', 'Chinese Yuan (¥)'),
     )
     
+    slug = models.SlugField(max_length=200, editable=False, default="")
+    company_record = models.ForeignKey(Company, on_delete=models.PROTECT, null=True, blank=True, editable=False, related_name="jobs")
     title = models.CharField(max_length=200)
     company = models.CharField(max_length=200)
     location = models.CharField(max_length=100)
@@ -61,6 +110,19 @@ class Job(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def public_key(self):
+        return f"{self.slug}--{self.public_id}"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.title)[:200] or "job"
+        if self.company:
+            self.company_record, _ = Company.objects.get_or_create(name=self.company)
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"slug", "company_record"}
+        super().save(*args, **kwargs)
 
     # Returns a formatted salary with currency symbol
     @property
@@ -85,7 +147,7 @@ class Job(models.Model):
         return symbols.get(self.currency, self.currency)  # type: ignore
 
 # CandidateApplication model: stores candidate's application details
-class CandidateApplication(models.Model):
+class CandidateApplication(PublicIdentity):
     REFERRAL_CHOICES = (
         ('LinkedIn', 'LinkedIn'),
         ('Social Media', 'Social Media'),
@@ -116,7 +178,7 @@ class CandidateApplication(models.Model):
         return f"{self.first_name} {self.last_name} Application"
 
 # EducationDetail model: stores education details for a candidate or user
-class EducationDetail(models.Model):
+class EducationDetail(PublicIdentity):
     application = models.ForeignKey(CandidateApplication, on_delete=models.CASCADE, related_name='education_details', null=True, blank=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='profile_educations', null=True, blank=True)
     university = models.CharField(max_length=200)
@@ -129,7 +191,7 @@ class EducationDetail(models.Model):
         return f"{self.degree} at {self.university}"
 
 # WorkExperience model: stores work experience for a candidate or user
-class WorkExperience(models.Model):
+class WorkExperience(PublicIdentity):
     application = models.ForeignKey(CandidateApplication, on_delete=models.CASCADE, related_name='work_experiences', null=True, blank=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
     company = models.CharField(max_length=100, null=True, blank=True)
@@ -146,7 +208,7 @@ class WorkExperience(models.Model):
         return f"{self.position} at {self.company}"
 
 # JobApplication model: links a candidate application to a job
-class JobApplication(models.Model):
+class JobApplication(PublicIdentity):
     STATUS_CHOICES = (
         ('Applied', 'Applied'),
         ('Shortlisted', 'Shortlisted'),
@@ -164,7 +226,7 @@ class JobApplication(models.Model):
         return f"{self.candidate_application.first_name} - {self.job.title}"  # type: ignore
 
 # UserProfile model: extends User with role, phone, bio, and resume
-class UserProfile(models.Model):
+class UserProfile(PublicIdentity):
     ROLE_CHOICES = (
         ('candidate', 'Candidate'),
         ('recruiter', 'Recruiter'),

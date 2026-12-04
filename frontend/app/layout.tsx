@@ -4,6 +4,7 @@ import "./globals.css";
 import "../styles/portal-shell.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.PORTAL_PUBLIC_ORIGIN ?? "http://localhost:3000"),
   title: "JobPortal",
   applicationName: "JobPortal",
   manifest: "/manifest.webmanifest",

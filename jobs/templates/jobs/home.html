@@ -45,7 +45,7 @@
     <div class="row">
         {% for category in categories %}
         <div class="col-6 col-md-3 mb-4">
-            <a href="/jobs/?category={{ category.id }}" style="text-decoration:none;">
+            <a href="/jobs/?category={{ category.public_id }}" style="text-decoration:none;">
                 <div class="category-card">
                     {% if category.name == 'Information Technology' %}
                         <i class="fas fa-laptop-code"></i>
@@ -104,9 +104,9 @@
                     </div>
                 </div>
                 <div class="job-actions-col">
-                    <a href="{% url 'job_detail' job.id %}" class="btn btn-outline-primary job-action-btn">View Details</a>
+                    <a href="{% url 'job_detail' job.public_key %}" class="btn btn-outline-primary job-action-btn">View Details</a>
                     {% if user.is_authenticated and user.userprofile.role == 'candidate' and user != job.employer %}
-                    <a href="{% url 'apply_job' job.id %}" class="btn btn-outline-success job-action-btn">Apply Now</a>
+                    <a href="{% url 'apply_job' job.public_key %}" class="btn btn-outline-success job-action-btn">Apply Now</a>
                     {% endif %}
                 </div>
             </div>

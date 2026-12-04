@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-let savedRequest: Promise<{ids: number[]} | null> | undefined;
-const savedIds = new Set<number>();
+let savedRequest: Promise<{ids: string[]} | null> | undefined;
+const savedIds = new Set<string>();
 
-export default function SaveJob({ id, title }: { id: number; title: string }) {
+export default function SaveJob({ id, title }: { id: string; title: string }) {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -13,7 +13,7 @@ export default function SaveJob({ id, title }: { id: number; title: string }) {
     let active = true;
     savedRequest ??= fetch("/api/v1/saved-jobs/", { cache: "no-store" })
       .then(response => response.ok ? response.json() : null)
-      .then(result => { result?.ids.forEach((value: number) => savedIds.add(value)); return result; })
+      .then(result => { result?.ids.forEach((value: string) => savedIds.add(value)); return result; })
       .catch(() => { savedRequest = undefined; return null; });
     savedRequest.then(() => { if (active) setSaved(savedIds.has(id)); });
     return () => { active = false; };
