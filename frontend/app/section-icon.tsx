@@ -1,0 +1,14 @@
+export default function SectionIcon({ name }: { name: string }) {
+  const key = name.toLowerCase();
+  let shape = <><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V4h8v3M3 12h18M10 12v3h4v-3" /></>;
+  if (/people|human|candidates/.test(key)) shape = <><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 4a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5" /></>;
+  else if (/categor/.test(key)) shape = <>{[4,14].flatMap(x => [4,14].map(y => <rect key={x+y} x={x} y={y} width="6" height="6" rx="2" />))}</>;
+  else if (/compan/.test(key)) shape = <><path d="M2 21h20M5 21V5h9v16M14 10h5v11M8 8h3M8 12h3M8 16h3" /></>;
+  else if (/technology|information|engineering/.test(key)) shape = <path d="m8 6-5 6 5 6m8-12 5 6-5 6m-3-14-2 16" />;
+  else if (/design/.test(key)) shape = <><circle cx="12" cy="12" r="9" /><circle cx="8" cy="9" r="1" /><circle cx="13" cy="7" r="1" /><circle cx="17" cy="11" r="1" /><path d="M5 16h7l3 4" /></>;
+  else if (/health/.test(key)) shape = <><path d="M20 5c-3-3-6-1-8 1-2-2-5-4-8-1-5 5 2 11 8 16 6-5 13-11 8-16Z" /><path d="M3 12h5l2-4 3 8 2-4h6" /></>;
+  else if (/service|support/.test(key)) shape = <><path d="M4 14v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="12" width="4" height="8" rx="2" /><rect x="17" y="12" width="4" height="8" rx="2" /></>;
+  else if (/finance/.test(key)) shape = <><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 9h18M16 13h5v4h-5Z" /></>;
+  else if (/marketing|sales/.test(key)) shape = <><path d="m3 10 17-5v14L3 14Zm4 5 2 6h4l-2-5M20 9h2" /></>;
+  return <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shape}</svg>;
+}

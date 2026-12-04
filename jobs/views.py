@@ -1,7 +1,8 @@
 from html import unescape
 import re
+from datetime import timedelta
 
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login, authenticate, update_session_auth_hash, logout
 from django.contrib import messages
@@ -25,7 +26,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
+from django.utils import timezone
 from jobs.tasks import send_email_task
+from .workflow_api import render
 
 
 @require_safe
@@ -103,27 +106,35 @@ def public_jobs_api(request):
     jobs = Job.objects.filter(is_active=True).order_by("-posted_on", "-pk")
     keyword = request.GET.get("keyword", "").strip()[:120]
     location = request.GET.get("location", "").strip()[:100]
-    category = request.GET.get("category", "")
-    job_type = request.GET.get("job_type", "")
+    categories = [value for value in request.GET.getlist("category")[:50]
+                  if re.fullmatch(r"[1-9]\d{0,18}", value) and int(value) <= 2**63 - 1]
+    types = [value for value in request.GET.getlist("job_type") if value in dict(Job.JOB_TYPE)]
     if keyword:
-        jobs = jobs.filter(
-            Q(title__icontains=keyword)
-            | Q(company__icontains=keyword)
-            | Q(description__icontains=keyword)
-        )
+        jobs = jobs.filter(Q(title__icontains=keyword) | Q(company__icontains=keyword) | Q(description__icontains=keyword))
     if location:
         jobs = jobs.filter(location__icontains=location)
-    if re.fullmatch(r"[1-9]\d{0,18}", category) and int(category) <= 2**63 - 1:
-        jobs = jobs.filter(category_id=category)
-    if job_type in dict(Job.JOB_TYPE):
-        jobs = jobs.filter(job_type=job_type)
+    if categories:
+        jobs = jobs.filter(category_id__in=categories)
+    if types:
+        jobs = jobs.filter(job_type__in=types)
+    days = request.GET.get("days")
+    if days in {"1", "7", "30"}:
+        jobs = jobs.filter(posted_on__gte=timezone.now() - timedelta(days=int(days)))
+    ordering = ("posted_on", "pk") if request.GET.get("sort") == "oldest" else ("-posted_on", "-pk")
+    jobs = jobs.order_by(*ordering)
     page = Paginator(jobs, 12).get_page(request.GET.get("page"))
     return JsonResponse({
         "count": page.paginator.count,
         "page": page.number,
         "pages": page.paginator.num_pages,
-        "categories": list(JobCategory.objects.order_by("name").values("id", "name")),
+        "categories": list(JobCategory.objects.annotate(job_count=Count("job", filter=Q(job__is_active=True))).order_by("name").values("id", "name", "job_count")),
         "job_types": [value for value, _ in Job.JOB_TYPE],
+        "statistics": {
+            "jobs": Job.objects.filter(is_active=True).count(),
+            "companies": Job.objects.filter(is_active=True).values("company").distinct().count(),
+            "candidates": UserProfile.objects.filter(role="candidate").count(),
+            "categories": JobCategory.objects.count(),
+        },
         "jobs": [
             {
                 "id": job.pk,
@@ -232,7 +243,7 @@ def delete_job(request, job_id):
 # Apply for a job (candidate only)
 @login_required
 def apply_job(request, job_id):
-    job = get_object_or_404(Job, id=job_id)
+    job = get_object_or_404(Job, id=job_id, is_active=True)
     
     # Check if user is a recruiter
     try:
@@ -245,24 +256,17 @@ def apply_job(request, job_id):
         return redirect('home')
 
     # Check if user has already applied
-    try:
-        existing_application = JobApplication.objects.get(  # type: ignore
-            job=job,
-            candidate_application__applicant=request.user
-        )
+    if JobApplication.objects.filter(job=job, candidate_application__applicant=request.user).exists():
         return render(request, 'jobs/apply_job.html', {
             'job': job,
             'already_applied': True
         })
-    except JobApplication.DoesNotExist:  # type: ignore
-        pass
 
     try:
         if request.method == 'POST':
             # Process the candidate form
             candidate_form = CandidateApplicationForm(request.POST, request.FILES, user=request.user)
             if not candidate_form.is_valid():
-                print(candidate_form.errors)  # For server log
                 return JsonResponse({
                     'success': False,
                     'errors': candidate_form.errors,
@@ -295,27 +299,20 @@ def apply_job(request, job_id):
                     }
                 }, status=400)
 
-            # Save the candidate form
-            candidate = candidate_form.save(commit=False)
-            if not request.user.pk:
-                request.user.save()
-            candidate.applicant = request.user
-            candidate.save()
-
-            # Save the education formset (handles add, update, delete)
-            education_formset.instance = candidate
-            education_formset.save()
-
-            # Save the work experience formset (handles add, update, delete)
-            work_formset.instance = candidate
-            work_formset.save()
-
-            # Create the application
-            application = JobApplication.objects.create(  # type: ignore
-                job=job,
-                candidate_application=candidate,
-                status='Applied'
-            )
+            with transaction.atomic():
+                locked_job = Job.objects.select_for_update().filter(pk=job.pk, is_active=True).first()
+                if locked_job is None:
+                    return JsonResponse({"error": "This listing has closed."}, status=409)
+                if JobApplication.objects.filter(job=locked_job, candidate_application__applicant=request.user).exists():
+                    return JsonResponse({"error": "You have already applied for this role."}, status=409)
+                candidate = candidate_form.save(commit=False)
+                candidate.applicant = request.user
+                candidate.save()
+                education_formset.instance = candidate
+                education_formset.save()
+                work_formset.instance = candidate
+                work_formset.save()
+                JobApplication.objects.create(job=locked_job, candidate_application=candidate)
 
             # Notify candidate
             send_notification_email(
@@ -552,20 +549,18 @@ def profile(request):
     work_qs = WorkExperience.objects.filter(user=request.user)  # type: ignore
     edu_extra_forms = 1 if not education_qs.exists() else 0
     ProfileEducationFormSet = modelformset_factory(EducationDetail, form=ProfileEducationForm, extra=edu_extra_forms, can_delete=True)
+    WorkFormSet = modelformset_factory(WorkExperience, form=ProfileWorkExperienceForm, extra=0, can_delete=True)
+    form = ProfileForm(instance=user_profile, user=request.user)
+    education_formset = ProfileEducationFormSet(queryset=education_qs, prefix='education_formset')
+    work_formset = WorkFormSet(queryset=work_qs, prefix='work_formset')
 
     if request.method == 'POST' and (request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'update_profile' in request.POST):
         form = ProfileForm(request.POST, request.FILES, instance=user_profile, user=request.user)
         education_formset = ProfileEducationFormSet(request.POST, queryset=education_qs, prefix='education_formset')
-        work_formset = modelformset_factory(WorkExperience, form=ProfileWorkExperienceForm, extra=0, can_delete=True)(request.POST, queryset=work_qs, prefix='work_formset')
+        work_formset = WorkFormSet(request.POST, queryset=work_qs, prefix='work_formset')
         
         try:
             if form.is_valid() and education_formset.is_valid() and work_formset.is_valid():
-                # Handle resume removal
-                if 'remove_resume' in request.POST and user_profile.resume:
-                    user_profile.resume.delete()
-                    user_profile.resume = None
-                    user_profile.save()
-                
                 # Save profile
                 profile = form.save()
                 
@@ -615,10 +610,6 @@ def profile(request):
             return redirect('login')
         else:
             messages.error(request, 'Please correct the errors below.')
-    else:
-        form = ProfileForm(instance=user_profile, user=request.user)
-        education_formset = ProfileEducationFormSet(queryset=education_qs, prefix='education_formset')
-        work_formset = modelformset_factory(WorkExperience, form=ProfileWorkExperienceForm, extra=0, can_delete=True)(queryset=work_qs, prefix='work_formset')
     
     return render(request, 'jobs/profile.html', {
         'form': form,
@@ -633,9 +624,9 @@ def profile(request):
 @login_required
 def check_application(request, job_id):
     job = get_object_or_404(Job, id=job_id)
-    has_applied = CandidateApplication.objects.filter(  # type: ignore
+    has_applied = JobApplication.objects.filter(
         job=job,
-        applicant=request.user
+        candidate_application__applicant=request.user,
     ).exists()
     
     return JsonResponse({
@@ -720,7 +711,6 @@ def profile_work_add(request):
         if form.is_valid():
             work = form.save(commit=False)
             work.user = request.user
-            work.skills = ', '.join(form.cleaned_data.get('skills', []))
             work.save()
             return redirect(f"{reverse('profile')}?tab=work{next_url}")
         return render(request, 'jobs/profile_work_form_page.html', {'form': form})
@@ -737,13 +727,11 @@ def profile_work_edit(request, pk):
         form = ProfileWorkExperienceForm(request.POST, instance=work)
         if form.is_valid():
             work = form.save(commit=False)
-            work.skills = ', '.join(form.cleaned_data.get('skills', []))
             work.save()
             return redirect(f"{reverse('profile')}?tab=work{next_url}")
         return render(request, 'jobs/profile_work_form_page.html', {'form': form})
     else:
-        initial = {'skills': [s.strip() for s in (work.skills or '').split(',') if s.strip()]}
-        form = ProfileWorkExperienceForm(instance=work, initial=initial)
+        form = ProfileWorkExperienceForm(instance=work)
         return render(request, 'jobs/profile_work_form_page.html', {'form': form})
 
 # Delete work experience from profile

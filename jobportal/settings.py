@@ -26,6 +26,7 @@ if not SECRET_KEY:
     raise ImproperlyConfigured("Set DJANGO_SECRET_KEY in the environment or .env.")
 
 DEBUG = env_flag("DJANGO_DEBUG")
+PORTAL_PUBLIC_ORIGIN = os.getenv("PORTAL_PUBLIC_ORIGIN", "http://localhost:3000" if DEBUG else "")
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",")

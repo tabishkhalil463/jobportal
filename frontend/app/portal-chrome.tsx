@@ -7,7 +7,7 @@ export type PortalViewer = {
 export const anonymousViewer: PortalViewer = { authenticated: false, recruiter: false };
 
 function Brand() {
-  return <a className="jp-brand" href="/">JobPortal<span aria-hidden="true">.</span></a>;
+  return <a className="jp-brand" href="/"><img className="jp-brand-icon" src="/icon.svg" width="34" height="34" alt="" /><span className="jp-wordmark">JobPortal<span aria-hidden="true">.</span></span></a>;
 }
 
 export function PortalHeader({ viewer = anonymousViewer, hero = false }: {
@@ -67,6 +67,12 @@ export function PortalFooter({ viewer = anonymousViewer }: { viewer?: PortalView
           )}
         </nav>
       </div>
+      <div className="jp-width footer-resources">
+        <nav aria-label="Candidate resources"><h2>For candidates</h2><a href="/jobs/">Find a role</a><a href="/dashboard/">Your applications</a><a href="/profile/">Manage your profile</a></nav>
+        <nav aria-label="Employer resources"><h2>For employers</h2><a href="/post/">Post a job</a><a href="/dashboard/">Manage hiring</a><a href="/register/">Join JobPortal</a></nav>
+        <nav aria-label="Account support"><h2>Your account</h2><a href="/login/">Sign in</a><a href="/password_reset/">Reset password</a><a href="/#faq-heading">Frequently asked questions</a></nav>
+      </div>
+      <div className="jp-width footer-bottom">© {new Date().getFullYear()} JobPortal</div>
     </footer>
   );
 }

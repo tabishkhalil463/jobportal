@@ -1,8 +1,11 @@
 from django.urls import path
 from . import views
+from . import workflow_api
 
 # URL patterns for the jobs app
 urlpatterns = [
+    path('api/v1/workflow/<path:route>/', workflow_api.workflow_api, name='workflow_api'),
+    path('api/v1/applications/<int:application_id>/document/<str:field>/', workflow_api.open_application_document, name='application_document'),
     path('api/v1/jobs/', views.public_jobs_api, name='public_jobs_api'),
     path('api/v1/jobs/<int:job_id>/', views.job_detail_api, name='job_detail_api'),
     path('api/v1/viewer/', views.portal_viewer_api, name='portal_viewer_api'),

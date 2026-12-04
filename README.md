@@ -89,17 +89,22 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000/ for the whole portal. Next.js serves the homepage
-and forwards Django pages, API requests, and assets behind the same browser
-origin. Keep Django running on port 8001. Set `DJANGO_BASE_URL` in
+Open http://localhost:3000/ for the whole portal. Next.js renders the
+user-facing pages and forwards Django APIs, Admin, and static assets
+behind the same browser origin. Keep Django running on port 8001. Set `DJANGO_BASE_URL` in
 `frontend/.env.local` if Django runs on a different origin. If Next.js uses
 a different browser origin, add it to `DJANGO_CSRF_TRUSTED_ORIGINS` in
 Django's `.env`.
 
-Next.js renders the homepage, job directory, job details, sign-in, and
-registration. Django supplies their APIs and owns authentication and the
-database. Password reset, profiles, dashboards, applications, and listing
-management still render through Django during the frontend migration.
+Next.js also renders password reset, profiles, both dashboards,
+applications, and recruiter listing management. Django owns form
+validation, sessions, permissions, workflow actions, and database access.
+Applicant files are served through an authorized download endpoint.
+Django Admin remains at `/admin/` for staff.
+
+For live password-reset email, configure Django's email backend and set
+`PORTAL_PUBLIC_ORIGIN` to your HTTPS frontend address. With local debug
+settings, reset links use `http://localhost:3000`.
 
 The homepage background uses a 30-second edit of
 [People Working in the Office](https://www.pexels.com/video/people-working-in-the-office-7438231/)

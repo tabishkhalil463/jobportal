@@ -18,7 +18,10 @@
 .jp-header-inner, .jp-footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.25rem; }
 .jp-header-inner { min-height: 4.5rem; padding-block: .35rem; }
 .jp-brand { font: 750 1.45rem/1.25 var(--portal-font); letter-spacing: -.055em; }
-.jp-brand span { color: var(--teal); }
+.jp-brand { display: inline-flex; align-items: center; gap: .55rem; }
+.jp-brand-icon { display: block; flex-shrink: 0; }
+.jp-brand .jp-wordmark { color: inherit; }
+.jp-brand .jp-wordmark > span { color: var(--teal); }
 .jp-nav { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem 1rem; font-weight: 600; }
 .jp-nav form { margin: 0; }
 .jp-nav button { appearance: none; border: 0; background: transparent; font: inherit; cursor: pointer; }
@@ -26,10 +29,10 @@
 .jp-nav :is(a, button) { padding: .55rem 0; min-height: 44px; display: inline-flex; align-items: center; }
 .jp-nav :is(a, button):hover { text-decoration: underline; text-underline-offset: .2em; }
 .jp-nav .jp-nav-action { padding-inline: .8rem; border: 1px solid currentColor; border-radius: .55rem; }
-.jp-footer { margin-top: auto; background: var(--ink); color: white; }
+.jp-footer { margin-top: auto; background: var(--teal); color: white; }
 .jp-footer-inner { padding-block: 2rem; }
 .jp-footer-inner p { margin: .35rem 0 0; color: #cbdded; }
-:is(.jp-header--hero, .jp-footer) .jp-brand span { color: var(--mint); }
+:is(.jp-header--hero, .jp-footer) .jp-wordmark > span { color: var(--mint); }
 .jp-header--hero :focus-visible, .jp-footer :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 .jp-header--hero .jp-nav-action { border-color: #b5d8d5; }
 

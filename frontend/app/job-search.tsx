@@ -1,3 +1,5 @@
+import SectionIcon from "./section-icon";
+import AnimatedCount from "./animated-count";
 import HeroVideo from "./hero-video";
 import { fetchPortalApi, getPortalSession, getPortalViewer } from "./portal-api";
 import { PortalFooter, PortalHeader } from "./portal-chrome";
@@ -14,7 +16,7 @@ type Job = {
   path: string;
 };
 
-type JobPage = { count: number; page: number; pages: number; jobs: Job[]; categories?: { id: number; name: string }[]; job_types?: string[] };
+type JobPage = { count: number; page: number; pages: number; jobs: Job[]; categories?: { id: number; name: string; job_count: number }[]; statistics?: { jobs: number; companies: number; candidates: number; categories: number }; job_types?: string[] };
 export type SearchParams = Record<string, string | string[] | undefined>;
 
 const postedDate = new Intl.DateTimeFormat("en-PK", {
@@ -97,7 +99,22 @@ export default async function JobSearch({ searchParams, directory = false }: {
           </div>
         </section>
         )}
-        <section id="jobs" className="container-shell results" aria-labelledby="jobs-title">
+        {!directory && <>
+          <section className="jp-width homepage-stats" aria-label="Platform statistics">
+            {[
+              {label:"Active jobs", value:results?.statistics?.jobs, icon:"jobs"},
+              {label:"Companies", value:results?.statistics?.companies, icon:"companies"},
+              {label:"Candidates", value:results?.statistics?.candidates, icon:"people"},
+              {label:"Categories", value:results?.statistics?.categories, icon:"categories"},
+            ].map(({label,value,icon}) => <div key={label}><SectionIcon name={icon} /><AnimatedCount total={value} /><span>{label}</span></div>)}
+          </section>
+          <section className="jp-width homepage-section" aria-labelledby="categories-heading">
+            <div className="results-heading"><h2 id="categories-heading">Explore jobs by category</h2><a className="jp-back-link" href="/jobs/">Browse all jobs</a></div>
+            <p className="section-intro">Find opportunities in your field of expertise.</p>
+            <div className="category-grid">{results?.categories?.map(category => <a key={category.id} href={`/jobs/?category=${category.id}#jobs`}><span className="category-icon"><SectionIcon name={category.name} /></span><strong>{category.name}</strong><span className="category-count">{category.job_count} {category.job_count === 1 ? "job" : "jobs"}</span></a>)}</div>
+          </section>
+        </>}
+        <section id="jobs"  className="container-shell results" aria-labelledby="jobs-title">
           {directory && (
             <form className="directory-filters" action="/jobs/#jobs" method="get" role="search">
               <label>Role or keyword<input type="search" name="keyword" defaultValue={keyword} maxLength={120} /></label>
@@ -128,7 +145,7 @@ export default async function JobSearch({ searchParams, directory = false }: {
             <p className="empty">No jobs match your search. <a href="/jobs/#jobs">Clear filters</a>.</p>
           ) : (
             <>
-              <ul className="job-grid">
+              <ul className={directory ? "job-grid" : "job-grid homepage-job-grid"}>
                 {visibleJobs?.map((job) => (
                   <li key={job.id} className="job-card">
                     <a className="job-card-link" href={job.path} aria-labelledby={`job-title-${job.id}`}>
@@ -163,6 +180,17 @@ export default async function JobSearch({ searchParams, directory = false }: {
             </>
           )}
         </section>
+        {!directory && <section className="jp-width homepage-section homepage-faq" aria-labelledby="faq-heading">
+          <h2 id="faq-heading">Frequently asked questions</h2>
+          {[
+            ["How do I apply?", "Create a candidate account, open a listing, and choose Apply now. Complete your details and upload your résumé."],
+            ["Can I track my applications?", "Your dashboard shows your applications and their current status."],
+            ["How do employers post jobs?", "Create a recruiter account, sign in, and choose Post a job."],
+            ["Can I update my profile?", "Open Profile to update your contact information, education, work experience, and password."],
+            ["Is JobPortal free to use?", "Candidates can browse and apply for jobs without a subscription."],
+            ["How do I reset my password?", "Choose Forgot password on the sign-in page and enter your account email."]
+          ].map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+        </section>}
       </main>
       <PortalFooter viewer={viewer} />
     </>
