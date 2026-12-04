@@ -21,9 +21,9 @@
             <div class="info-entry"><strong>Phone No :</strong> {{ application.candidate_application.phone }}</div>
         </div>
         <div class="edu-work-flex">
-            <div class="info-entry"><strong>Resume:</strong> {% if application.candidate_application.resume %}<a href="{% url 'application_document' application.id 'resume' %}" target="_blank">Download</a>{% else %}Resume not provided{% endif %}</div>
+            <div class="info-entry"><strong>Resume:</strong> {% if application.candidate_application.resume %}<a href="{% url 'application_document' application.public_id 'resume' %}" target="_blank">Download</a>{% else %}Resume not provided{% endif %}</div>
             {% if application.candidate_application.cover_letter %}
-                <div class="info-entry"><strong>Cover Letter:</strong> <a href="{% url 'application_document' application.id 'cover_letter' %}" target="_blank">Download</a></div>
+                <div class="info-entry"><strong>Cover Letter:</strong> <a href="{% url 'application_document' application.public_id 'cover_letter' %}" target="_blank">Download</a></div>
             {% else %}
                 <div class="info-entry"><strong>Cover Letter:</strong> Cover letter not provided</div>
             {% endif %}

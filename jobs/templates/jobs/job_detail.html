@@ -35,13 +35,13 @@
           
             {% if user.is_authenticated %}
                 {% if user.userprofile.role == 'recruiter' and user == job.employer %}
-                    <a href="{% url 'edit_job' job.id %}" class="btn btn-primary">Edit Job</a>
-                    <form action="{% url 'delete_job' job.id %}" method="post" style="display:inline;">
+                    <a href="{% url 'edit_job' job.public_key %}" class="btn btn-primary">Edit Job</a>
+                    <form action="{% url 'delete_job' job.public_key %}" method="post" style="display:inline;">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this job?')">Delete Job</button>
                     </form>
                 {% elif user.userprofile.role == 'candidate' %}
-                    <a href="{% url 'apply_job' job.id %}" class="btn btn-success">Apply Now</a>
+                    <a href="{% url 'apply_job' job.public_key %}" class="btn btn-success">Apply Now</a>
                 {% endif %}
             {% else %}
                 <a href="{% url 'login' %}" class="btn btn-primary" style="background:#22336b; color:#fff; border:2px solid #22336b; font-weight:600; border-radius:8px; padding:0.5rem 1.5rem;">Login to Apply</a>

@@ -19,6 +19,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   try {
     const response = await fetchPortalApi(`/api/v1/jobs/?${query}`);
     if (response.ok) results = await response.json();
-  } catch {}
+  } catch {
+    // Directory renders its retry state when the backend is unavailable.
+  }
   return <><Link className="skip-link" href="#main">Skip to content</Link><PortalHeader viewer={viewer}/><main id="main" tabIndex={-1}><Directory key={query.toString()} results={results} query={query.toString()}/></main><PortalFooter viewer={viewer}/></>;
 }

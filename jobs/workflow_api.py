@@ -29,6 +29,9 @@ def field_schema(field):
     if isinstance(widget, forms.Select):
         kind = "multiple" if widget.allow_multiple_selected else "select"
 
+    if field.name == "id" and isinstance(field.field, forms.ModelChoiceField) and model_id:
+        model_id = str(field.form.instance.public_id)
+
     result = {
         "name": field.html_name,
         "label": str(field.label),
@@ -59,7 +62,7 @@ def form_schema(form, title="", submit="Save changes", extra=None):
     return {
         "title": title,
         "submit": submit,
-        "fields": [field_schema(field) for field in form if field.name != "user"],
+        "fields": [field_schema(field) for field in form if field.name not in {"user", "application"}],
         "errors": [str(message) for message in form.non_field_errors()],
         **(extra or {}),
     }
@@ -102,7 +105,7 @@ def application_row(application, recruiter):
         application.applied_on.date().isoformat(),
     ]
     route = "view_application_details" if recruiter else "view_application"
-    return {"values": values, "actions": [action("View application", reverse(route, args=[application.pk]))]}
+    return {"values": values, "actions": [action("View application", reverse(route, args=[application.public_id]))]}
 
 
 def dashboard_page(context):
@@ -120,8 +123,8 @@ def dashboard_page(context):
             "rows": [{
                 "values": [job.title, job.company, job.location],
                 "actions": [
-                    action("View listing", reverse("job_detail", args=[job.pk])),
-                    action("Edit", reverse("edit_job", args=[job.pk])),
+                    action("View listing", reverse("job_detail", args=[job.public_key])),
+                    action("Edit", reverse("edit_job", args=[job.public_key])),
                 ],
             } for job in context["jobs"]],
         })
@@ -134,12 +137,12 @@ def application_page(application, recruiter):
     actions = []
     for field, label in (("resume", "Download résumé"), ("cover_letter", "Download cover letter")):
         if getattr(candidate, field):
-            actions.append(action(label, reverse("application_document", args=[application.pk, field]), download=True))
+            actions.append(action(label, reverse("application_document", args=[application.public_id, field]), download=True))
     if recruiter:
-        actions.append(action("Update status", reverse("update_application_status", args=[application.pk]),
+        actions.append(action("Update status", reverse("update_application_status", args=[application.public_id]),
                               "POST", options=[value for value, _ in application.STATUS_CHOICES], value=application.status))
     else:
-        actions.append(action("Withdraw application", reverse("withdraw_application", args=[application.pk]),
+        actions.append(action("Withdraw application", reverse("withdraw_application", args=[application.public_id]),
                               "POST", confirm="Withdraw this application?"))
     return page(
         f"Application for {application.job.title}",
@@ -200,8 +203,8 @@ def workflow_page(request, template, context):
             "title": "Your experience",
             "columns": ["Position", "Company", "Location", "Dates", "Description"],
             "rows": [{"values": experience_data(item), "actions": [
-                action("Edit", reverse("profile_work_edit", args=[item.pk])),
-                action("Delete", reverse("profile_work_delete", args=[item.pk]), "POST",
+                action("Edit", reverse("profile_work_edit", args=[item.public_id])),
+                action("Delete", reverse("profile_work_delete", args=[item.public_id]), "POST",
                        confirm="Delete this work experience?"),
             ]} for item in context["works"]],
         }])
@@ -231,7 +234,7 @@ def render(request, template, context=None, **kwargs):
 def open_application_document(request, application_id, field):
     if field not in {"resume", "cover_letter"} or not request.user.is_authenticated:
         raise Http404
-    application = get_object_or_404(JobApplication.objects.select_related("job", "candidate_application"), pk=application_id)
+    application = get_object_or_404(JobApplication.objects.select_related("job", "candidate_application"), public_id=application_id)
     candidate = application.candidate_application
     role = getattr(getattr(request.user, "userprofile", None), "role", None)
     if not ((role == "candidate" and candidate.applicant_id == request.user.pk)
@@ -299,6 +302,16 @@ def workflow_api(request, route):
     except Resolver404:
         return JsonResponse({"error": "Page not found."}, status=404)
     name = match.url_name
+    if name.startswith("legacy_"):
+        try:
+            response = match.func(request, **match.kwargs)
+        except Http404:
+            return JsonResponse({"error": "Page not found."}, status=404)
+        except PermissionDenied:
+            return JsonResponse({"error": "Access denied."}, status=403)
+        if response.status_code == 301:
+            return JsonResponse({"redirect": response["Location"]})
+        return response
     if name in RESET_COMPLETE:
         if request.method != "GET":
             return JsonResponse({"error": "Method not allowed."}, status=405)

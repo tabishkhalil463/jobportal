@@ -3,7 +3,7 @@ import SaveJob from "./save-job";
 import ControlIcon from "./jobs/control-icon";
 
 export type JobCardData = {
-  id: number; title: string; company: string; category?: string; location: string;
+  id: string; title: string; company: string; category?: string; location: string;
   type: string; workplace?: string; experience_level?: string; salary: string;
   summary: string; posted_on?: string; path: string;
 };

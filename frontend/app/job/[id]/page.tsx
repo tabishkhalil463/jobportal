@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { fetchPortalApi, getPortalSession, getPortalViewer } from "../../portal-api";
 import { PortalFooter, PortalHeader } from "../../portal-chrome";
 
 type JobDetail = {
-  id: number;
+  id: string;
+  path: string;
+  company_path?: string;
   title: string;
   company: string;
   location: string;
@@ -24,7 +26,7 @@ const postedDate = new Intl.DateTimeFormat("en-PK", {
 
 export default async function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^[1-9]\d{0,18}$/.test(id)) notFound();
+  if (!/^(?:[1-9]\d{0,18}|(?:[a-z0-9_-]+--)?[0-9a-f-]{36})$/.test(id)) notFound();
   const session = await getPortalSession();
   const [viewer, response] = await Promise.all([
     getPortalViewer(session),
@@ -32,6 +34,8 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   ]);
   if (response?.status === 404) notFound();
   const job: JobDetail | null = response?.ok ? await response.json() : null;
+
+  if (job && `/job/${id}/` !== job.path) permanentRedirect(job.path);
 
   return (
     <>
@@ -41,7 +45,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         <section className="jp-page-hero" aria-labelledby="job-heading">
           <div className="jp-width">
             <Link className="jp-back-link" href="/jobs/">← Browse jobs</Link>
-            {job && <p className="job-detail-company">{job.company}</p>}
+            {job && <p className="job-detail-company">{job.company_path ? <Link href={job.company_path}>{job.company}</Link> : job.company}</p>}
             <h1 id="job-heading">{job?.title ?? "Job details unavailable"}</h1>
             {job && <p className="job-detail-location">{job.location} · {job.type}</p>}
           </div>
@@ -62,12 +66,12 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
                   <div><dt>Category</dt><dd>{job.category}</dd></div>
                   <div><dt>Posted</dt><dd><time dateTime={job.posted_on}>{postedDate.format(new Date(job.posted_on))}</time></dd></div>
                 </dl>
-                {job.can_apply && <Link className="primary" href={`/job/${job.id}/apply/`}>Apply now</Link>}
-                {!viewer.authenticated && <Link className="primary" href={`/login/?next=/job/${job.id}/apply/`}>Sign in to apply</Link>}
+                {job.can_apply && <Link className="primary" href={`${job.path}apply/`}>Apply now</Link>}
+                {!viewer.authenticated && <Link className="primary" href={`/login/?next=${encodeURIComponent(job.path + "apply/")}`}>Sign in to apply</Link>}
                 {job.can_manage && (
                   <>
-                    <Link className="primary" href={`/job/${job.id}/edit/`}>Edit job</Link>
-                    <Link className="jp-back-link" href={`/job/${job.id}/delete/`}>Manage listing</Link>
+                    <Link className="primary" href={`${job.path}edit/`}>Edit job</Link>
+                    <Link className="jp-back-link" href={`${job.path}delete/`}>Manage listing</Link>
                   </>
                 )}
               </aside>
@@ -78,4 +82,14 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       <PortalFooter viewer={viewer} />
     </>
   );
+}
+
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^(?:[1-9]\d{0,18}|(?:[a-z0-9_-]+--)?[0-9a-f-]{36})$/.test(id)) return {};
+  const response = await fetchPortalApi(`/api/v1/jobs/${id}/`).catch(() => null);
+  if (!response?.ok) return {};
+  const job: JobDetail = await response.json();
+  return { title: `${job.title} at ${job.company} | JobPortal`, alternates: { canonical: job.path } };
 }

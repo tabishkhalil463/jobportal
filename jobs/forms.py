@@ -1,9 +1,36 @@
 from django import forms
-from django.forms import inlineformset_factory, modelformset_factory
-from .models import Job, JobApplication, JobCategory, UserProfile, CandidateApplication, EducationDetail, WorkExperience
+from django.forms import inlineformset_factory, modelformset_factory, BaseModelFormSet, BaseInlineFormSet
+from .models import Job, JobCategory, UserProfile, CandidateApplication, EducationDetail, WorkExperience
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
-import uuid
+
+class PublicFormSetMixin:
+    def _get_to_python(self, field):
+        if field is self.model._meta.pk:
+            return forms.UUIDField().to_python
+        return super()._get_to_python(field)
+
+    def _existing_object(self, public_id):
+        if not hasattr(self, "_public_objects"):
+            self._public_objects = {obj.public_id: obj for obj in self.get_queryset()}
+        return self._public_objects.get(public_id)
+
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        form.fields["id"] = forms.ModelChoiceField(
+            queryset=self.get_queryset(), to_field_name="public_id",
+            initial=None if form.instance._state.adding else form.instance.public_id,
+            required=False, widget=forms.HiddenInput,
+        )
+
+
+class PublicModelFormSet(PublicFormSetMixin, BaseModelFormSet):
+    pass
+
+
+class PublicInlineFormSet(PublicFormSetMixin, BaseInlineFormSet):
+    pass
+
 
 PAKISTANI_UNIVERSITIES = [
     ('', 'Select a university'),
@@ -119,6 +146,7 @@ IT_SKILLS = [
 
 # JobForm: Form for creating and editing Job postings
 class JobForm(forms.ModelForm):
+    category = forms.ModelChoiceField(queryset=JobCategory.objects.all(), to_field_name="public_id")
     salary_amount = forms.DecimalField(max_digits=14, decimal_places=2, min_value=0, required=False, label="Salary amount for filtering")
     location = forms.ChoiceField(choices=PAKISTAN_CITIES_FULL, required=True, widget=forms.Select(attrs={'class': 'form-control'}))
     class Meta:
@@ -286,7 +314,7 @@ class WorkExperienceForm(forms.ModelForm):
 EducationDetailFormSet = inlineformset_factory(
     CandidateApplication,
     EducationDetail,
-    form=EducationDetailForm,
+    form=EducationDetailForm, formset=PublicInlineFormSet,
     extra=1,
     can_delete=True
 )
@@ -295,7 +323,7 @@ EducationDetailFormSet = inlineformset_factory(
 WorkExperienceFormSet = inlineformset_factory(
     CandidateApplication,
     WorkExperience,
-    form=WorkExperienceForm,
+    form=WorkExperienceForm, formset=PublicInlineFormSet,
     extra=1,
     can_delete=True
 )
@@ -456,7 +484,7 @@ class ProfileWorkExperienceForm(forms.ModelForm):
 # Model formset for editing education in user profile
 ProfileEducationFormSet = modelformset_factory(
     EducationDetail,
-    form=ProfileEducationForm,
+    form=ProfileEducationForm, formset=PublicModelFormSet,
     extra=1,
     can_delete=True
 )
