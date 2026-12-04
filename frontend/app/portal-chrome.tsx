@@ -1,3 +1,5 @@
+import { FooterGroup, BackToTop } from "./footer-controls";
+import Link from "next/link";
 export type PortalViewer = {
   authenticated: boolean;
   recruiter: boolean;
@@ -7,7 +9,7 @@ export type PortalViewer = {
 export const anonymousViewer: PortalViewer = { authenticated: false, recruiter: false };
 
 function Brand() {
-  return <a className="jp-brand" href="/"><img className="jp-brand-icon" src="/icon.svg" width="34" height="34" alt="" /><span className="jp-wordmark">JobPortal<span aria-hidden="true">.</span></span></a>;
+  return <Link className="jp-brand" href="/"><img className="jp-brand-icon" src="/icon.svg" width="34" height="34" alt="" /><span className="jp-wordmark">JobPortal<span aria-hidden="true">.</span></span></Link>;
 }
 
 export function PortalHeader({ viewer = anonymousViewer, hero = false }: {
@@ -19,12 +21,12 @@ export function PortalHeader({ viewer = anonymousViewer, hero = false }: {
       <div className="jp-width jp-header-inner">
         <Brand />
         <nav className="jp-nav" aria-label="Main navigation">
-          <a href="/jobs/">Browse jobs</a>
+          <Link href="/jobs/">Browse jobs</Link>
           {viewer.authenticated ? (
             <>
-              <a href="/dashboard/">Dashboard</a>
-              <a href="/profile/">Profile</a>
-              {viewer.recruiter && <a className="jp-nav-action" href="/post/">Post a job</a>}
+              <Link href="/dashboard/">Dashboard</Link>
+              <Link href="/profile/">Profile</Link>
+              {viewer.recruiter && <Link className="jp-nav-action" href="/post/">Post a job</Link>}
               {viewer.csrfToken && (
                 <form action="/logout/" method="post">
                   <input type="hidden" name="csrfmiddlewaretoken" value={viewer.csrfToken} />
@@ -34,8 +36,8 @@ export function PortalHeader({ viewer = anonymousViewer, hero = false }: {
             </>
           ) : (
             <>
-              <a href="/login/">Sign in</a>
-              <a className="jp-nav-action" href="/register/">Create an account</a>
+              <Link href="/login/">Sign in</Link>
+              <Link className="jp-nav-action" href="/register/">Create an account</Link>
             </>
           )}
         </nav>
@@ -45,34 +47,34 @@ export function PortalHeader({ viewer = anonymousViewer, hero = false }: {
 }
 
 export function PortalFooter({ viewer = anonymousViewer }: { viewer?: PortalViewer }) {
+  const accountLink = (path: string) => viewer.authenticated ? path : `/login/?next=${encodeURIComponent(path)}`;
+  const employerLink = (path: string) => viewer.authenticated ? path : "/register/";
   return (
     <footer className="jp-footer">
-      <div className="jp-width jp-footer-inner">
-        <div>
+      <div className="jp-width footer-grid">
+        <div className="footer-brand">
           <Brand />
-          <p>Find opportunities by role, company, or location.</p>
+          <p>Connecting talent with opportunity. Discover your next role or find the right people for your team.</p>
+          <div className="footer-social"><a href="https://github.com/tabishkhalil463/jobportal" aria-label="JobPortal on GitHub" title="JobPortal on GitHub"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 5v-4a3.5 3.5 0 0 0-1-3c3-.3 6-1.5 6-6a4.7 4.7 0 0 0-1.3-3.3A4.3 4.3 0 0 0 18.6 2S17.5 1.7 15 3a13 13 0 0 0-6 0C6.5 1.7 5.4 2 5.4 2a4.3 4.3 0 0 0-.1 3.7A4.7 4.7 0 0 0 4 9c0 4.5 3 5.7 6 6a3.5 3.5 0 0 0-1 3v4"/></svg></a></div>
         </div>
-        <nav className="jp-nav" aria-label="Footer navigation">
-          <a href="/jobs/">Browse jobs</a>
-          {viewer.authenticated ? (
-            <>
-              <a href="/dashboard/">Dashboard</a>
-              <a href="/profile/">Profile</a>
-            </>
-          ) : (
-            <>
-              <a href="/login/">Sign in</a>
-              <a href="/register/">Create an account</a>
-            </>
-          )}
-        </nav>
+        <FooterGroup title="For candidates">
+          <Link href="/jobs/">Browse jobs</Link>
+          {!viewer.recruiter && <><Link href={accountLink("/dashboard/")}>My applications</Link><Link href={accountLink("/profile/")}>Manage profile</Link></>}
+        </FooterGroup>
+        <FooterGroup title="For employers">
+          {(!viewer.authenticated || viewer.recruiter) ? <>
+            <Link href={employerLink("/post/")}>Post a job</Link>
+            {viewer.recruiter && <><Link href="/dashboard/#your-open-listings">Manage jobs</Link><Link href="/dashboard/#applications-received">Review applications</Link><Link href="/dashboard/">Employer dashboard</Link></>}
+            {!viewer.authenticated && <Link href="/login/?next=%2Fdashboard%2F">Employer sign in</Link>}
+          </> : <Link href="/jobs/">Explore opportunities</Link>}
+        </FooterGroup>
+        <FooterGroup title="Quick links">
+          {!viewer.authenticated ? <><Link href="/login/">Sign in</Link><Link href="/register/">Create an account</Link></> : <Link href="/profile/">Your account</Link>}
+          <Link href="/#faq-heading">Frequently asked questions</Link>
+          <Link href="/password_reset/">Reset password</Link>
+        </FooterGroup>
       </div>
-      <div className="jp-width footer-resources">
-        <nav aria-label="Candidate resources"><h2>For candidates</h2><a href="/jobs/">Find a role</a><a href="/dashboard/">Your applications</a><a href="/profile/">Manage your profile</a></nav>
-        <nav aria-label="Employer resources"><h2>For employers</h2><a href="/post/">Post a job</a><a href="/dashboard/">Manage hiring</a><a href="/register/">Join JobPortal</a></nav>
-        <nav aria-label="Account support"><h2>Your account</h2><a href="/login/">Sign in</a><a href="/password_reset/">Reset password</a><a href="/#faq-heading">Frequently asked questions</a></nav>
-      </div>
-      <div className="jp-width footer-bottom">© {new Date().getFullYear()} JobPortal</div>
+      <div className="jp-width footer-bottom"><p>© {new Date().getFullYear()} JobPortal. All rights reserved.</p><BackToTop /></div>
     </footer>
   );
 }

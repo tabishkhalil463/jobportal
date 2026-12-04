@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PortalFooter, PortalHeader } from "./portal-chrome";
 
 export default function NotFound() {
@@ -8,7 +9,7 @@ export default function NotFound() {
         <div className="jp-width">
           <h1>Page not found</h1>
           <p>This page may have moved or the listing may have closed.</p>
-          <a className="jp-back-link" href="/jobs/">Browse jobs →</a>
+          <Link className="jp-back-link" href="/jobs/">Browse jobs →</Link>
         </div>
       </main>
       <PortalFooter />

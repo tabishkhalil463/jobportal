@@ -4,6 +4,7 @@ from . import workflow_api
 
 # URL patterns for the jobs app
 urlpatterns = [
+    path('api/v1/saved-jobs/', views.saved_jobs_api, name='saved_jobs_api'),
     path('api/v1/workflow/<path:route>/', workflow_api.workflow_api, name='workflow_api'),
     path('api/v1/applications/<int:application_id>/document/<str:field>/', workflow_api.open_application_document, name='application_document'),
     path('api/v1/jobs/', views.public_jobs_api, name='public_jobs_api'),

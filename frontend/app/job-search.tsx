@@ -1,3 +1,6 @@
+import Form from "next/form";
+import Link from "next/link";
+import JobCard from "./job-card";
 import SectionIcon from "./section-icon";
 import AnimatedCount from "./animated-count";
 import HeroVideo from "./hero-video";
@@ -8,6 +11,7 @@ type Job = {
   id: number;
   title: string;
   company: string;
+  category?: string;
   location: string;
   type: string;
   salary: string;
@@ -65,7 +69,7 @@ export default async function JobSearch({ searchParams, directory = false }: {
 
   return (
     <>
-      <a className="skip-link" href="#main">Skip to content</a>
+      <Link className="skip-link" href="#main">Skip to content</Link>
       <PortalHeader viewer={viewer} hero={!directory} />
       <main id="main" tabIndex={-1}>
         {directory ? (
@@ -81,7 +85,7 @@ export default async function JobSearch({ searchParams, directory = false }: {
           <div className="container-shell hero-content">
             <h1 id="hero-title">Find your next role.</h1>
             <p>Explore open roles by job title, company, or location.</p>
-            <form className="search-form" action="/jobs/#jobs" method="get" role="search">
+            <Form className="search-form" action="/jobs/#jobs" role="search">
               <label className="search-field">
                 <span className="search-field-icon search-field-icon--keyword" aria-hidden="true" />
                 <span>Role or keyword</span>
@@ -95,7 +99,7 @@ export default async function JobSearch({ searchParams, directory = false }: {
                   maxLength={100} placeholder="e.g. Lahore" />
               </label>
               <button className="primary" type="submit">Search jobs</button>
-            </form>
+            </Form>
           </div>
         </section>
         )}
@@ -109,14 +113,14 @@ export default async function JobSearch({ searchParams, directory = false }: {
             ].map(({label,value,icon}) => <div key={label}><SectionIcon name={icon} /><AnimatedCount total={value} /><span>{label}</span></div>)}
           </section>
           <section className="jp-width homepage-section" aria-labelledby="categories-heading">
-            <div className="results-heading"><h2 id="categories-heading">Explore jobs by category</h2><a className="jp-back-link" href="/jobs/">Browse all jobs</a></div>
+            <div className="results-heading"><h2 id="categories-heading">Explore jobs by category</h2><Link className="jp-back-link" href="/jobs/">Browse all jobs</Link></div>
             <p className="section-intro">Find opportunities in your field of expertise.</p>
-            <div className="category-grid">{results?.categories?.map(category => <a key={category.id} href={`/jobs/?category=${category.id}#jobs`}><span className="category-icon"><SectionIcon name={category.name} /></span><strong>{category.name}</strong><span className="category-count">{category.job_count} {category.job_count === 1 ? "job" : "jobs"}</span></a>)}</div>
+            <div className="category-grid">{results?.categories?.map(category => <Link key={category.id} href={`/jobs/?category=${category.id}#jobs`}><span className="category-icon"><SectionIcon name={category.name} /></span><strong>{category.name}</strong><span className="category-count">{category.job_count} {category.job_count === 1 ? "job" : "jobs"}</span></Link>)}</div>
           </section>
         </>}
         <section id="jobs"  className="container-shell results" aria-labelledby="jobs-title">
           {directory && (
-            <form className="directory-filters" action="/jobs/#jobs" method="get" role="search">
+            <Form className="directory-filters" action="/jobs/#jobs" role="search">
               <label>Role or keyword<input type="search" name="keyword" defaultValue={keyword} maxLength={120} /></label>
               <label>Location<input type="search" name="location" defaultValue={location} maxLength={100} /></label>
               <label>Category
@@ -132,49 +136,30 @@ export default async function JobSearch({ searchParams, directory = false }: {
                 </select>
               </label>
               <button className="primary" type="submit">Search jobs</button>
-              {hasFilters && <a className="jp-back-link" href="/jobs/#jobs">Clear filters</a>}
-            </form>
+              {hasFilters && <Link className="jp-back-link" href="/jobs/#jobs">Clear filters</Link>}
+            </Form>
           )}
           <div className="results-heading">
             <h2 id="jobs-title">{hasFilters ? "Search results" : showAll ? "All open roles" : "Latest jobs"}</h2>
             {results && <span>{results.count} {results.count === 1 ? "open role" : "open roles"}</span>}
           </div>
           {!results ? (
-            <p className="empty">Job listings are temporarily unavailable. <a href="/">Try again</a>.</p>
+            <p className="empty">Job listings are temporarily unavailable. <Link href="/">Try again</Link>.</p>
           ) : results.jobs.length === 0 ? (
-            <p className="empty">No jobs match your search. <a href="/jobs/#jobs">Clear filters</a>.</p>
+            <p className="empty">No jobs match your search. <Link href="/jobs/#jobs">Clear filters</Link>.</p>
           ) : (
             <>
               <ul className={directory ? "job-grid" : "job-grid homepage-job-grid"}>
-                {visibleJobs?.map((job) => (
-                  <li key={job.id} className="job-card">
-                    <a className="job-card-link" href={job.path} aria-labelledby={`job-title-${job.id}`}>
-                      <div className="job-card-top">
-                        <p className="company">{job.company}</p>
-                        <span className="job-type">{job.type}</span>
-                      </div>
-                      <h3 id={`job-title-${job.id}`}>{job.title}</h3>
-                      <div className="job-meta">
-                        <span>{job.location}</span>
-                        {job.posted_on && <time dateTime={job.posted_on}>{postedDate.format(new Date(job.posted_on))}</time>}
-                      </div>
-                      {job.summary && <p className="summary">{job.summary}</p>}
-                      <div className="job-card-bottom">
-                        <span className="salary">{job.salary}</span>
-                        <span className="job-card-action" aria-hidden="true">View role <span>→</span></span>
-                      </div>
-                    </a>
-                  </li>
-                ))}
+                {visibleJobs?.map(job => <JobCard key={job.id} job={job} />)}
               </ul>
               {!showAll && results.count > 6 && (
-                <div className="browse-more"><a href="/jobs/">View all jobs <span aria-hidden="true">→</span></a></div>
+                <div className="browse-more"><Link href="/jobs/">View all jobs <span aria-hidden="true">→</span></Link></div>
               )}
               {showAll && results.pages > 1 && (
                 <nav className="pagination" aria-label="Job results pages">
-                  {results.page > 1 && <a href={pageLink(results.page - 1)}>Previous</a>}
+                  {results.page > 1 && <Link href={pageLink(results.page - 1)}>Previous</Link>}
                   <span>Page {results.page} of {results.pages}</span>
-                  {results.page < results.pages && <a href={pageLink(results.page + 1)}>Next</a>}
+                  {results.page < results.pages && <Link href={pageLink(results.page + 1)}>Next</Link>}
                 </nav>
               )}
             </>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getPortalSession, getPortalViewer } from "../portal-api";
 import { PortalFooter, PortalHeader } from "../portal-chrome";
@@ -16,7 +17,7 @@ export default async function WorkflowRoute({ params }: { params: Promise<{ work
 
   return (
     <>
-      <a className="skip-link" href="#main">Skip to content</a>
+      <Link className="skip-link" href="#main">Skip to content</Link>
       <PortalHeader viewer={viewer} />
       <Workflow key={path} path={path} />
       <PortalFooter viewer={viewer} />

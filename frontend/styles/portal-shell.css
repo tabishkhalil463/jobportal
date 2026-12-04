@@ -13,15 +13,17 @@
 }
 
 .jp-width { width: min(calc(100% - 2rem), 72rem); margin-inline: auto; }
-.jp-header { background: var(--canvas); color: var(--ink); border-bottom: 1px solid var(--line); }
+.jp-header { background: var(--ink); color: white; border-bottom: 1px solid var(--ink); }
 .jp-header--hero { position: absolute; inset: 0 0 auto; z-index: 1; background: transparent; color: white; border-bottom: 0; }
-.jp-header-inner, .jp-footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.jp-header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.25rem; }
 .jp-header-inner { min-height: 4.5rem; padding-block: .35rem; }
 .jp-brand { font: 750 1.45rem/1.25 var(--portal-font); letter-spacing: -.055em; }
 .jp-brand { display: inline-flex; align-items: center; gap: .55rem; }
 .jp-brand-icon { display: block; flex-shrink: 0; }
 .jp-brand .jp-wordmark { color: inherit; }
 .jp-brand .jp-wordmark > span { color: var(--teal); }
+.jp-header .jp-wordmark > span { color: var(--mint); }
+.jp-header :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 .jp-nav { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem 1rem; font-weight: 600; }
 .jp-nav form { margin: 0; }
 .jp-nav button { appearance: none; border: 0; background: transparent; font: inherit; cursor: pointer; }
@@ -29,9 +31,7 @@
 .jp-nav :is(a, button) { padding: .55rem 0; min-height: 44px; display: inline-flex; align-items: center; }
 .jp-nav :is(a, button):hover { text-decoration: underline; text-underline-offset: .2em; }
 .jp-nav .jp-nav-action { padding-inline: .8rem; border: 1px solid currentColor; border-radius: .55rem; }
-.jp-footer { margin-top: auto; background: var(--teal); color: white; }
-.jp-footer-inner { padding-block: 2rem; }
-.jp-footer-inner p { margin: .35rem 0 0; color: #cbdded; }
+.jp-footer { margin-top: auto; background: var(--ink); color: white; }
 :is(.jp-header--hero, .jp-footer) .jp-wordmark > span { color: var(--mint); }
 .jp-header--hero :focus-visible, .jp-footer :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 .jp-header--hero .jp-nav-action { border-color: #b5d8d5; }
@@ -103,4 +103,36 @@
 .account-links a { text-decoration: underline; text-underline-offset: .15em; }
 @media (max-width: 440px) {
     .account-fields--pair { grid-template-columns: 1fr; }
+}
+
+/* Compact reusable global footer. */
+.jp-footer { padding-block:3rem 1.5rem; }
+.footer-grid { display:grid; grid-template-columns:minmax(0,1.55fr) repeat(3,minmax(0,1fr)); gap:2rem; align-items:start; }
+.footer-brand p { max-width:19rem; margin:.9rem 0 0; font-size:.9rem; line-height:1.65; color:#cbdded; }
+.footer-social { display:flex; gap:.65rem; margin-top:1rem; }
+.footer-social a,.footer-top { display:grid; place-items:center; width:2.4rem; height:2.4rem; border:1px solid #42536b; border-radius:.55rem; color:inherit; background:transparent; cursor:pointer; }
+.footer-group { min-width:0; }
+.footer-group summary { list-style:none; display:flex; align-items:center; justify-content:space-between; min-height:34px; cursor:default; }
+.footer-group summary::-webkit-details-marker { display:none; }
+.footer-group h2 { margin:0; font:700 .95rem/1.5 var(--portal-font); }
+.footer-group summary>span { display:none; }
+.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.8rem; padding-top:1rem; font-size:.875rem; line-height:1.5; }
+.jp-footer .footer-links a { color:#cbdded; }
+.jp-footer a:hover { color:var(--mint); text-decoration:underline; text-underline-offset:4px; }
+.jp-footer .jp-brand:hover { text-decoration:none; }
+.footer-social a:hover,.footer-top:hover { border-color:var(--mint); color:var(--mint); }
+.footer-bottom { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-top:1px solid #42536b; padding-top:1.25rem; margin-top:2rem; color:#cbdded; font-size:.8rem; }
+.footer-bottom p { margin:0; }
+.footer-top { flex-shrink:0; }
+@media(max-width:960px) { .footer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem; } }
+@media(max-width:600px) {
+  .jp-footer { padding-top:2rem; }
+  .footer-grid { grid-template-columns:minmax(0,1fr); gap:0; }
+  .footer-brand { padding-bottom:1.5rem; }
+  .footer-group { border-top:1px solid #42536b; }
+  .footer-group summary { padding-block:.9rem; cursor:pointer; }
+  .footer-group summary>span { display:block; }
+  .footer-group details[open] summary>span { transform:rotate(180deg); }
+  .footer-links { padding:0 0 1rem; }
+  .footer-bottom { margin-top:.5rem; }
 }

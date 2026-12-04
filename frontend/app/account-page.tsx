@@ -1,3 +1,4 @@
+import Link from "next/link";
 import AccountForm from "./account-form";
 import { getPortalSession, getPortalViewer } from "./portal-api";
 import { PortalFooter, PortalHeader } from "./portal-chrome";
@@ -8,7 +9,7 @@ export default async function AccountPage({ mode, destination }: { mode: "login"
   const title = registering ? "Create an account" : "Sign in";
   return (
     <>
-      <a className="skip-link" href="#main">Skip to content</a>
+      <Link className="skip-link" href="#main">Skip to content</Link>
       <PortalHeader viewer={viewer} />
       <main id="main" tabIndex={-1}>
         <section className="jp-page-hero" aria-labelledby="account-title">
@@ -22,7 +23,7 @@ export default async function AccountPage({ mode, destination }: { mode: "login"
             <AccountForm mode={mode} destination={destination} />
             <p className="account-links">
               {registering ? "Already have an account? " : "New to JobPortal? "}
-              <a href={registering ? "/login/" : "/register/"}>{registering ? "Sign in" : "Create an account"}</a>
+              <Link href={registering ? "/login/" : "/register/"}>{registering ? "Sign in" : "Create an account"}</Link>
             </p>
           </div>
         </div>
