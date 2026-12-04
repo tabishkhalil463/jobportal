@@ -333,3 +333,36 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 @keyframes skeleton-pulse { 50% { opacity:.45; } }
 @keyframes job-reveal { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 @media(prefers-reduced-motion:reduce) { .skeleton-fill,.directory-job-grid>.polished-job-card { animation:none; } }
+
+.home-about,.home-contact { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:clamp(2rem,5vw,4rem); padding-block:3.5rem; scroll-margin-top:2rem; border-top:1px solid var(--line); }
+.home-section-heading h2 { font-size:clamp(1.9rem,3.5vw,2.6rem); line-height:1.15; font-weight:750; letter-spacing:-.035em; max-width:14em; margin:.65rem 0 1rem; }
+.section-eyebrow { font-size:.8rem; color:var(--teal); font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.home-section-heading>p { color:var(--muted); line-height:1.8; margin-bottom:1.5rem; max-width:32rem; }
+.home-section-heading>.primary { display:inline-flex; align-items:center; gap:1rem; }
+.about-features { display:grid; gap:1rem; }
+.about-features article { padding:1.25rem; background:var(--paper); border:1px solid var(--line); border-radius:.85rem; }
+.about-features svg { color:var(--teal); margin-bottom:.6rem; }
+.about-features h3,.contact-note h3 { font-weight:700; margin-bottom:.4rem; }
+.about-features p,.contact-note p { color:var(--muted); font-size:.9rem; line-height:1.7; }
+.contact-note { padding:1.25rem; background:var(--wash); border-radius:.85rem; }
+.contact-note a { display:inline-block; margin-top:.75rem; }
+.contact-form { display:grid; gap:1rem; min-width:0; padding:clamp(1rem,3vw,1.75rem); background:var(--paper); border:1px solid var(--line); border-radius:1rem; }
+.contact-form label { display:grid; gap:.4rem; min-width:0; font-size:.85rem; font-weight:650; }
+.contact-form input,.contact-form textarea { width:100%; min-width:0; border:1px solid var(--line); border-radius:.55rem; padding:.65rem .75rem; color:var(--ink); background:var(--paper); font:400 .95rem/1.5 var(--portal-font); }
+.contact-form textarea { resize:vertical; min-height:9rem; }
+.contact-form small { font-weight:400; color:var(--muted); }
+.contact-form [aria-invalid=true] { border-color:#782331; }
+.contact-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.contact-form>.primary { justify-self:start; min-width:10rem; }
+.contact-form>.primary:disabled { opacity:.7; cursor:wait; }
+.contact-honeypot { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.contact-feedback:empty { display:none; }
+.contact-success { padding:.8rem; border-radius:.55rem; background:var(--wash); color:var(--teal); }
+@media(max-width:760px) { .home-about,.home-contact { grid-template-columns:minmax(0,1fr); gap:1.5rem; padding-block:2.5rem; } }
+@media(max-width:440px) { .contact-pair { grid-template-columns:minmax(0,1fr); } }
+
+.contact-message-field { display:grid; gap:.4rem; min-width:0; }
+
+/* One consistent, subtle divider after each homepage section. */
+.homepage > section { border-bottom:1px solid var(--line); }
+.homepage > .home-about,.homepage > .home-contact { border-top:0; }

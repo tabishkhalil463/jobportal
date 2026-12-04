@@ -193,3 +193,10 @@ npm run lint
 npm run typecheck
 npm run build
 ```
+
+
+## Contact form email
+
+The homepage contact form posts to Django `/api/v1/contact/`. Django validates input and CSRF, applies a honeypot and email/IP cooldowns, and sends mail through the configured email backend. The sender address is `DEFAULT_FROM_EMAIL`; the visitor's validated email is set as `Reply-To`. Messages are not stored in the database. Success is returned only when the mail backend accepts the message; inbox delivery still depends on the mail provider.
+
+To enable delivery, configure `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, and `CONTACT_RECIPIENT_EMAIL` in the ignored local `.env`. Use the provider's SMTP/app password and set `CONTACT_EMAIL_ENABLED=true`, then restart Django. Never commit credentials. Until configured, submissions report that messaging is unavailable rather than claiming delivery. The default local cache makes throttling per process; use a shared Django cache when deploying multiple workers. Configure proxy/client-address handling at deployment to avoid grouping all visitors under one proxy address.

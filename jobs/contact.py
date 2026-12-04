@@ -1,0 +1,75 @@
+import hashlib
+import logging
+
+from django import forms
+from django.conf import settings
+from django.core.cache import cache
+from django.core.mail import EmailMessage
+from django.http import JsonResponse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
+
+logger = logging.getLogger(__name__)
+
+
+class ContactForm(forms.Form):
+    name = forms.CharField(min_length=2, max_length=100)
+    email = forms.EmailField(max_length=254)
+    subject = forms.CharField(min_length=3, max_length=160)
+    message = forms.CharField(min_length=20, max_length=5000)
+    website = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("website"):
+            raise forms.ValidationError("Please check your message and try again.")
+        # Prevent untrusted values from becoming mail header lines.
+        for name in ("name", "email", "subject"):
+            if any(char in cleaned.get(name, "") for char in ("\r", "\n")):
+                self.add_error(name, "Enter a single line.")
+        return cleaned
+
+
+@require_POST
+@never_cache
+def contact_api(request):
+    form = ContactForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": dict(form.errors)}, status=400)
+    if (not settings.CONTACT_EMAIL_ENABLED or not settings.CONTACT_RECIPIENT_EMAIL
+            or settings.EMAIL_BACKEND in {"django.core.mail.backends.console.EmailBackend", "django.core.mail.backends.dummy.EmailBackend", "django.core.mail.backends.filebased.EmailBackend"}):
+        return JsonResponse({"error": "Messaging is currently unavailable. Please try again later."}, status=503)
+    address = hashlib.sha256(request.META.get("REMOTE_ADDR", "unknown").encode()).hexdigest()
+    quota = f"contact-address:{address}"
+    cache.add(quota, 0, timeout=600)
+    try:
+        attempts = cache.incr(quota)
+    except ValueError:
+        cache.set(quota, 1, timeout=600)
+        attempts = 1
+    if attempts > 20:
+        response = JsonResponse({"error": "Too many messages. Please try again later."}, status=429)
+        response["Retry-After"] = "600"
+        return response
+    data = form.cleaned_data
+    identity = hashlib.sha256(data["email"].lower().encode()).hexdigest()
+    key = f"contact-email:{identity}"
+    if not cache.add(key, True, timeout=60):
+        response = JsonResponse({"error": "Please wait a minute before sending another message."}, status=429)
+        response["Retry-After"] = "60"
+        return response
+    try:
+        sent = EmailMessage(
+            subject=f"[JobPortal contact] {data['subject']}",
+            body=f"Name: {data['name']}\nEmail: {data['email']}\n\n{data['message']}",
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[settings.CONTACT_RECIPIENT_EMAIL],
+            reply_to=[data["email"]],
+        ).send(fail_silently=False)
+        if sent != 1:
+            raise RuntimeError("Contact email was not accepted by the mail backend.")
+    except Exception:
+        cache.delete(key)
+        logger.warning("Contact email delivery failed.")
+        return JsonResponse({"error": "Your message could not be sent. Please try again later."}, status=503)
+    return JsonResponse({"message": "Your message has been sent. Thank you for contacting JobPortal."})

@@ -380,3 +380,39 @@ class PublicIdentifierMigrationTests(TransactionTestCase):
             self.assertEqual(SavedJob.objects.get(pk=saved.pk).job_id, jobs[0].pk)
         finally:
             MigrationExecutor(connection).migrate(new_target)
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", CONTACT_EMAIL_ENABLED=True, CONTACT_RECIPIENT_EMAIL="owner@example.test", DEFAULT_FROM_EMAIL="portal@example.test")
+class ContactFormTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.payload = {"name":"A Candidate", "email":"candidate@example.test", "subject":"Account question", "message":"Please help me understand how to update my profile."}
+        self.url = reverse("contact_api")
+
+    def test_contact_delivers_to_owner_with_visitor_reply_to_and_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        self.assertEqual(client.post(self.url, self.payload).status_code, 403)
+        token = client.get(reverse("account_csrf_api")).json()["csrf_token"]
+        response = client.post(self.url, self.payload, HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["owner@example.test"])
+        self.assertEqual(mail.outbox[0].from_email, "portal@example.test")
+        self.assertEqual(mail.outbox[0].reply_to, [self.payload["email"]])
+        self.assertIn(self.payload["message"], mail.outbox[0].body)
+        self.assertEqual(client.post(self.url, self.payload, HTTP_X_CSRFTOKEN=token).status_code, 429)
+
+    def test_contact_validates_input_and_blocks_honeypot_and_header_injection(self):
+        for changes in [{"message":"short"}, {"email":"invalid"}, {"subject":"Question\nBcc: other@example.test"}, {"website":"spam.example"}]:
+            with self.subTest(changes=changes):
+                self.assertEqual(self.client.post(self.url, {**self.payload, **changes}).status_code, 400)
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+
+    def test_contact_does_not_claim_success_when_disabled_or_delivery_fails(self):
+        with override_settings(CONTACT_EMAIL_ENABLED=False):
+            self.assertEqual(self.client.post(self.url, self.payload).status_code, 503)
+        with patch("jobs.contact.EmailMessage.send", side_effect=OSError("SMTP unavailable")):
+            self.assertEqual(self.client.post(self.url, self.payload).status_code, 503)
+        self.assertEqual(self.client.post(self.url, self.payload).status_code, 200)
