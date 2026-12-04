@@ -362,3 +362,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 @media(max-width:440px) { .contact-pair { grid-template-columns:minmax(0,1fr); } }
 
 .contact-message-field { display:grid; gap:.4rem; min-width:0; }
+
+/* One consistent, subtle divider after each homepage section. */
+.homepage > section { border-bottom:1px solid var(--line); }
+.homepage > .home-about,.homepage > .home-contact { border-top:0; }

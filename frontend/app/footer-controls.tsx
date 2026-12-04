@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 export function FooterGroup({ title, children }: { title: string; children: ReactNode }) {
@@ -26,4 +27,40 @@ export function BackToTop() {
     target?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 10 6-6 6 6M12 4v16"/></svg></button>;
+}
+
+
+export function FooterContactLink({ children, label }: { children: ReactNode; label?: string }) {
+  return <Link href="/#contact-us" aria-label={label} title="Contact us" onClick={event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const section = document.getElementById("contact-us");
+    if (window.location.pathname !== "/" || !section) return;
+    event.preventDefault();
+    window.history.replaceState(window.history.state, "", "/#contact-us");
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+  }}>{children}</Link>;
+}
+
+export function FooterYear({ initialYear }: { initialYear: number }) {
+  const [year, setYear] = useState(initialYear);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function update() {
+      clearTimeout(timer);
+      const now = new Date();
+      setYear(now.getFullYear());
+      const nextYear = new Date(now.getFullYear() + 1, 0, 1).getTime();
+      timer = setTimeout(update, Math.min(nextYear - now.getTime(), 86400000));
+    }
+    update();
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+  return <span className="footer-year">{year}</span>;
 }

@@ -1,4 +1,4 @@
-import { FooterGroup, BackToTop } from "./footer-controls";
+import { FooterGroup, BackToTop, FooterContactLink, FooterYear } from "./footer-controls";
 import Link from "next/link";
 export type PortalViewer = {
   authenticated: boolean;
@@ -57,7 +57,7 @@ export function PortalFooter({ viewer = anonymousViewer }: { viewer?: PortalView
           <p>Connecting talent with opportunity. Discover your next role or find the right people for your team.</p>
           <div className="footer-social">
             <a href="https://www.linkedin.com/in/tabishkhalil463/" target="_blank" rel="noopener noreferrer" aria-label="Tabish Khalil on LinkedIn (opens in a new tab)" title="LinkedIn (opens in a new tab)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 10v7M7 7h.01M11 17v-7m0 3a3 3 0 0 1 6 0v4"/></svg></a>
-            <Link href="/#contact-us" aria-label="Email us through the contact form" title="Contact us"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></Link>
+            <FooterContactLink label="Email us through the contact form"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></FooterContactLink>
           </div>
         </div>
         <FooterGroup title="For candidates">
@@ -72,14 +72,13 @@ export function PortalFooter({ viewer = anonymousViewer }: { viewer?: PortalView
           </> : <Link href="/jobs/">Explore opportunities</Link>}
         </FooterGroup>
         <FooterGroup title="Quick links">
-          <Link href="/#about-us">About JobPortal</Link>
+          <Link href="/#about-us">About</Link>
           {!viewer.authenticated ? <><Link href="/login/">Sign in</Link><Link href="/register/">Create an account</Link></> : <Link href="/profile/">Your account</Link>}
-          <Link href="/#faq-heading">Frequently asked questions</Link>
-          <Link href="/#contact-us">Contact us</Link>
+          <FooterContactLink>Contact us</FooterContactLink>
           <Link href="/password_reset/">Reset password</Link>
         </FooterGroup>
       </div>
-      <div className="jp-width footer-bottom"><p>© {new Date().getFullYear()} JobPortal. All rights reserved.</p><BackToTop /></div>
+      <div className="jp-width footer-bottom"><p>© <FooterYear initialYear={new Date().getFullYear()} /> JobPortal. All rights reserved.</p><BackToTop /></div>
     </footer>
   );
 }

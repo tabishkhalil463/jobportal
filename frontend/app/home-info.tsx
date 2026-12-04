@@ -14,7 +14,7 @@ export function AboutSection() {
 }
 
 export function ContactSection() {
-  return <section id="contact-us" className="jp-width homepage-section home-contact" aria-labelledby="contact-heading">
+  return <section id="contact-us" tabIndex={-1} className="jp-width homepage-section home-contact" aria-labelledby="contact-heading">
     <div className="home-section-heading"><span className="section-eyebrow">Contact us</span><h2 id="contact-heading">How can we help?</h2><p>Have a question about your account, a job listing, or using JobPortal? Send a message with the details so we can understand your request.</p><div className="contact-note"><h3>Looking for an application update?</h3><p>Check your dashboard for the current status. Hiring decisions and interview arrangements are handled by the employer advertising the role.</p><Link className="jp-back-link" href="/dashboard/">View your dashboard <span aria-hidden="true">→</span></Link></div></div>
     <ContactForm/>
   </section>;
