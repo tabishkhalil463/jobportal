@@ -47,7 +47,7 @@ export default function AnimatedCount({ total }: { total?: number }) {
     };
   }, [total]);
 
-  return <strong ref={element} aria-label={total === undefined ? "Unavailable" : format.format(total)}>
-    <span aria-hidden="true">{total === undefined ? "—" : format.format(value)}</span>
+  return <strong ref={element} aria-label={total === undefined ? "Unavailable" : `${format.format(total)} plus`}>
+    <span aria-hidden="true">{total === undefined ? "—" : `${format.format(value)}+`}</span>
   </strong>;
 }

@@ -179,3 +179,8 @@ CELERY_TASK_ALWAYS_EAGER = env_flag(
     "CELERY_TASK_ALWAYS_EAGER",
     EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend",
 )
+
+# Contact mail is opt-in until a real delivery backend is configured.
+CONTACT_EMAIL_ENABLED = env_flag("CONTACT_EMAIL_ENABLED", False)
+CONTACT_RECIPIENT_EMAIL = os.getenv("CONTACT_RECIPIENT_EMAIL", "")
+EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "15"))

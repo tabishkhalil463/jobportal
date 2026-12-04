@@ -1,3 +1,4 @@
+import { AboutSection, ContactSection } from "./home-info";
 import Form from "next/form";
 import Link from "next/link";
 import JobCard from "./job-card";
@@ -161,17 +162,21 @@ export default async function JobSearch({ searchParams, directory = false }: {
             </>
           )}
         </section>
+        {!directory && <AboutSection />}
         {!directory && <section className="jp-width homepage-section homepage-faq" aria-labelledby="faq-heading">
           <h2 id="faq-heading">Frequently asked questions</h2>
           {[
-            ["How do I apply?", "Create a candidate account, open a listing, and choose Apply now. Complete your details and upload your résumé."],
-            ["Can I track my applications?", "Your dashboard shows your applications and their current status."],
-            ["How do employers post jobs?", "Create a recruiter account, sign in, and choose Post a job."],
-            ["Can I update my profile?", "Open Profile to update your contact information, education, work experience, and password."],
-            ["Is JobPortal free to use?", "Candidates can browse and apply for jobs without a subscription."],
-            ["How do I reset my password?", "Choose Forgot password on the sign-in page and enter your account email."]
-          ].map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+            ["How do I apply for a job?", "Create a candidate account and sign in, then open the role you are interested in and choose Apply now. Read the job description and requirements before completing the application form.", "Add your contact details, relevant skills, education, and experience, and upload your résumé. Once submitted, the application appears in your dashboard; you cannot apply to the same role twice."],
+            ["How can I track my application?", "Sign in and open your candidate dashboard to see your submitted applications and their current status. Statuses can include Applied, Shortlisted, Interview Scheduled, Hired, or Rejected.", "Employers update these statuses as they review candidates. JobPortal does not set hiring timelines or make hiring decisions, so an application may stay at the same stage until the employer takes action."],
+            ["Can I save jobs and return to them later?", "Use the bookmark icon on a job card to save a role to your account. If you are signed out, you will be asked to sign in before the job can be saved.", "Your saved state remains attached to your account when you return. Select the bookmark again to remove a role; saving a job does not submit an application or reserve the position."],
+            ["How do employers publish and manage vacancies?", "Create a recruiter account, sign in, and choose Post a job. Provide an accurate title, company, location, employment type, workplace, experience level, salary details, description, and requirements.", "Your recruiter dashboard provides access to your listings and the applications received for them. You can edit your own jobs, review applicant details, and update application statuses as hiring progresses."],
+            ["What do Remote, Hybrid, and On-site mean?", "Remote roles are intended to be performed away from a fixed office, Hybrid roles combine remote and in-person work, and On-site roles require attendance at the stated workplace.", "These labels describe the employer’s listing and do not guarantee a particular schedule or location policy. Check the full description and confirm the arrangements with the employer before accepting an offer."],
+            ["Can I update my profile or withdraw an application?", "Open Profile after signing in to update your personal information, education, work experience, and password. Keeping these details current helps you prepare future applications.", "To withdraw a submitted application, open it from your candidate dashboard and use the withdrawal action. Profile changes should not be assumed to rewrite an application you have already submitted."],
+            ["Is there a fee to browse or apply?", "The current version of JobPortal allows candidates to browse listings, create an account, save roles, and submit applications without a platform subscription.", "Some listings on this demonstration site are fictional and are identified in their descriptions. Read each listing carefully, and never share passwords or payment details in an application or contact message."],
+            ["What should I do if I cannot sign in?", "Check that you are using the email address registered with your account. If you have forgotten your password, choose Forgot password on the sign-in page and request a reset link.", "When email delivery is available, the reset email provides a time-limited link. If the link expires, request a new one; if the issue continues, use the Contact Us form and describe the problem without including your password."]
+          ].map(([question, ...answers]) => <details key={question}><summary>{question}</summary>{answers.map(answer => <p key={answer}>{answer}</p>)}</details>)}
         </section>}
+        {!directory && <ContactSection />}
       </main>
       <PortalFooter viewer={viewer} />
     </>
