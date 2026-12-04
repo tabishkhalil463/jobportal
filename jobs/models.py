@@ -5,6 +5,15 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 # JobCategory model: represents a job category (e.g., IT, Finance)
+class SavedJob(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="saved_jobs")
+    job = models.ForeignKey("Job", on_delete=models.CASCADE, related_name="saves")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "job"], name="unique_saved_job")]
+
+
 class JobCategory(models.Model):
     name = models.CharField(max_length=100)
     
@@ -17,6 +26,7 @@ class Job(models.Model):
         ('Full-time', 'Full-time'),
         ('Part-time', 'Part-time'),
         ('Contract', 'Contract'),
+        ('Internship', 'Internship'),
     )
     
     CURRENCY_CHOICES = (
@@ -38,6 +48,9 @@ class Job(models.Model):
     category = models.ForeignKey(JobCategory, on_delete=models.CASCADE)
     department = models.CharField(max_length=100, blank=True, null=True)
     salary = models.CharField(max_length=100)
+    salary_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True, db_index=True)
+    workplace = models.CharField(max_length=10, blank=True, choices=[("On-site", "On-site"), ("Remote", "Remote"), ("Hybrid", "Hybrid")])
+    experience_level = models.CharField(max_length=10, blank=True, choices=[("Entry", "Entry level"), ("Mid", "Mid level"), ("Senior", "Senior level")])
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='PKR')
     description = models.TextField()
     requirements = models.TextField()

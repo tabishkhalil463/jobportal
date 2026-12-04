@@ -1,6 +1,7 @@
 from html import unescape
 import re
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.shortcuts import redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
@@ -29,6 +30,32 @@ from django.db.models import Count, Q
 from django.utils import timezone
 from jobs.tasks import send_email_task
 from .workflow_api import render
+from .models import SavedJob
+from django.views.decorators.http import require_http_methods
+
+
+@require_http_methods(["GET", "POST"])
+@never_cache
+def saved_jobs_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Sign in to save jobs."}, status=401)
+    if request.method == "GET":
+        return JsonResponse({"ids": list(SavedJob.objects.filter(user=request.user).values_list("job_id", flat=True))})
+    try:
+        job_id = int(request.POST.get("job_id", ""))
+        if job_id < 1 or job_id > 2**63 - 1:
+            raise ValueError
+    except ValueError:
+        return JsonResponse({"error": "Invalid job."}, status=400)
+    job = get_object_or_404(Job, pk=job_id)
+    saved = request.POST.get("saved")
+    if saved not in {"true", "false"}:
+        return JsonResponse({"error": "Specify whether to save the job."}, status=400)
+    if saved == "true":
+        SavedJob.objects.get_or_create(user=request.user, job=job)
+    else:
+        SavedJob.objects.filter(user=request.user, job=job).delete()
+    return JsonResponse({"saved": saved == "true"})
 
 
 @require_safe
@@ -103,7 +130,7 @@ def job_detail_api(request, job_id):
 
 @require_safe
 def public_jobs_api(request):
-    jobs = Job.objects.filter(is_active=True).order_by("-posted_on", "-pk")
+    jobs = Job.objects.filter(is_active=True).select_related("category").order_by("-posted_on", "-pk")
     keyword = request.GET.get("keyword", "").strip()[:120]
     location = request.GET.get("location", "").strip()[:100]
     categories = [value for value in request.GET.getlist("category")[:50]
@@ -120,15 +147,40 @@ def public_jobs_api(request):
     days = request.GET.get("days")
     if days in {"1", "7", "30"}:
         jobs = jobs.filter(posted_on__gte=timezone.now() - timedelta(days=int(days)))
+    for field, choices in (
+        ("workplace", dict(Job._meta.get_field("workplace").choices)),
+        ("experience_level", dict(Job._meta.get_field("experience_level").choices)),
+    ):
+        selected = [value for value in request.GET.getlist(field) if value in choices]
+        if selected:
+            jobs = jobs.filter(**{f"{field}__in": selected})
+    minimum = request.GET.get("salary_min", "")
+    maximum = request.GET.get("salary_max", "")
+    currency = request.GET.get("currency", "PKR")
+    if minimum or maximum:
+        if currency not in dict(Job.CURRENCY_CHOICES):
+            return JsonResponse({"error": "Select a supported currency."}, status=400)
+        try:
+            lower = Decimal(minimum or "0")
+            upper = Decimal(maximum or "999999999999.99")
+            if not lower.is_finite() or not upper.is_finite() or lower < 0 or upper < lower or upper > Decimal("999999999999.99"):
+                raise ValueError
+        except (InvalidOperation, ValueError):
+            return JsonResponse({"error": "Enter a valid salary range."}, status=400)
+        jobs = jobs.filter(currency=currency, salary_amount__gte=lower, salary_amount__lte=upper)
     ordering = ("posted_on", "pk") if request.GET.get("sort") == "oldest" else ("-posted_on", "-pk")
     jobs = jobs.order_by(*ordering)
-    page = Paginator(jobs, 12).get_page(request.GET.get("page"))
+    page = Paginator(jobs, 8).get_page(request.GET.get("page"))
     return JsonResponse({
         "count": page.paginator.count,
         "page": page.number,
         "pages": page.paginator.num_pages,
+        "page_size": page.paginator.per_page,
         "categories": list(JobCategory.objects.annotate(job_count=Count("job", filter=Q(job__is_active=True))).order_by("name").values("id", "name", "job_count")),
         "job_types": [value for value, _ in Job.JOB_TYPE],
+        "workplaces": [{"value": value, "label": label} for value, label in Job._meta.get_field("workplace").choices],
+        "experience_levels": [{"value": value, "label": label} for value, label in Job._meta.get_field("experience_level").choices],
+        "currencies": [value for value, _ in Job.CURRENCY_CHOICES],
         "statistics": {
             "jobs": Job.objects.filter(is_active=True).count(),
             "companies": Job.objects.filter(is_active=True).values("company").distinct().count(),
@@ -140,8 +192,11 @@ def public_jobs_api(request):
                 "id": job.pk,
                 "title": job.title,
                 "company": job.company,
+                "category": job.category.name,
                 "location": job.location,
                 "type": job.job_type,
+                "workplace": job.workplace,
+                "experience_level": job.get_experience_level_display(),
                 "salary": f"{job.currency} {job.salary}",
                 "summary": " ".join(unescape(strip_tags(job.description)).split())[:360],
                 "posted_on": job.posted_on.date().isoformat(),

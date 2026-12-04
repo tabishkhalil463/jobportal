@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+
 
 import { useState, type FormEvent } from "react";
 
@@ -95,7 +97,7 @@ export default function AccountForm({ mode, destination }: { mode: "login" | "re
             </div>
           </fieldset>
         </>
-      ) : <a className="jp-back-link" href="/password_reset/">Forgot password?</a>}
+      ) : <Link className="jp-back-link" href="/password_reset/">Forgot password?</Link>}
       <button className="primary account-submit" disabled={pending} type="submit">{pending ? "Please wait…" : title}</button>
     </form>
   );

@@ -119,11 +119,12 @@ IT_SKILLS = [
 
 # JobForm: Form for creating and editing Job postings
 class JobForm(forms.ModelForm):
+    salary_amount = forms.DecimalField(max_digits=14, decimal_places=2, min_value=0, required=False, label="Salary amount for filtering")
     location = forms.ChoiceField(choices=PAKISTAN_CITIES_FULL, required=True, widget=forms.Select(attrs={'class': 'form-control'}))
     class Meta:
         model = Job
         fields = ['title', 'company', 'location', 'category', 'salary', 'currency',
-                 'description', 'requirements', 'job_type']
+                 'description', 'requirements', 'job_type', 'workplace', 'experience_level', 'salary_amount']
         widgets = {
             'title': forms.TextInput(attrs={
                 'class': 'form-control',

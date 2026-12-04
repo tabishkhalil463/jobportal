@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { WorkflowField, WorkflowFormset } from "./workflow-fields";
 import type { WorkflowAction, WorkflowForm, WorkflowPage } from "./workflow-types";
@@ -75,6 +76,7 @@ function Action({ action, busy, submit }: {
   busy: boolean;
   submit: (event: FormEvent<HTMLFormElement>, action: WorkflowAction) => void;
 }) {
+  if (action.method === "GET" && !action.download) return <Link className="workflow-secondary" href={action.url}>{action.label}</Link>;
   if (action.method === "GET") return (
     <a className="workflow-secondary" href={action.url} download={action.download || undefined}>{action.label}</a>
   );
@@ -147,7 +149,7 @@ export default function Workflow({ path }: { path: string }) {
           {page.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>}
         {page?.tables?.map((table) => (
-          <section className="workflow-panel" key={table.title}>
+          <section className="workflow-panel" id={table.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")} key={table.title}>
             <h2>{table.title}</h2>
             {!table.rows.length ? <p>No entries yet.</p> : (
               <div className="workflow-table-scroll" role="region" aria-label={table.title} tabIndex={0}>

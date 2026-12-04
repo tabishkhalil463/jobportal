@@ -37,6 +37,24 @@ class HiringWorkflowTests(TestCase):
             **{**cls.job_data, "category": cls.category},
         )
 
+    def test_saved_jobs_are_private_idempotent_and_removable(self):
+        endpoint = reverse("saved_jobs_api")
+        self.assertEqual(self.client.get(endpoint).status_code, 401)
+        self.client.force_login(self.candidate)
+        payload = {"job_id": self.job.pk, "saved": "true"}
+        self.assertEqual(self.client.post(endpoint, payload).status_code, 200)
+        self.client.post(endpoint, payload)
+        self.assertEqual(self.client.get(endpoint).json()["ids"], [self.job.pk])
+        other = Client()
+        other.force_login(self.other_recruiter)
+        self.assertEqual(other.get(endpoint).json()["ids"], [])
+        self.client.post(endpoint, {**payload, "saved": "false"})
+        self.assertEqual(self.client.get(endpoint).json()["ids"], [])
+        self.assertEqual(self.client.post(endpoint, {**payload, "saved": "invalid"}).status_code, 400)
+        protected = Client(enforce_csrf_checks=True)
+        protected.force_login(self.candidate)
+        self.assertEqual(protected.post(endpoint, payload).status_code, 403)
+
     def test_home_applies_filters_before_limiting_results(self):
         other_category = JobCategory.objects.create(name="Design")
         for index in range(4):
