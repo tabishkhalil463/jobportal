@@ -76,6 +76,40 @@ The demo seed adds fictional listings and can be rerun sequentially without
 duplicating them. Its sample recruiter account cannot be used to sign in.
 Changing the database settings does not transfer existing MySQL data.
 
+### Run the React frontend locally
+
+Start Django on port 8001, then open a second PowerShell terminal in the
+repository root and run the frontend with Node.js 24.
+
+```powershell
+Set-Location frontend
+nvm use 24.13.1
+node --version
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000/ for the whole portal. Next.js renders the
+user-facing pages and forwards Django APIs, Admin, and static assets
+behind the same browser origin. Keep Django running on port 8001. Set `DJANGO_BASE_URL` in
+`frontend/.env.local` if Django runs on a different origin. If Next.js uses
+a different browser origin, add it to `DJANGO_CSRF_TRUSTED_ORIGINS` in
+Django's `.env`.
+
+Next.js also renders password reset, profiles, both dashboards,
+applications, and recruiter listing management. Django owns form
+validation, sessions, permissions, workflow actions, and database access.
+Applicant files are served through an authorized download endpoint.
+Django Admin remains at `/admin/` for staff.
+
+For live password-reset email, configure Django's email backend and set
+`PORTAL_PUBLIC_ORIGIN` to your HTTPS frontend address. With local debug
+settings, reset links use `http://localhost:3000`.
+
+The homepage background uses a 30-second edit of
+[People Working in the Office](https://www.pexels.com/video/people-working-in-the-office-7438231/)
+by cottonbro studio under the [Pexels license](https://www.pexels.com/license/).
+
 ## Project Structure
 
 ```

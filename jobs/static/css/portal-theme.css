@@ -1,0 +1,100 @@
+/* Load after page-specific styles so the portal shares the React palette. */
+.portal {
+    --portal-ink: var(--ink);
+    --portal-muted: var(--muted);
+    --portal-canvas: var(--canvas);
+    --portal-surface: var(--paper);
+    --portal-tint: var(--wash);
+    --portal-line: var(--line);
+    --portal-accent: var(--teal);
+    --portal-accent-hover: var(--teal-hover);
+    min-height: 100vh;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--portal-canvas);
+    color: var(--portal-ink);
+    font-family: var(--portal-font);
+}
+
+.portal a:focus-visible,
+.portal button:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.portal .jp-footer :focus-visible { outline-color: var(--mint); }
+
+.portal .main-content { flex: 1 0 auto; }
+.portal .alert-error { color: #782331; background: #fce9eb; border-color: #e9bdc4; }
+.portal main :is(.card, .profile-container, .job-detail, .category-card) {
+    background-color: var(--portal-surface);
+    border: 1px solid var(--portal-line) !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 6px 18px rgb(23 40 66 / 6%) !important;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+}
+.portal main :is(.education-entry, .work-entry) {
+    background: transparent;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+.portal main :is(.login-title, .section-title, .profile-section-heading, .recruiter-dashboard-heading, .job-header h1, .job-content h3, .card-header h2, .card-title) {
+    color: var(--portal-ink) !important;
+    letter-spacing: -.025em;
+}
+.portal main :is(.login-title, .profile-section-heading, .recruiter-dashboard-heading, .card-header h2)::after {
+    background: var(--portal-accent);
+}
+.portal main :is(.job-meta span, .job-footer, .job-posted) { color: var(--portal-muted) !important; }
+.portal main :is(.categories-desc, .desc-line1, .desc-line2) {
+    background: none;
+    color: var(--portal-muted);
+    -webkit-text-fill-color: currentColor;
+    text-shadow: none;
+}
+.portal main :is(.job-meta i, .job-meta-row i, .search-label i) { color: var(--portal-accent) !important; }
+.portal main a:not(.btn):not(.page-link) { color: var(--portal-accent); }
+
+.portal main :is(.btn-primary, .btn-success, .job-list-view-btn, .btn-search) {
+    color: white !important;
+    background: var(--portal-accent) !important;
+    border-color: var(--portal-accent) !important;
+    border-radius: .65rem !important;
+}
+.portal main :is(.btn-primary, .btn-success, .job-list-view-btn, .btn-search):is(:hover, :focus) {
+    background: var(--portal-accent-hover) !important;
+    border-color: var(--portal-accent-hover) !important;
+}
+.portal main :is(.form-control, .custom-select) {
+    max-width: 100%;
+    border-color: #a7bab6;
+    border-radius: .55rem !important;
+    color: var(--portal-ink);
+}
+.portal main :is(.form-control, .custom-select):focus {
+    border-color: var(--portal-accent);
+    box-shadow: 0 0 0 .18rem rgb(8 100 86 / 18%);
+}
+.portal main :is(.nav-tabs .nav-link.active, .tabs .tab.active) {
+    background: var(--portal-tint);
+    border-color: var(--portal-line);
+    color: var(--portal-ink) !important;
+}
+.portal main .table th { background: var(--portal-tint); color: var(--portal-ink); }
+.portal main .dashboard-table-scroll { min-width: 0; }
+.portal main .dashboard-table-scroll:focus-visible { outline-color: var(--portal-accent); }
+.portal main .profile-container { padding: clamp(.75rem, 3vw, 1.5rem); }
+.portal main #profileTabs { flex-wrap: wrap; }
+.portal main .portal-page-heading {
+    color: var(--portal-ink);
+    font-size: clamp(1.5rem, 4vw, 2.15rem);
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+.portal main .portal-back { display: inline-block; margin-bottom: .9rem; font-weight: 600; }
+
+@media (max-width: 575.98px) {
+    .portal main .card:not(.job-card) { padding-inline: .75rem; }
+    .portal main .card-body { padding-inline: .7rem; }
+    .portal main :is(.card-header h2, .profile-section-heading, .recruiter-dashboard-heading) {
+        font-size: clamp(1.25rem, 6vw, 1.65rem);
+    }
+}

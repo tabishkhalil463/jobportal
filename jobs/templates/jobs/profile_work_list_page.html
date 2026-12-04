@@ -1,8 +1,16 @@
 
-<div class="d-flex justify-content-between align-items-center mb-2">
-  <h4>Work Experience</h4>
+{% extends 'jobs/base.html' %}
+
+{% block title %}Work experience | JobPortal{% endblock %}
+
+{% block content %}
+<section class="card" aria-labelledby="work-heading">
+<a class="portal-back" href="{% url 'profile' %}">← Your profile</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <h1 class="portal-page-heading" id="work-heading">Work experience</h1>
   <a class="btn btn-success" href="{% url 'profile_work_add' %}?next=#work">Add Work Experience</a>
 </div>
+<div class="dashboard-table-scroll" role="region" aria-label="Work experience entries" tabindex="0">
 <table class="table table-bordered">
   <thead>
     <tr>
@@ -19,7 +27,7 @@
   <tbody>
     {% for work in works %}
     <tr>
-      <td>{{ work.job_title }}</td>
+      <td>{{ work.position }}</td>
       <td>{{ work.company }}</td>
       <td>{{ work.location }}</td>
       <td>{% if work.currently_working %}Yes{% else %}No{% endif %}</td>
@@ -38,4 +46,7 @@
     <tr><td colspan="8">No work experience entries found.</td></tr>
     {% endfor %}
   </tbody>
-</table> 
+</table>
+</div>
+</section>
+{% endblock %}

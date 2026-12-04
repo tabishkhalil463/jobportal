@@ -1,4 +1,8 @@
-from django.shortcuts import render, redirect, get_object_or_404
+from html import unescape
+import re
+from datetime import timedelta
+
+from django.shortcuts import redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login, authenticate, update_session_auth_hash, logout
 from django.contrib import messages
@@ -6,6 +10,7 @@ from .models import Job, JobApplication, JobCategory, UserProfile, CandidateAppl
 from .forms import JobForm, CandidateApplicationForm, EducationDetailFormSet, WorkExperienceFormSet, CustomUserCreationForm, ProfileForm, EmailAuthenticationForm, ProfileEducationForm, ProfileWorkExperienceForm, ProfileEducationFormSet
 from django.db import transaction
 from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 from django.contrib.auth.forms import PasswordChangeForm
@@ -14,10 +19,137 @@ from django.template.loader import render_to_string
 from django.conf import settings
 from django.forms import modelformset_factory
 from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_safe
+from django.views.decorators.cache import never_cache
+from django.utils.html import strip_tags
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
+from django.utils import timezone
 from jobs.tasks import send_email_task
+from .workflow_api import render
+
+
+@require_safe
+@never_cache
+def account_csrf_api(request):
+    return JsonResponse({"csrf_token": get_token(request)})
+
+
+@require_POST
+@never_cache
+def account_login_api(request):
+    form = EmailAuthenticationForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": dict(form.errors)}, status=400)
+
+    login(request, form.cleaned_data["user"])
+    destination = request.POST.get("next", "")
+    if not destination.startswith("/") or not url_has_allowed_host_and_scheme(destination, allowed_hosts=set()):
+        destination = reverse("dashboard")
+    return JsonResponse({"redirect": destination})
+
+
+@require_POST
+@never_cache
+def account_register_api(request):
+    form = CustomUserCreationForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": dict(form.errors)}, status=400)
+
+    register_user(request, form)
+    return JsonResponse({"redirect": reverse("dashboard")}, status=201)
+
+
+@require_safe
+@never_cache
+def portal_viewer_api(request):
+    role = getattr(getattr(request.user, "userprofile", None), "role", None)
+    return JsonResponse({
+        "authenticated": request.user.is_authenticated,
+        "recruiter": role == "recruiter",
+    })
+
+
+@require_safe
+@never_cache
+def job_detail_api(request, job_id):
+    job = get_object_or_404(Job.objects.select_related("category"), pk=job_id)
+    role = getattr(getattr(request.user, "userprofile", None), "role", None)
+    can_manage = role == "recruiter" and request.user.pk == job.employer_id
+    if not job.is_active and not can_manage:
+        return JsonResponse({"detail": "Job not found."}, status=404)
+
+    def description_text(value):
+        with_breaks = re.sub(r"</(?:p|div|li|h[1-6])\s*>|<br\s*/?>", "\n", value, flags=re.I)
+        return unescape(strip_tags(with_breaks)).strip()
+
+    return JsonResponse({
+        "id": job.pk,
+        "title": job.title,
+        "company": job.company,
+        "location": job.location,
+        "type": job.job_type,
+        "salary": f"{job.currency} {job.salary}",
+        "category": job.category.name,
+        "description": description_text(job.description),
+        "requirements": description_text(job.requirements),
+        "posted_on": job.posted_on.date().isoformat(),
+        "can_manage": can_manage,
+        "can_apply": job.is_active and role == "candidate",
+    })
+
+
+@require_safe
+def public_jobs_api(request):
+    jobs = Job.objects.filter(is_active=True).order_by("-posted_on", "-pk")
+    keyword = request.GET.get("keyword", "").strip()[:120]
+    location = request.GET.get("location", "").strip()[:100]
+    categories = [value for value in request.GET.getlist("category")[:50]
+                  if re.fullmatch(r"[1-9]\d{0,18}", value) and int(value) <= 2**63 - 1]
+    types = [value for value in request.GET.getlist("job_type") if value in dict(Job.JOB_TYPE)]
+    if keyword:
+        jobs = jobs.filter(Q(title__icontains=keyword) | Q(company__icontains=keyword) | Q(description__icontains=keyword))
+    if location:
+        jobs = jobs.filter(location__icontains=location)
+    if categories:
+        jobs = jobs.filter(category_id__in=categories)
+    if types:
+        jobs = jobs.filter(job_type__in=types)
+    days = request.GET.get("days")
+    if days in {"1", "7", "30"}:
+        jobs = jobs.filter(posted_on__gte=timezone.now() - timedelta(days=int(days)))
+    ordering = ("posted_on", "pk") if request.GET.get("sort") == "oldest" else ("-posted_on", "-pk")
+    jobs = jobs.order_by(*ordering)
+    page = Paginator(jobs, 12).get_page(request.GET.get("page"))
+    return JsonResponse({
+        "count": page.paginator.count,
+        "page": page.number,
+        "pages": page.paginator.num_pages,
+        "categories": list(JobCategory.objects.annotate(job_count=Count("job", filter=Q(job__is_active=True))).order_by("name").values("id", "name", "job_count")),
+        "job_types": [value for value, _ in Job.JOB_TYPE],
+        "statistics": {
+            "jobs": Job.objects.filter(is_active=True).count(),
+            "companies": Job.objects.filter(is_active=True).values("company").distinct().count(),
+            "candidates": UserProfile.objects.filter(role="candidate").count(),
+            "categories": JobCategory.objects.count(),
+        },
+        "jobs": [
+            {
+                "id": job.pk,
+                "title": job.title,
+                "company": job.company,
+                "location": job.location,
+                "type": job.job_type,
+                "salary": f"{job.currency} {job.salary}",
+                "summary": " ".join(unescape(strip_tags(job.description)).split())[:360],
+                "posted_on": job.posted_on.date().isoformat(),
+                "path": reverse("job_detail", args=[job.pk]),
+            }
+            for job in page
+        ],
+    })
 
 # Home page view: shows latest jobs and job categories
 def home(request):
@@ -111,7 +243,7 @@ def delete_job(request, job_id):
 # Apply for a job (candidate only)
 @login_required
 def apply_job(request, job_id):
-    job = get_object_or_404(Job, id=job_id)
+    job = get_object_or_404(Job, id=job_id, is_active=True)
     
     # Check if user is a recruiter
     try:
@@ -124,24 +256,17 @@ def apply_job(request, job_id):
         return redirect('home')
 
     # Check if user has already applied
-    try:
-        existing_application = JobApplication.objects.get(  # type: ignore
-            job=job,
-            candidate_application__applicant=request.user
-        )
+    if JobApplication.objects.filter(job=job, candidate_application__applicant=request.user).exists():
         return render(request, 'jobs/apply_job.html', {
             'job': job,
             'already_applied': True
         })
-    except JobApplication.DoesNotExist:  # type: ignore
-        pass
 
     try:
         if request.method == 'POST':
             # Process the candidate form
             candidate_form = CandidateApplicationForm(request.POST, request.FILES, user=request.user)
             if not candidate_form.is_valid():
-                print(candidate_form.errors)  # For server log
                 return JsonResponse({
                     'success': False,
                     'errors': candidate_form.errors,
@@ -174,27 +299,20 @@ def apply_job(request, job_id):
                     }
                 }, status=400)
 
-            # Save the candidate form
-            candidate = candidate_form.save(commit=False)
-            if not request.user.pk:
-                request.user.save()
-            candidate.applicant = request.user
-            candidate.save()
-
-            # Save the education formset (handles add, update, delete)
-            education_formset.instance = candidate
-            education_formset.save()
-
-            # Save the work experience formset (handles add, update, delete)
-            work_formset.instance = candidate
-            work_formset.save()
-
-            # Create the application
-            application = JobApplication.objects.create(  # type: ignore
-                job=job,
-                candidate_application=candidate,
-                status='Applied'
-            )
+            with transaction.atomic():
+                locked_job = Job.objects.select_for_update().filter(pk=job.pk, is_active=True).first()
+                if locked_job is None:
+                    return JsonResponse({"error": "This listing has closed."}, status=409)
+                if JobApplication.objects.filter(job=locked_job, candidate_application__applicant=request.user).exists():
+                    return JsonResponse({"error": "You have already applied for this role."}, status=409)
+                candidate = candidate_form.save(commit=False)
+                candidate.applicant = request.user
+                candidate.save()
+                education_formset.instance = candidate
+                education_formset.save()
+                work_formset.instance = candidate
+                work_formset.save()
+                JobApplication.objects.create(job=locked_job, candidate_application=candidate)
 
             # Notify candidate
             send_notification_email(
@@ -302,20 +420,23 @@ def view_application_details(request, application_id):
     return render(request, 'jobs/view_application_details.html', {'application': application})
 
 # User registration view
+def register_user(request, form):
+    user = form.save()
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    send_notification_email(
+        subject="Welcome to JobPortal",
+        to_email=user.email,
+        template="jobs/emails/welcome.html",
+        context={"user": user},
+    )
+
+
 def register(request):
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
-            user = form.save()
-            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            register_user(request, form)
             messages.success(request, 'Registration successful!')
-            # Send welcome email
-            send_notification_email(
-                subject='Welcome to JobPortal',
-                to_email=user.email,
-                template='jobs/emails/welcome.html',
-                context={'user': user}
-            )
             return redirect('home')
         else:
             messages.error(request, 'Please correct the errors below.')
@@ -428,20 +549,18 @@ def profile(request):
     work_qs = WorkExperience.objects.filter(user=request.user)  # type: ignore
     edu_extra_forms = 1 if not education_qs.exists() else 0
     ProfileEducationFormSet = modelformset_factory(EducationDetail, form=ProfileEducationForm, extra=edu_extra_forms, can_delete=True)
+    WorkFormSet = modelformset_factory(WorkExperience, form=ProfileWorkExperienceForm, extra=0, can_delete=True)
+    form = ProfileForm(instance=user_profile, user=request.user)
+    education_formset = ProfileEducationFormSet(queryset=education_qs, prefix='education_formset')
+    work_formset = WorkFormSet(queryset=work_qs, prefix='work_formset')
 
     if request.method == 'POST' and (request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'update_profile' in request.POST):
         form = ProfileForm(request.POST, request.FILES, instance=user_profile, user=request.user)
         education_formset = ProfileEducationFormSet(request.POST, queryset=education_qs, prefix='education_formset')
-        work_formset = modelformset_factory(WorkExperience, form=ProfileWorkExperienceForm, extra=0, can_delete=True)(request.POST, queryset=work_qs, prefix='work_formset')
+        work_formset = WorkFormSet(request.POST, queryset=work_qs, prefix='work_formset')
         
         try:
             if form.is_valid() and education_formset.is_valid() and work_formset.is_valid():
-                # Handle resume removal
-                if 'remove_resume' in request.POST and user_profile.resume:
-                    user_profile.resume.delete()
-                    user_profile.resume = None
-                    user_profile.save()
-                
                 # Save profile
                 profile = form.save()
                 
@@ -491,10 +610,6 @@ def profile(request):
             return redirect('login')
         else:
             messages.error(request, 'Please correct the errors below.')
-    else:
-        form = ProfileForm(instance=user_profile, user=request.user)
-        education_formset = ProfileEducationFormSet(queryset=education_qs, prefix='education_formset')
-        work_formset = modelformset_factory(WorkExperience, form=ProfileWorkExperienceForm, extra=0, can_delete=True)(queryset=work_qs, prefix='work_formset')
     
     return render(request, 'jobs/profile.html', {
         'form': form,
@@ -509,9 +624,9 @@ def profile(request):
 @login_required
 def check_application(request, job_id):
     job = get_object_or_404(Job, id=job_id)
-    has_applied = CandidateApplication.objects.filter(  # type: ignore
+    has_applied = JobApplication.objects.filter(
         job=job,
-        applicant=request.user
+        candidate_application__applicant=request.user,
     ).exists()
     
     return JsonResponse({
@@ -537,7 +652,7 @@ def profile_education_list(request):
             return redirect(f"{reverse('profile')}?tab=education#education")
     else:
         formset = ProfileEducationFormSet(queryset=qs)
-    return render(request, 'jobs/profile_education_formset.html', {'formset': formset})
+    return render(request, 'jobs/profile_education_settings.html', {'formset': formset})
 
 # Add education detail to profile
 @login_required
@@ -596,7 +711,6 @@ def profile_work_add(request):
         if form.is_valid():
             work = form.save(commit=False)
             work.user = request.user
-            work.skills = ', '.join(form.cleaned_data.get('skills', []))
             work.save()
             return redirect(f"{reverse('profile')}?tab=work{next_url}")
         return render(request, 'jobs/profile_work_form_page.html', {'form': form})
@@ -613,13 +727,11 @@ def profile_work_edit(request, pk):
         form = ProfileWorkExperienceForm(request.POST, instance=work)
         if form.is_valid():
             work = form.save(commit=False)
-            work.skills = ', '.join(form.cleaned_data.get('skills', []))
             work.save()
             return redirect(f"{reverse('profile')}?tab=work{next_url}")
         return render(request, 'jobs/profile_work_form_page.html', {'form': form})
     else:
-        initial = {'skills': [s.strip() for s in (work.skills or '').split(',') if s.strip()]}
-        form = ProfileWorkExperienceForm(instance=work, initial=initial)
+        form = ProfileWorkExperienceForm(instance=work)
         return render(request, 'jobs/profile_work_form_page.html', {'form': form})
 
 # Delete work experience from profile

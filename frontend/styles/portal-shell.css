@@ -1,0 +1,106 @@
+:root {
+    color-scheme: light;
+    --ink: #172842;
+    --muted: #4d6176;
+    --canvas: #f8f8f4;
+    --paper: #fff;
+    --wash: #e6f4ef;
+    --line: #d6e2df;
+    --teal: #086456;
+    --teal-hover: #074e44;
+    --mint: #8edcca;
+    --portal-font: Inter, "Segoe UI", system-ui, sans-serif;
+}
+
+.jp-width { width: min(calc(100% - 2rem), 72rem); margin-inline: auto; }
+.jp-header { background: var(--canvas); color: var(--ink); border-bottom: 1px solid var(--line); }
+.jp-header--hero { position: absolute; inset: 0 0 auto; z-index: 1; background: transparent; color: white; border-bottom: 0; }
+.jp-header-inner, .jp-footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.jp-header-inner { min-height: 4.5rem; padding-block: .35rem; }
+.jp-brand { font: 750 1.45rem/1.25 var(--portal-font); letter-spacing: -.055em; }
+.jp-brand { display: inline-flex; align-items: center; gap: .55rem; }
+.jp-brand-icon { display: block; flex-shrink: 0; }
+.jp-brand .jp-wordmark { color: inherit; }
+.jp-brand .jp-wordmark > span { color: var(--teal); }
+.jp-nav { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem 1rem; font-weight: 600; }
+.jp-nav form { margin: 0; }
+.jp-nav button { appearance: none; border: 0; background: transparent; font: inherit; cursor: pointer; }
+.jp-header :is(a, button), .jp-footer a { color: inherit; text-decoration: none; }
+.jp-nav :is(a, button) { padding: .55rem 0; min-height: 44px; display: inline-flex; align-items: center; }
+.jp-nav :is(a, button):hover { text-decoration: underline; text-underline-offset: .2em; }
+.jp-nav .jp-nav-action { padding-inline: .8rem; border: 1px solid currentColor; border-radius: .55rem; }
+.jp-footer { margin-top: auto; background: var(--teal); color: white; }
+.jp-footer-inner { padding-block: 2rem; }
+.jp-footer-inner p { margin: .35rem 0 0; color: #cbdded; }
+:is(.jp-header--hero, .jp-footer) .jp-wordmark > span { color: var(--mint); }
+.jp-header--hero :focus-visible, .jp-footer :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.jp-header--hero .jp-nav-action { border-color: #b5d8d5; }
+
+@media (max-width: 570px) {
+    .jp-nav { gap: .1rem .75rem; font-size: .9rem; }
+    .jp-header-inner { row-gap: .2rem; }
+    .jp-header--hero .jp-header-inner { padding-block: .65rem; }
+}
+
+.account-panel {
+    width: min(100%, 32rem);
+    margin: clamp(1.5rem, 6vw, 3.5rem) auto;
+    padding: clamp(1rem, 4vw, 2rem);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--paper);
+    box-shadow: 0 6px 18px rgb(23 40 66 / 6%);
+}
+.account-heading { margin-bottom: 1.35rem; }
+.account-heading h1 { font-size: clamp(1.65rem, 5vw, 2.15rem); font-weight: 750; letter-spacing: -.04em; margin: 0; }
+.account-heading p, .account-links { margin: .45rem 0 0; color: var(--muted); }
+.account-form, .account-fields { display: grid; gap: .9rem; }
+.account-fields--pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.account-field { min-width: 0; }
+.account-field label, .account-roles legend { font-size: .9rem; font-weight: 650; margin-bottom: .35rem; }
+.account-field label { display: block; }
+.account-field input {
+    width: 100%;
+    min-height: 44px;
+    padding: .55rem .7rem;
+    border: 1px solid #a7bab6;
+    border-radius: .55rem;
+    color: var(--ink);
+    background: var(--paper);
+    font: inherit;
+}
+.account-field input:focus { outline: 2px solid var(--teal); outline-offset: 2px; }
+.account-password { position: relative; }
+.account-password input { padding-inline-end: 4.35rem; }
+.account-password button {
+    position: absolute;
+    inset: 0 .35rem 0 auto;
+    padding-inline: .55rem;
+    border: 0;
+    background: transparent;
+    color: var(--teal);
+    font-weight: 650;
+    cursor: pointer;
+}
+.account-roles { min-width: 0; margin: 0; }
+.account-role-options { display: flex; gap: .6rem; flex-wrap: wrap; }
+.account-role-options label {
+    display: flex;
+    flex: 1 1 8rem;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: .55rem .7rem;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: .55rem;
+    cursor: pointer;
+}
+.account-role-options label:has(:checked) { background: var(--wash); border-color: var(--teal); }
+.account-role-options input { width: auto; height: auto; flex: 0 0 auto; accent-color: var(--teal); }
+.account-panel .errorlist { color: #9c2334; padding-left: 1.2rem; margin: .3rem 0 0; }
+.account-panel .btn-block { min-height: 44px; margin: 0; }
+.account-links a { text-decoration: underline; text-underline-offset: .15em; }
+@media (max-width: 440px) {
+    .account-fields--pair { grid-template-columns: 1fr; }
+}

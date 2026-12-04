@@ -230,7 +230,7 @@ class EducationDetailForm(forms.ModelForm):
     def clean_university(self):
         university = self.cleaned_data['university']
         if university == 'Other':
-            other_university = self.data.get('other_university')
+            other_university = self.data.get(self.add_prefix('other_university'), self.data.get('other_university'))
             if not other_university:
                 raise forms.ValidationError("Please specify the university name.")
             return other_university
@@ -240,7 +240,7 @@ class EducationDetailForm(forms.ModelForm):
     def clean_degree(self):
         degree = self.cleaned_data['degree']
         if degree == 'Other':
-            other_degree = self.data.get('other_degree')
+            other_degree = self.data.get(self.add_prefix('other_degree'), self.data.get('other_degree'))
             if not other_degree:
                 raise forms.ValidationError("Please specify the degree.")
             return other_degree
@@ -250,7 +250,7 @@ class EducationDetailForm(forms.ModelForm):
     def clean_major(self):
         major = self.cleaned_data['major']
         if major == 'Other':
-            other_major = self.data.get('other_major')
+            other_major = self.data.get(self.add_prefix('other_major'), self.data.get('other_major'))
             if not other_major:
                 raise forms.ValidationError("Please specify the major.")
             return other_major
@@ -425,18 +425,8 @@ class EmailAuthenticationForm(forms.Form):
         return cleaned_data
 
 # ProfileEducationForm: Form for editing education in user profile
-class ProfileEducationForm(forms.ModelForm):
-    university = forms.ChoiceField(choices=PAKISTANI_UNIVERSITIES, widget=forms.Select(attrs={'class': 'form-control', 'required': 'required'}))
-    degree = forms.ChoiceField(choices=DEGREES, widget=forms.Select(attrs={'class': 'form-control', 'required': 'required'}))
-    major = forms.ChoiceField(choices=MAJORS, widget=forms.Select(attrs={'class': 'form-control', 'required': 'required'}))
-    graduation_year = forms.DateField(widget=forms.DateInput(attrs={'class': 'form-control datepicker', 'required': 'required'}))
-
-    class Meta:
-        model = EducationDetail
-        exclude = ['application']
-        widgets = {
-            'cgpa': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'max': '4', 'class': 'form-control', 'required': 'required'}),
-        }
+class ProfileEducationForm(EducationDetailForm):
+    pass
 
 # ProfileWorkExperienceForm: Form for editing work experience in user profile
 class ProfileWorkExperienceForm(forms.ModelForm):
@@ -445,7 +435,7 @@ class ProfileWorkExperienceForm(forms.ModelForm):
 
     class Meta:
         model = WorkExperience
-        fields = ['position', 'company', 'currently_working', 'start_date', 'end_date', 'description']
+        fields = ['position', 'company', 'location', 'currently_working', 'start_date', 'end_date', 'description']
         widgets = {
             'position': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Job Title'}),
             'company': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Company'}),

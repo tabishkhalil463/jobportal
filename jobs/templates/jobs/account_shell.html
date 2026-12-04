@@ -1,0 +1,14 @@
+{% extends 'jobs/base.html' %}
+{% load static %}
+
+{% block content %}
+<section class="account-panel" aria-labelledby="account-heading">
+  <div class="account-heading">
+    <h1 id="account-heading">{% block account_heading %}{% endblock %}</h1>
+    {% block account_intro %}{% endblock %}
+  </div>
+  {% block account_content %}{% endblock %}
+</section>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/account-password.js' %}" defer></script>{% endblock %}

@@ -7,6 +7,7 @@
 
 {% block content %}
 <div class="job-detail">
+    <a class="portal-back" href="{% url 'job_list' %}">← Browse jobs</a>
     <div class="job-header">
         <h1>{{ job.title }}</h1>
         <h2>{{ job.company }} - {{ job.location }}</h2>
