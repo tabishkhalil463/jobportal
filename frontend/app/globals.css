@@ -472,6 +472,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .profile-settings .workflow-field { min-width:0; }
 .profile-settings .workflow-field :is(select,input,textarea) { width:100%; min-width:0; min-height:44px; }
 .dashboard-icon-action { display:inline-flex; align-items:center; justify-content:center; min-width:40px; min-height:40px; padding:.5rem; }
+.workflow-secondary.dashboard-withdraw-action { color:#912b3b; }
 .page-navigation { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem 1rem; margin-bottom:1rem; font-size:.85rem; }
 .page-navigation nav { min-width:0; max-width:100%; overflow-x:auto; }
 .page-navigation ol { display:flex; align-items:center; flex-wrap:nowrap; gap:.4rem; list-style:none; margin:0; padding:0; }

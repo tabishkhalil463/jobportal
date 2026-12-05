@@ -157,6 +157,14 @@ def dashboard_page(context):
 
 def application_page(application, recruiter):
     candidate = application.candidate_application
+    if not recruiter:
+        return page(
+            f"Application for {application.job.title}",
+            facts=[["First name", candidate.first_name], ["Last name", candidate.last_name],
+                   ["Email", candidate.email], ["Phone number", candidate.phone]],
+            actions=[action("Download resume", reverse("application_document", args=[application.public_id, "resume"]), download=True)]
+                    if candidate.resume else [],
+        )
     actions = []
     for field, label in (("resume", "Download résumé"), ("cover_letter", "Download cover letter")):
         if getattr(candidate, field):

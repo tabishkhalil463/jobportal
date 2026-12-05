@@ -111,7 +111,7 @@ function Action({ action, busy, submit }: {
       {action.options && <label>Status <select name="status" defaultValue={action.value}>
         {action.options.map((option) => <option key={option} value={option}>{option}</option>)}
       </select></label>}
-      <button type="submit" aria-label={action.label} title={action.label} className={action.icon ? "workflow-secondary dashboard-icon-action" : action.confirm ? "workflow-secondary workflow-danger" : "primary"} disabled={busy}>{action.icon ? <Icon size={19} aria-hidden="true" /> : action.label}</button>
+      <button type="submit" aria-label={action.label} title={action.label} className={action.icon ? `workflow-secondary dashboard-icon-action${action.icon === "withdraw" ? " dashboard-withdraw-action" : ""}` : action.confirm ? "workflow-secondary workflow-danger" : "primary"} disabled={busy}>{action.icon ? <Icon size={19} aria-hidden="true" /> : action.label}</button>
     </form>
   );
 }
@@ -268,7 +268,7 @@ export default function Workflow({ path, account }: { path: string; account: boo
     try {
       const result = await request(action?.url ?? path + window.location.search, body);
       if (!result) return;
-      if (action?.jobActive !== undefined && result.tableTabs) {
+      if ((action?.jobActive !== undefined || action?.icon === "withdraw") && result.tables) {
         setPage(result as WorkflowPage);
         setMessage(result.message ?? "");
         return;

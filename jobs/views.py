@@ -1,4 +1,6 @@
 import uuid
+import logging
+from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -35,6 +37,15 @@ from .legal import DOCUMENTS, LegalAcceptanceForm, renewal_requested
 from .listing_content import listing_text, requirement_items
 from .profile_photos import photo_url
 from .rich_text import render_html, render_requirements
+
+notification_dispatcher = ThreadPoolExecutor(max_workers=2, thread_name_prefix="job-notification")
+
+
+def queue_notification(*args, **kwargs):
+    try:
+        send_email_task.apply_async(args=args, kwargs=kwargs, retry=False)
+    except Exception:
+        logging.getLogger(__name__).exception("Could not queue application notification")
 
 
 def job_card_data(job):
@@ -501,17 +512,22 @@ def withdraw_application(request, application_id):
             subject=f'Application Withdrawn for {application.job.title}',
             to_email=application.job.employer.email,
             template='jobs/emails/application_withdrawn.html',
-            context={'recruiter': application.job.employer, 'job': application.job, 'candidate': candidate_app}
+            context={'recruiter': application.job.employer, 'job': application.job, 'candidate': candidate_app},
+            background=True
         )
         # Notify candidate as well
         send_notification_email(
             subject=f'You have withdrawn your application for {application.job.title}',
             to_email=candidate_app.applicant.email,
             template='jobs/emails/candidate_withdrawn.html',
-            context={'candidate': candidate_app, 'job': application.job}
+            context={'candidate': candidate_app, 'job': application.job},
+            background=True
         )
         application.delete()
         candidate_app.delete()
+        if hasattr(request, "workflow_path"):
+            request.job_status_message = 'Application withdrawn successfully!'
+            return dashboard(request)
         messages.success(request, 'Application withdrawn successfully!')
         return redirect('dashboard')
     return redirect('dashboard')
@@ -604,7 +620,8 @@ def dashboard(request):
             applications = JobApplication.objects.filter(candidate_application__applicant=request.user).select_related('job', 'candidate_application')  # type: ignore
             return render(request, 'jobs/dashboard.html', {
                 'applications': applications,
-                'role': 'candidate'
+                'role': 'candidate',
+                'status_message': getattr(request, "job_status_message", ""),
             })
     except UserProfile.DoesNotExist:  # type: ignore
         raise PermissionDenied('User profile not found. Please contact support.')
@@ -892,11 +909,15 @@ def save_work_experience(request):
         return JsonResponse({'success': False, 'errors': errors}, status=400)
 
 # Utility: send notification email using a template
-def send_notification_email(subject, to_email, template, context):
+def send_notification_email(subject, to_email, template, context, background=False):
     if not settings.JOB_NOTIFICATIONS_ENABLED:
         return
 
     message = render_to_string(template, context)
+    if background:
+        notification_dispatcher.submit(queue_notification, subject, '', settings.DEFAULT_FROM_EMAIL,
+                                       [to_email], html_message=message, fail_silently=False)
+        return
     send_email_task.delay(
         subject,
         '',  # Plain text fallback (optional)
