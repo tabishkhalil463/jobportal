@@ -146,7 +146,7 @@ export default function ProfilePhotoEditor({ photo, onChange }: {
       <button className="profile-photo-trigger" ref={actionTrigger} type="button" aria-label="Photo options"
         aria-expanded={actionsOpen} aria-controls={actionsOpen ? "profile-photo-options" : undefined}
         disabled={busy} onClick={() => setActionsOpen(!actionsOpen)}>
-        <span><SectionIcon name={photo ? "more" : "upload"} /></span>
+        <span><SectionIcon name={photo ? "camera" : "upload"} /></span>
       </button>
       {actionsOpen && <ul className="profile-photo-options" id="profile-photo-options" aria-label="Photo options">
         {photo && <li><button type="button" onClick={() => { closeActions(); void edit(); }}>
