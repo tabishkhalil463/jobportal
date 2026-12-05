@@ -6,9 +6,27 @@ export function AboutSection() {
   return <section id="about-us" className="jp-width homepage-section home-about" aria-labelledby="about-heading">
     <div className="home-section-heading"><span className="section-eyebrow">About JobPortal</span><h2 id="about-heading">A clearer path to your next opportunity.</h2><p>JobPortal brings job discovery, applications, and hiring into one place, helping candidates explore roles and employers manage their recruitment.</p><Link className="primary" href="/jobs/">Explore opportunities <span aria-hidden="true">→</span></Link></div>
     <div className="about-features">
-      <article><SectionIcon name="jobs"/><h3>Find a role that fits</h3><p>Search by role, location, category, employment type, workplace, and experience. Review the details before deciding where to apply.</p></article>
-      <article><SectionIcon name="people"/><h3>Keep your progress together</h3><p>Save interesting roles, maintain your profile, and track submitted applications from your candidate dashboard.</p></article>
-      <article><SectionIcon name="companies"/><h3>Make hiring easier to manage</h3><p>Recruiters can publish vacancies, review candidate applications, and update hiring statuses from their dashboard.</p></article>
+      <article>
+        <span className="about-feature-icon"><SectionIcon name="jobs" /></span>
+        <div>
+          <h3>Find a role that fits</h3>
+          <p>Filter by role, location, category, employment type, workplace, and experience. Review listings before applying.</p>
+        </div>
+      </article>
+      <article>
+        <span className="about-feature-icon"><SectionIcon name="applications" /></span>
+        <div>
+          <h3>Keep your progress together</h3>
+          <p>Save jobs, manage your profile, and track applications from your candidate dashboard.</p>
+        </div>
+      </article>
+      <article>
+        <span className="about-feature-icon"><SectionIcon name="companies" /></span>
+        <div>
+          <h3>Make hiring easier to manage</h3>
+          <p>Publish vacancies, review applications, and update hiring statuses from your recruiter dashboard.</p>
+        </div>
+      </article>
     </div>
   </section>;
 }
