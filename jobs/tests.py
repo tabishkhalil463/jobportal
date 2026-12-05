@@ -496,24 +496,18 @@ class HiringWorkflowTests(TestCase):
         self.assertEqual(self.client.get(f"{api}/post/").status_code, 403)
         schema = self.client.get(apply_url).json()["forms"][0]
         self.assertIn("resume", [field["name"] for field in schema["fields"]])
-        self.assertEqual([group["prefix"] for group in schema["formsets"]], ["education", "work"])
+        self.assertNotIn("formsets", schema)
+        self.assertEqual([field["name"] for field in schema["fields"]], ["first_name", "last_name", "email", "country_code", "phone", "resume"])
         with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
             submitted = self.client.post(apply_url, {
                 "first_name": "Test", "last_name": "Candidate", "email": "candidate@example.test",
-                "phone": "03001234567", "country": "Pakistan", "province": "Punjab", "city": "Lahore",
-                "skills": ["Django"], "resume": SimpleUploadedFile("resume.pdf", b"%PDF-test"),
-                "education-TOTAL_FORMS": "1", "education-INITIAL_FORMS": "0",
-                "education-0-university": "Other", "education-0-other_university": "Sample University",
-                "education-0-degree": "BS", "education-0-major": "Computer Science",
-                "education-0-cgpa": "3.5", "education-0-graduation_year": "2025-05-01",
-                "work-TOTAL_FORMS": "1", "work-INITIAL_FORMS": "0",
-                "work-0-position": "Developer", "work-0-company": "Example Studio",
-                "work-0-currently_working": "on", "work-0-start_date": "2025-06-01",
+                "phone": "03001234567", "country_code": "PK",
+                "resume": SimpleUploadedFile("resume.pdf", b"%PDF-test"),
             })
             self.assertTrue(submitted.json().get("success"), submitted.content)
             application = JobApplication.objects.get(job=self.job, candidate_application__applicant=self.candidate)
-            self.assertEqual(application.candidate_application.education_details.get().university, "Sample University")
-            self.assertEqual(application.candidate_application.work_experiences.get().position, "Developer")
+            self.assertEqual(application.candidate_application.phone, "+923001234567")
+            self.assertNotIn("redirect_url", submitted.json())
             document = reverse("application_document", args=[application.public_id, "resume"])
             download = self.client.get(document)
             self.assertEqual(download.status_code, 200)
@@ -528,11 +522,11 @@ class HiringWorkflowTests(TestCase):
             self.assertEqual(download.status_code, 200)
             self.assertEqual(b"".join(download.streaming_content), b"%PDF-test")
             result = self.client.post(f"{api}/application/{application.public_id}/status/", {"status": "Shortlisted"})
-            self.assertEqual(result.json()["redirect"], "/dashboard/")
+            self.assertEqual(result.json()["applicationDetails"]["status"], "Shortlisted")
             application.refresh_from_db()
             self.assertEqual(application.status, "Shortlisted")
             self.client.force_login(self.candidate)
-            self.assertEqual(self.client.post(f"{api}/application/{application.public_id}/withdraw/").json()["redirect"], "/dashboard/")
+            self.assertEqual(self.client.post(f"{api}/application/{application.public_id}/withdraw/").json()["title"], "Candidate dashboard")
             self.assertFalse(JobApplication.objects.filter(pk=application.pk).exists())
 
     @override_settings(JOB_NOTIFICATIONS_ENABLED=False)
