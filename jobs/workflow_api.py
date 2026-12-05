@@ -112,7 +112,7 @@ def application_row(application, recruiter):
         application.applied_on.date().isoformat(),
     ]
     route = "view_application_details" if recruiter else "view_application"
-    actions = [action("View application", reverse(route, args=[application.public_id]), icon="view")]
+    actions = [action("View application", reverse(route, args=[application.public_id]), icon="view")] if recruiter else []
     if not recruiter:
         actions.append(action("Withdraw application", reverse("withdraw_application", args=[application.public_id]),
                               "POST", icon="withdraw",
