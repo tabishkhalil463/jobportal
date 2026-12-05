@@ -29,6 +29,7 @@
 .account-legal a, .jp-legal a { text-decoration:underline; }
 .jp-legal { max-width:70ch; margin-inline:auto; padding-block:1.5rem; }
 .jp-legal section { margin-top:1.5rem; scroll-margin-top:1rem; }
+.jp-legal section > p { text-align:justify; hyphens:auto; }
 
 .portal .main-content { flex: 1 0 auto; }
 .portal .alert-error { color: #782331; background: #fce9eb; border-color: #e9bdc4; }

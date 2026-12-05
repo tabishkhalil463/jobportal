@@ -156,6 +156,7 @@
 .legal-article section { margin-bottom:1.8rem; scroll-margin-top:1.25rem; }
 .legal-article h2 { margin:0 0 .5rem; line-height:1.25; font-size:1.35rem; font-weight:750; }
 .legal-article p { margin:0 0 .75rem; }
+.legal-article section > p { text-align:justify; hyphens:auto; }
 .legal-actions { display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; border-top:1px solid var(--line); padding-top:1rem; }
 .legal-renewal { padding:1rem; border:1px solid var(--line); border-radius:.6rem; background:var(--paper); }
 .legal-renewal button { justify-self:start; }
