@@ -15,7 +15,6 @@ export default function ApplicationReview({ data, busy, submit }: {
   const menu = useRef<HTMLDetailsElement>(null);
   return <article className="workflow-panel application-review">
     <header className="application-candidate">
-      <span className="application-avatar" aria-hidden="true">{data.firstName[0]}{data.lastName[0]}</span>
       <div><h2>{data.firstName} {data.lastName}</h2><p>Applied for {data.role}</p><p>{data.company}</p></div>
       <span className={statusClass(data.status)}>{data.status}</span>
     </header>
