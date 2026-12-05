@@ -166,32 +166,15 @@ def application_page(application, recruiter):
                     if candidate.resume else [],
         )
     actions = []
-    for field, label in (("resume", "Download résumé"), ("cover_letter", "Download cover letter")):
-        if getattr(candidate, field):
-            actions.append(action(label, reverse("application_document", args=[application.public_id, field]), download=True))
-    if recruiter:
-        actions.append(action("Update status", reverse("update_application_status", args=[application.public_id]),
-                              "POST", options=[value for value, _ in application.STATUS_CHOICES], value=application.status))
-    else:
-        actions.append(action("Withdraw application", reverse("withdraw_application", args=[application.public_id]),
-                              "POST", confirm="Withdraw this application?"))
+    if candidate.resume:
+        actions.append(action("Download resume", reverse("application_document", args=[application.public_id, "resume"]), download=True))
+    actions.append(action("Update status", reverse("update_application_status", args=[application.public_id]),
+                          "POST", options=[value for value, _ in application.STATUS_CHOICES], value=application.status))
     return page(
         f"Application for {application.job.title}",
         f"{application.job.company} · {application.status}",
-        facts=[
-            ["Name", f"{candidate.first_name} {candidate.last_name}"],
-            ["Email", candidate.email], ["Phone", candidate.phone],
-            ["Location", ", ".join(filter(None, (candidate.city, candidate.province, candidate.country)))],
-            ["Address", candidate.address or "—"], ["Skills", candidate.skills],
-            ["Referral source", candidate.referral_source or "—"],
-            ["Applied", application.applied_on.date().isoformat()],
-        ],
-        tables=[
-            {"title": "Education", "columns": ["University", "Degree", "Major", "CGPA", "Graduated"],
-             "rows": [{"values": education_data(item)} for item in candidate.education_details.all()]},
-            {"title": "Work experience", "columns": ["Position", "Company", "Location", "Dates", "Description"],
-             "rows": [{"values": experience_data(item)} for item in candidate.work_experiences.all()]},
-        ],
+        facts=[["First name", candidate.first_name], ["Last name", candidate.last_name],
+               ["Email", candidate.email], ["Phone number", candidate.phone]],
         actions=actions,
     )
 
