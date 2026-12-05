@@ -190,7 +190,6 @@ export default function ProfileSettings() {
           router.refresh();
         }} />}
         {name && <p className="profile-member-name">{name}</p>}
-        <p>JobPortal member</p>
       </div>
       <div className="profile-settings-tabs" role="tablist" aria-label="Account">
         {tabs.map(({ id, label, icon }) => <button key={id} type="button" role="tab" id={`tab-${id}`}
