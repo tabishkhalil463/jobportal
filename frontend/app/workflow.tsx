@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Eye, Pencil, Trash2, Undo2 } from "lucide-react";
 import Swal from "sweetalert2";
 import "sweetalert2/dist/sweetalert2.min.css";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -91,7 +91,7 @@ function Action({ action, busy, submit }: {
   busy: boolean;
   submit: (event: FormEvent<HTMLFormElement>, action: WorkflowAction) => void;
 }) {
-  const Icon = action.icon === "view" ? Eye : action.icon === "edit" ? Pencil : Trash2;
+  const Icon = action.icon === "view" ? Eye : action.icon === "edit" ? Pencil : action.icon === "withdraw" ? Undo2 : Trash2;
   if (action.method === "GET" && !action.download) return <Link className={action.icon ? "workflow-secondary dashboard-icon-action" : "workflow-secondary"} href={action.url} aria-label={action.label} title={action.label}>{action.icon ? <Icon size={19} aria-hidden="true" /> : action.label}</Link>;
   if (action.method === "GET") return (
     <a className="workflow-secondary" href={action.url} download={action.download || undefined}>{action.label}</a>
@@ -131,7 +131,8 @@ function WorkflowTable({ table, busy, submit, tabbed, hidden }: {
     (!days || Date.parse(row.values[4]) >= Date.now() - Number(days) * 86400000)) : table.rows;
   const pageCount = Math.max(1, Math.ceil(filtered.length / 10));
   const currentPage = Math.min(pageNumber, pageCount);
-  const rows = table.jobListings ? filtered.slice((currentPage - 1) * 10, currentPage * 10) : filtered;
+  const paginated = table.jobListings || table.paginate;
+  const rows = paginated ? filtered.slice((currentPage - 1) * 10, currentPage * 10) : filtered;
   const choices = (index: number) => [...new Set(table.rows.map(row => row.values[index]))].sort();
   return (
     <section className="workflow-panel" id={table.id ?? table.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
@@ -164,7 +165,7 @@ function WorkflowTable({ table, busy, submit, tabbed, hidden }: {
           </table>
         </div>
       )}
-      {table.jobListings && filtered.length > 10 && <nav className="pagination profile-saved-pagination" aria-label={`${table.title} pages`}>
+      {paginated && filtered.length > 10 && <nav className="pagination profile-saved-pagination" aria-label={`${table.title} pages`}>
         <button type="button" className="workflow-secondary" disabled={currentPage === 1} onClick={() => setPageNumber(currentPage - 1)}>Previous</button>
         <span aria-live="polite">Page {currentPage} of {pageCount}</span>
         <button type="button" className="workflow-secondary" disabled={currentPage === pageCount} onClick={() => setPageNumber(currentPage + 1)}>Next</button>

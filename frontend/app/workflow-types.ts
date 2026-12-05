@@ -38,7 +38,7 @@ export type WorkflowAction = {
   options?: string[];
   value?: string;
   jobActive?: boolean;
-  icon?: "view" | "edit" | "delete";
+  icon?: "view" | "edit" | "delete" | "withdraw";
 };
 
 export type WorkflowPage = {
@@ -54,6 +54,7 @@ export type WorkflowPage = {
     title: string;
     columns: string[];
     jobListings?: boolean;
+    paginate?: boolean;
     rows: { values: string[]; actions?: WorkflowAction[]; statusAction?: WorkflowAction }[];
   }[];
 };

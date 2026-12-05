@@ -112,7 +112,12 @@ def application_row(application, recruiter):
         application.applied_on.date().isoformat(),
     ]
     route = "view_application_details" if recruiter else "view_application"
-    return {"values": values, "actions": [action("View application", reverse(route, args=[application.public_id]))]}
+    actions = [action("View application", reverse(route, args=[application.public_id]), icon="view")]
+    if not recruiter:
+        actions.append(action("Withdraw application", reverse("withdraw_application", args=[application.public_id]),
+                              "POST", icon="withdraw",
+                              confirm=f'Withdraw your application for "{application.job.title}"? This cannot be undone.'))
+    return {"values": values, "actions": actions}
 
 
 def dashboard_page(context):
@@ -120,10 +125,11 @@ def dashboard_page(context):
     tables = [{
         "title": "Applications Received" if recruiter else "Your applications",
         "id": "applications-received" if recruiter else "your-applications",
+        "paginate": not recruiter,
         "columns": ["Role", "Candidate" if recruiter else "Company", "Status", "Applied"],
         "rows": [application_row(item, recruiter) for item in context["applications"]],
     }]
-    actions = [action("Browse jobs", reverse("job_list"))]
+    actions = []
     if recruiter:
         for index, (title, table_id, jobs) in enumerate((
             ("Active Jobs", "your-open-listings", context["jobs"]),
