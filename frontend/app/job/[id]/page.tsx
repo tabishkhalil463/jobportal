@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { cache } from "react";
 import { fetchPortalApi, getPortalSession, getPortalViewer } from "../../portal-api";
 import { PortalFooter, PortalHeader } from "../../portal-chrome";
 
@@ -24,16 +25,27 @@ const postedDate = new Intl.DateTimeFormat("en-PK", {
   day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
 });
 
+const jobIdPattern = /^(?:[1-9]\d{0,18}|(?:[a-z0-9_-]+--)?[0-9a-f-]{36})$/;
+
+const getJobDetail = cache(async (id: string, session?: string) => {
+  try {
+    const response = await fetchPortalApi(`/api/v1/jobs/${id}/`, session);
+    const job: JobDetail | null = response.ok ? await response.json() : null;
+    return { job, missing: response.status === 404 };
+  } catch {
+    return { job: null, missing: false };
+  }
+});
+
 export default async function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^(?:[1-9]\d{0,18}|(?:[a-z0-9_-]+--)?[0-9a-f-]{36})$/.test(id)) notFound();
+  if (!jobIdPattern.test(id)) notFound();
   const session = await getPortalSession();
-  const [viewer, response] = await Promise.all([
+  const [viewer, { job, missing }] = await Promise.all([
     getPortalViewer(session),
-    fetchPortalApi(`/api/v1/jobs/${id}/`, session.session).catch(() => null),
+    getJobDetail(id, session.session),
   ]);
-  if (response?.status === 404) notFound();
-  const job: JobDetail | null = response?.ok ? await response.json() : null;
+  if (missing) notFound();
 
   if (job && `/job/${id}/` !== job.path) permanentRedirect(job.path);
 
@@ -87,9 +99,9 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^(?:[1-9]\d{0,18}|(?:[a-z0-9_-]+--)?[0-9a-f-]{36})$/.test(id)) return {};
-  const response = await fetchPortalApi(`/api/v1/jobs/${id}/`).catch(() => null);
-  if (!response?.ok) return {};
-  const job: JobDetail = await response.json();
+  if (!jobIdPattern.test(id)) return {};
+  const session = await getPortalSession();
+  const { job } = await getJobDetail(id, session.session);
+  if (!job) return {};
   return { title: `${job.title} at ${job.company} | JobPortal`, alternates: { canonical: job.path } };
 }

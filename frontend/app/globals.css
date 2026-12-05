@@ -295,6 +295,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .polished-job-card .job-card-bottom { flex-direction:row; align-items:center; gap:.75rem; padding-top:1rem; margin-top:auto; }
 .polished-job-card time { display:flex; align-items:center; gap:.3rem; color:var(--muted); font-size:.75rem; }
 .polished-job-card .job-card-bottom .primary { display:inline-flex; align-items:center; gap:.5rem; min-height:2.4rem; padding:.4rem .65rem; font-size:.8rem; }
+.job-role-link > :first-child { min-width:8ch; }
 .polished-job-card .job-save-control button { border:0; background:transparent; color:var(--muted); }
 .polished-job-card .job-save-control button[aria-pressed=true] { color:var(--teal); background:var(--wash); }
 
