@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Eye, Pencil, Trash2, Undo2 } from "lucide-react";
 import Swal from "sweetalert2";
 import "sweetalert2/dist/sweetalert2.min.css";
@@ -206,6 +207,7 @@ function DashboardTables({ tables, busy, submit }: { tables: Table[]; busy: bool
 }
 
 export default function Workflow({ path, account }: { path: string; account: boolean }) {
+  const router = useRouter();
   const [page, setPage] = useState<WorkflowPage>();
   const [errors, setErrors] = useTimedFeedback<string[]>([]);
   const [accountErrors, setAccountErrors] = useTimedFeedback<Errors>({});
@@ -269,9 +271,7 @@ export default function Workflow({ path, account }: { path: string; account: boo
       const result = await request(action?.url ?? path + window.location.search, body);
       if (!result) return;
       if (result.success && /^\/job\/[^/]+\/apply\/$/.test(path)) {
-        setPage(current => current ? { ...current, forms: [], description: "You have applied for this role.",
-          actions: [{ label: "View your applications", url: "/dashboard/", method: "GET" }] } : current);
-        setMessage(result.message ?? "Your application has been submitted successfully.");
+        router.replace("/dashboard/");
         return;
       }
       if ((action?.jobActive !== undefined || action?.icon === "withdraw") && result.tables) {
