@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block content %}
-<section class="account-panel" aria-labelledby="account-heading">
+<section class="account-panel{% block account_panel_modifier %}{% endblock %}" aria-labelledby="account-heading">
   <div class="account-heading">
     <h1 id="account-heading">{% block account_heading %}{% endblock %}</h1>
     {% block account_intro %}{% endblock %}
