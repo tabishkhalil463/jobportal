@@ -12,7 +12,7 @@ import { useTimedFeedback } from "./timed-feedback";
 import JobPostForm from "./job-post-form";
 import PageNavigation from "./page-navigation";
 
-type WorkflowResponse = Partial<WorkflowPage> & { redirect?: string; redirect_url?: string; error?: string; errors?: unknown; details?: unknown };
+type WorkflowResponse = Partial<WorkflowPage> & { success?: boolean; redirect?: string; redirect_url?: string; error?: string; errors?: unknown; details?: unknown };
 
 function endpoint(path: string) {
   return `/api/v1/workflow${path}`;
@@ -268,6 +268,12 @@ export default function Workflow({ path, account }: { path: string; account: boo
     try {
       const result = await request(action?.url ?? path + window.location.search, body);
       if (!result) return;
+      if (result.success && /^\/job\/[^/]+\/apply\/$/.test(path)) {
+        setPage(current => current ? { ...current, forms: [], description: "You have applied for this role.",
+          actions: [{ label: "View your applications", url: "/dashboard/", method: "GET" }] } : current);
+        setMessage(result.message ?? "Your application has been submitted successfully.");
+        return;
+      }
       if ((action?.jobActive !== undefined || action?.icon === "withdraw") && result.tables) {
         setPage(result as WorkflowPage);
         setMessage(result.message ?? "");

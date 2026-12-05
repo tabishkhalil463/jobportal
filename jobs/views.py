@@ -475,10 +475,9 @@ def apply_job(request, job_id):
                 background=True,
             )
 
-            return JsonResponse({
-                'success': True,
-                'redirect_url': reverse('home')
-            })
+            if hasattr(request, "workflow_path"):
+                return JsonResponse({'success': True, 'message': 'Your application has been submitted successfully.'})
+            return JsonResponse({'success': True, 'redirect_url': reverse('home')})
 
         else:
             # Initialize forms for GET request
