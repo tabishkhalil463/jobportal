@@ -53,6 +53,7 @@ export type WorkflowPage = {
     id?: string;
     title: string;
     columns: string[];
+    jobListings?: boolean;
     rows: { values: string[]; actions?: WorkflowAction[]; statusAction?: WorkflowAction }[];
   }[];
 };

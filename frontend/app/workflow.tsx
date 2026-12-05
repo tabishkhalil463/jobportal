@@ -114,25 +114,53 @@ type SubmitAction = (event: FormEvent<HTMLFormElement>, action: WorkflowAction) 
 function WorkflowTable({ table, busy, submit, tabbed, hidden }: {
   table: Table; busy: boolean; submit: SubmitAction; tabbed?: boolean; hidden?: boolean;
 }) {
+  const [location, setLocation] = useState("");
+  const [department, setDepartment] = useState("");
+  const [days, setDays] = useState("");
+  const [pageNumber, setPageNumber] = useState(1);
+  const filtered = table.jobListings ? table.rows.filter(row =>
+    (!location || row.values[3] === location) && (!department || row.values[2] === department) &&
+    (!days || Date.parse(row.values[4]) >= Date.now() - Number(days) * 86400000)) : table.rows;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 10));
+  const currentPage = Math.min(pageNumber, pageCount);
+  const rows = table.jobListings ? filtered.slice((currentPage - 1) * 10, currentPage * 10) : filtered;
+  const choices = (index: number) => [...new Set(table.rows.map(row => row.values[index]))].sort();
   return (
     <section className="workflow-panel" id={table.id ?? table.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
       role={tabbed ? "tabpanel" : undefined} aria-labelledby={tabbed ? `tab-${table.id}` : undefined} hidden={hidden}>
       <h2>{table.title}</h2>
-      {!table.rows.length ? <p>No entries yet.</p> : (
+      {table.jobListings && <div className="directory-filters dashboard-job-filters" role="group" aria-label={`${table.title} filters`}>
+        <label>Location<select value={location} onChange={event => { setLocation(event.target.value); setPageNumber(1); }}>
+          <option value="">All locations</option>{choices(3).map(value => <option key={value}>{value}</option>)}
+        </select></label>
+        <label>Posted date<select value={days} onChange={event => { setDays(event.target.value); setPageNumber(1); }}>
+          {[["", "Any time"], ["1", "Last 24 hours"], ["7", "Last 7 days"], ["30", "Last 30 days"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></label>
+        <label>Department<select value={department} onChange={event => { setDepartment(event.target.value); setPageNumber(1); }}>
+          <option value="">All departments</option>{choices(2).map(value => <option key={value}>{value}</option>)}
+        </select></label>
+      </div>}
+      {!rows.length ? <p>{table.rows.length ? "No jobs match these filters." : "No entries yet."}</p> : (
         <div className="workflow-table-scroll" role="region" aria-label={table.title} tabIndex={0}>
           <table>
             <thead><tr>{table.columns.map(column => <th key={column} scope="col">{column}</th>)}
-              {table.rows.some(row => row.actions?.length) && <th scope="col">Actions</th>}
+              {table.rows.some(row => row.actions?.length) && <th scope="col">{table.jobListings ? "Action" : "Actions"}</th>}
+              {table.jobListings && <th scope="col">Status</th>}
             </tr></thead>
-            <tbody>{table.rows.map((row, index) => <tr key={row.actions?.[0]?.url ?? index}>
+            <tbody>{rows.map((row, index) => <tr key={row.actions?.[0]?.url ?? index}>
               {row.values.map((value, position) => <td key={position}>{value}</td>)}
-              {row.statusAction && <td><Action action={row.statusAction} submit={submit} busy={busy} /></td>}
               {row.actions && <td><div className="workflow-actions">{row.actions.map(action =>
                 <Action key={action.url} action={action} submit={submit} busy={busy} />)}</div></td>}
+              {row.statusAction && <td><Action action={row.statusAction} submit={submit} busy={busy} /></td>}
             </tr>)}</tbody>
           </table>
         </div>
       )}
+      {table.jobListings && filtered.length > 10 && <nav className="pagination profile-saved-pagination" aria-label={`${table.title} pages`}>
+        <button type="button" className="workflow-secondary" disabled={currentPage === 1} onClick={() => setPageNumber(currentPage - 1)}>Previous</button>
+        <span aria-live="polite">Page {currentPage} of {pageCount}</span>
+        <button type="button" className="workflow-secondary" disabled={currentPage === pageCount} onClick={() => setPageNumber(currentPage + 1)}>Next</button>
+      </nav>}
     </section>
   );
 }

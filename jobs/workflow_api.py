@@ -130,9 +130,10 @@ def dashboard_page(context):
             ("Inactive Jobs", "inactive-listings", context["inactive_jobs"]),
         )):
             tables.insert(index, {
-                "id": table_id, "title": title, "columns": ["Role", "Company", "Department", "Location", "Status"],
+                "id": table_id, "title": title, "jobListings": True,
+                "columns": ["Role", "Company", "Department", "Location", "Posted Date"],
                 "rows": [{
-                    "values": [job.title, job.company, job.department or "—", job.location],
+                    "values": [job.title, job.company, job.department or "—", job.location, job.posted_on.date().isoformat()],
                     "statusAction": action(f"Active listing: {job.title}", reverse("set_job_active", args=[job.public_key]),
                                            "POST", jobActive=job.is_active),
                     "actions": [

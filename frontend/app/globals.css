@@ -472,6 +472,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .profile-settings .workflow-field { min-width:0; }
 .profile-settings .workflow-field :is(select,input,textarea) { width:100%; min-width:0; min-height:44px; }
 .dashboard-icon-action { display:inline-flex; align-items:center; justify-content:center; min-width:40px; min-height:40px; padding:.5rem; }
+.dashboard-job-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:1rem; padding:0; border:0; margin-block:1rem; }
 .country-code-picker { position:relative; }
 .country-code-trigger { display:flex; align-items:center; gap:.45rem; min-height:44px; width:100%; padding:.5rem .65rem; border:1px solid var(--line); border-radius:.55rem; background:var(--paper); text-align:start; cursor:pointer; }
 .country-code-trigger span:last-child,.country-code-popup li > span:last-child:not(:first-child) { margin-inline-start:auto; }
