@@ -11,6 +11,9 @@ type JobDetail = {
   title: string;
   company: string;
   company_description?: string;
+  company_html?: string;
+  description_html?: string;
+  requirements_html?: string;
   location: string;
   salary: string;
   workplace?: string;
@@ -66,15 +69,17 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
               <article className="job-detail-panel job-detail-content">
                 <section aria-labelledby="about-company-heading">
                   <h2 id="about-company-heading">About the company</h2>
-                  <p>{job.company_description || `${job.company} is the employer listed for this position.`}</p>
+                  {job.company_description && job.company_html ? <div className="rich-content" dangerouslySetInnerHTML={{ __html: job.company_html }} />
+                    : <p>{job.company_description || `${job.company} is the employer listed for this position.`}</p>}
                 </section>
                 <section aria-labelledby="about-role-heading">
                   <h2 id="about-role-heading">About the role</h2>
-                  {job.description.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                  {job.description_html ? <div className="rich-content" dangerouslySetInnerHTML={{ __html: job.description_html }} />
+                    : <p>{job.description}</p>}
                 </section>
                 <section aria-labelledby="requirements-heading">
                   <h2 id="requirements-heading">Requirements</h2>
-                  {requirements.length ? (
+                  {job.requirements_html ? <div className="rich-content" dangerouslySetInnerHTML={{ __html: job.requirements_html }} /> : requirements.length ? (
                     <ul>{requirements.map((item, index) => <li key={index}>{item}</li>)}</ul>
                   ) : <p>Requirements are unspecified.</p>}
                 </section>

@@ -34,6 +34,7 @@ from django.views.decorators.http import require_http_methods
 from .legal import DOCUMENTS, LegalAcceptanceForm, renewal_requested
 from .listing_content import listing_text, requirement_items
 from .profile_photos import photo_url
+from .rich_text import render_html, render_requirements
 
 
 def job_card_data(job):
@@ -188,6 +189,9 @@ def job_detail_api(request, job_id):
         "department": job.department,
         "category": job.category.name,
         "description": listing_text(job.description),
+        "company_html": render_html(job.company_description),
+        "description_html": render_html(job.description),
+        "requirements_html": render_requirements(job.requirements),
         "requirements": listing_text(job.requirements),
         "requirement_items": requirement_items(job.requirements),
         "posted_on": job.posted_on.date().isoformat(),
@@ -293,6 +297,9 @@ def job_detail(request, job_id):
     return render(request, 'jobs/job_detail.html', {
         'job': job,
         'company_description': listing_text(job.company_description),
+        'company_html': render_html(job.company_description),
+        'role_html': render_html(job.description),
+        'requirements_html': render_requirements(job.requirements),
         'role_description': listing_text(job.description),
         'requirements': requirement_items(job.requirements),
     })

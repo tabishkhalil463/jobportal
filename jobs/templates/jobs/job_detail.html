@@ -16,12 +16,13 @@
     <div class="job-content">
         <article>
             <h2>About the company</h2>
-            {% if company_description %}<p>{{ company_description }}</p>
+            {% if company_description %}<div class="rich-content">{{ company_html|safe }}</div>
             {% else %}<p>{{ job.company }} is the employer listed for this position.</p>{% endif %}
             <h2>About the role</h2>
-            {{ role_description|linebreaks }}
+            <div class="rich-content">{{ role_html|safe }}</div>
             <h2>Requirements</h2>
-            {% if requirements %}<ul>{% for requirement in requirements %}<li>{{ requirement }}</li>{% endfor %}</ul>
+            {% if requirements_html %}<div class="rich-content">{{ requirements_html|safe }}</div>
+            {% elif requirements %}<ul>{% for requirement in requirements %}<li>{{ requirement }}</li>{% endfor %}</ul>
             {% else %}<p>Requirements are unspecified.</p>{% endif %}
         </article>
         <aside class="job-summary" aria-labelledby="job-summary-heading">

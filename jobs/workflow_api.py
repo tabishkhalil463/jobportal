@@ -13,6 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .models import JobApplication
+from .rich_text import render_html
 
 
 def field_schema(field):
@@ -26,6 +27,9 @@ def field_schema(field):
     kind = "date" if isinstance(field.field, forms.DateField) else getattr(widget, "input_type", "text")
     if isinstance(widget, forms.Textarea):
         kind = "textarea"
+        if field.form.__class__.__name__ == "JobForm" and field.name in {"company_description", "description", "requirements"}:
+            kind = "richtext"
+            model_id = render_html(str(value or ""))
     if isinstance(widget, forms.Select):
         kind = "multiple" if widget.allow_multiple_selected else "select"
 
@@ -219,7 +223,7 @@ def workflow_page(request, template, context):
         return page(f"Delete {context['job'].title}", "Deleting this listing also removes its applications.",
                     actions=[action("Delete listing", request.workflow_path, "POST", confirm="Delete this listing?")])
     titles = {
-        "jobs/post_job.html": ("Post a job", "Publish job"),
+        "jobs/post_job.html": ("Post a Job", "Publish Job"),
         "jobs/edit_job.html": ("Edit job", "Save listing"),
         "jobs/profile_education_form_page.html": ("Education details", "Save education"),
         "jobs/profile_work_form_page.html": ("Work experience", "Save experience"),
@@ -227,7 +231,8 @@ def workflow_page(request, template, context):
     if template not in titles:
         raise Http404
     title, submit = titles[template]
-    return page(title, forms=[form_schema(form, submit=submit)])
+    return page(title, "Create a job listing and find the right talent for your team." if template == "jobs/post_job.html" else "",
+                forms=[form_schema(form, submit=submit)])
 
 
 def render(request, template, context=None, **kwargs):

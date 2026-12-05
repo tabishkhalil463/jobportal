@@ -17,6 +17,26 @@ from .models import CandidateApplication, Job, JobApplication, JobCategory, Lega
 
 
 class HiringWorkflowTests(TestCase):
+    def test_job_rich_text_sanitization_and_salary_derivation(self):
+        from .forms import JobForm
+        data = {**self.job_data, "salary": "150,000 / month",
+                "description": '<h2 onclick="bad()">Role</h2><p class="align-center"><strong>Build</strong><script>alert(1)</script><a href="javascript:bad()">unsafe</a></p>',
+                "requirements": "<ul><li>Python</li><li>SQL</li></ul>"}
+        form = JobForm(data)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.instance.salary_amount, 150000)
+        clean = form.cleaned_data["description"]
+        self.assertIn("<h2>Role</h2>", clean)
+        self.assertIn('class="align-center"', clean)
+        self.assertNotIn("onclick", clean)
+        self.assertNotIn("script", clean)
+        self.assertNotIn("javascript", clean)
+        empty = JobForm({**data, "description": "<p><br></p>"})
+        self.assertFalse(empty.is_valid())
+        self.assertIn("description", empty.errors)
+        too_long = JobForm({**data, "requirements": "<p>" + "x" * 20001 + "</p>"})
+        self.assertFalse(too_long.is_valid())
+
     @classmethod
     def setUpTestData(cls):
         users = get_user_model().objects

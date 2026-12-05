@@ -6,6 +6,7 @@ import { WorkflowField, WorkflowFormset } from "./workflow-fields";
 import { AccountField, AccountFormError, focusFirstError, newPasswordErrors, type Errors } from "./account-form";
 import type { WorkflowAction, WorkflowForm, WorkflowPage } from "./workflow-types";
 import { useTimedFeedback } from "./timed-feedback";
+import JobPostForm from "./job-post-form";
 
 type WorkflowResponse = Partial<WorkflowPage> & { redirect?: string; redirect_url?: string; error?: string; errors?: unknown; details?: unknown };
 
@@ -60,6 +61,7 @@ function SubmitForm({ form, submit, busy }: {
   submit: (event: FormEvent<HTMLFormElement>) => void;
   busy: boolean;
 }) {
+  if (form.fields.some(field => field.kind === "richtext")) return <JobPostForm form={form} submit={submit} busy={busy} />;
   return (
     <form className="workflow-panel workflow-form" onSubmit={submit}>
       {form.title && <h2>{form.title}</h2>}
@@ -169,6 +171,7 @@ export default function Workflow({ path, account }: { path: string; account: boo
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
+  const jobForm = path === "/post/" || /^\/job\/[^/]+\/edit\/$/.test(path);
 
   useEffect(() => {
     if (errors.length) feedbackRef.current?.focus();
@@ -268,7 +271,7 @@ export default function Workflow({ path, account }: { path: string; account: boo
   }
 
   return (
-    <main id="main" tabIndex={-1}>
+    <main id="main" tabIndex={-1} className={jobForm ? "job-post-page" : undefined}>
       <section className="jp-page-hero">
         <div className="jp-width">
           <h1>{page?.title ?? (loadFailed ? "Page unavailable" : "Loading…")}</h1>

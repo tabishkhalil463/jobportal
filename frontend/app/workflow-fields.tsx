@@ -43,7 +43,7 @@ export function WorkflowField({ field }: { field: Field }) {
 
   return (
     <div className="workflow-field">
-      <label htmlFor={field.name}>{field.label}</label>
+      <label htmlFor={field.name}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
       {field.kind === "textarea" ? (
         <textarea id={field.name} name={field.name} defaultValue={value} required={field.required} rows={4}
           maxLength={field.attrs.maxlength ? Number(field.attrs.maxlength) : undefined} {...validity} />

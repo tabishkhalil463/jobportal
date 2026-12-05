@@ -4,6 +4,9 @@ from .models import Job, JobCategory, UserProfile, CandidateApplication, Educati
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from .legal import LegalAcceptanceForm
+from .rich_text import MAX_TEXT_LENGTH, sanitize_html, visible_text
+from decimal import Decimal, InvalidOperation
+import re
 
 class PublicFormSetMixin:
     def _get_to_python(self, field):
@@ -97,13 +100,18 @@ IT_SKILLS = [
 
 # JobForm: Form for creating and editing Job postings
 class JobForm(forms.ModelForm):
+    payment_frequency = forms.ChoiceField(required=False, choices=[
+        ("", "Select payment frequency"), ("hour", "Hourly"), ("day", "Daily"),
+        ("week", "Weekly"), ("month", "Monthly"), ("year", "Yearly"),
+    ])
     category = forms.ModelChoiceField(queryset=JobCategory.objects.all(), to_field_name="public_id")
-    salary_amount = forms.DecimalField(max_digits=14, decimal_places=2, min_value=0, required=False, label="Salary amount for filtering")
     class Meta:
         model = Job
         fields = ['title', 'company', 'company_description', 'location', 'department', 'category', 'salary', 'currency',
-                 'description', 'requirements', 'job_type', 'workplace', 'experience_level', 'salary_amount', 'is_active']
-        labels = {'company_description': 'About the company', 'is_active': 'Active listing'}
+                 'description', 'requirements', 'job_type', 'workplace', 'experience_level', 'is_active']
+        labels = {'title': 'Job title', 'company_description': 'About the company', 'is_active': 'Active listing',
+                  'company': 'Company name', 'description': 'Job description', 'job_type': 'Employment type',
+                  'workplace': 'Workplace type'}
         widgets = {
             'title': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -139,11 +147,24 @@ class JobForm(forms.ModelForm):
     
     def __init__(self, *args, **kwargs):
         super(JobForm, self).__init__(*args, **kwargs)
+        if not self.is_bound and self.instance.pk:
+            salary_parts = re.fullmatch(r"(.+?)\s*/\s*(hour|day|week|month|year)", self.instance.salary, re.I)
+            if salary_parts:
+                self.initial["salary"] = salary_parts[1].strip()
+                self.initial["payment_frequency"] = salary_parts[2].lower()
         if self.is_bound and "is_active" not in self.data:
             self.data = self.data.copy()
             self.data["is_active"] = "true" if self.instance.is_active else "false"
         self.fields['category'].queryset = JobCategory.objects.all()  # type: ignore
         self.fields['category'].empty_label = "Select a category"
+        for name, label in (("job_type", "employment type"), ("experience_level", "experience level"), ("workplace", "workplace type")):
+            self.fields[name].choices = [("", f"Select {label}")] + [(value, text) for value, text in self.fields[name].choices if value]
+        for name, placeholder in {
+            "title": "e.g. Software Engineer", "department": "e.g. Engineering",
+            "salary": "e.g. 150,000 / month", "company_description": "Provide a brief introduction to your company…",
+            "description": "Describe the role and responsibilities…", "requirements": "List the required skills, qualifications and experience…",
+        }.items():
+            self.fields[name].widget.attrs["placeholder"] = placeholder
         if not JobCategory.objects.exists():  # type: ignore
             self.fields['category'].help_text = "No categories available. Please contact the administrator."
         
@@ -164,6 +185,41 @@ class JobForm(forms.ModelForm):
         if value not in {"on", "true", "false", "1", "0"}:
             raise forms.ValidationError("Choose whether the listing is active.")
         return value in {"on", "true", "1"}
+
+    def clean(self):
+        data = super().clean()
+        for name in ("company_description", "description", "requirements"):
+            raw = data.get(name, "")
+            if len(raw) > 150000:
+                self.add_error(name, "Content is too long.")
+                continue
+            clean = sanitize_html(raw)
+            text = visible_text(clean)
+            if name != "company_description" and not text:
+                self.add_error(name, "Enter content for this field.")
+            elif len(text) > MAX_TEXT_LENGTH:
+                self.add_error(name, f"Use no more than {MAX_TEXT_LENGTH:,} characters.")
+            data[name] = clean
+        salary = data.get("salary", "")
+        match = re.fullmatch(r"\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)(?:\s*/\s*(?:hour|day|week|month|year))?\s*", salary, re.I)
+        amount = None
+        if match:
+            try:
+                amount = Decimal(match[1].replace(",", ""))
+                if amount > Decimal("999999999999.99"):
+                    self.add_error("salary", "Enter a smaller salary amount.")
+            except InvalidOperation:
+                self.add_error("salary", "Enter a valid salary.")
+        elif re.search(r"\d", salary):
+            self.add_error("salary", "Enter one salary amount, optionally followed by / hour, day, week, month or year.")
+        self.instance.salary_amount = amount
+        frequency = data.get("payment_frequency")
+        if frequency:
+            if amount is None:
+                self.add_error("salary", "Enter a numeric salary for the selected payment frequency.")
+            else:
+                data["salary"] = f"{match[1]} / {frequency}"
+        return data
 
 # CandidateApplicationForm: Form for candidate job applications
 class CandidateApplicationForm(forms.ModelForm):
