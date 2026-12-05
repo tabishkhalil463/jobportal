@@ -26,6 +26,8 @@ export default function SectionIcon({ name }: { name: string }) {
   else if (key === "edit") shape = <><path d="m14 6 4 4M4 16l-1 5 5-1L21 7l-4-4Z" /></>;
   else if (key === "upload") shape = <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" />;
   else if (key === "delete") shape = <><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" /></>;
+  else if (key === "eye") shape = <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="2.5" /></>;
+  else if (key === "eye-off") shape = <><path d="m3 3 18 18M10.5 6.1A12 12 0 0 1 12 6c6.5 0 10 6 10 6a14 14 0 0 1-3 3.4M6.2 7.7A15.4 15.4 0 0 0 2 12s3.5 6 10 6a12 12 0 0 0 4.3-.8" /><path d="M9.9 10a2.7 2.7 0 0 0 4 3.7" /></>;
   else if (key === "conversation") shape = <path d="M4 4h9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7l-5 4V6a2 2 0 0 1 2-2Zm6 12v1a2 2 0 0 0 2 2h5l5 3V11a2 2 0 0 0-2-2h-2" />;
   else if (/people|human|candidates/.test(key)) shape = <><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 4a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5" /></>;
   else if (/categor/.test(key)) shape = <>{[4,14].flatMap(x => [4,14].map(y => <rect key={x+y} x={x} y={y} width="6" height="6" rx="2" />))}</>;

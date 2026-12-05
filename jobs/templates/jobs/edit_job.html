@@ -53,6 +53,13 @@
                     {% endif %}
                 </div>
             </div>
+            {% elif field.name == 'is_active' %}
+            <div class="form-group">
+                <input type="hidden" name="{{ field.html_name }}" value="false">
+                <label class="job-status-control">{{ field }} {{ field.label }}</label>
+                <small class="form-text text-muted">{{ field.help_text }}</small>
+                {{ field.errors }}
+            </div>
             {% elif field.name != 'salary' %}
             <div class="form-group">
                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>

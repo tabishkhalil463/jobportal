@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { LegalAcceptanceFields } from "./legal-acceptance";
 import { useTimedFeedback } from "./timed-feedback";
+import SectionIcon from "./section-icon";
 
 import { useState, type FormEvent } from "react";
 
@@ -36,13 +37,14 @@ export function focusFirstError(form: HTMLFormElement, errors: Errors) {
   });
 }
 
-export function AccountField({ name, label, type = "text", autoComplete, errors, maxLength }: {
+export function AccountField({ name, label, type = "text", autoComplete, errors, maxLength, required = true }: {
   name: string;
   label: string;
   type?: "text" | "email" | "password";
   autoComplete: string;
   errors: Errors;
   maxLength?: number;
+  required?: boolean;
 }) {
   const [show, setShow] = useState(false);
   const issues = errors[name];
@@ -51,13 +53,13 @@ export function AccountField({ name, label, type = "text", autoComplete, errors,
       <label htmlFor={name}>{label}</label>
       <div className={type === "password" ? "account-password" : undefined}>
         <input id={name} name={name} type={show ? "text" : type}
-          autoComplete={autoComplete} maxLength={maxLength} required
+          autoComplete={autoComplete} maxLength={maxLength} required={required}
           aria-invalid={issues?.length ? true : undefined}
           aria-describedby={issues?.length ? `${name}-errors` : undefined} />
         {type === "password" && (
           <button type="button" aria-controls={name} aria-pressed={show}
             aria-label={`${show ? "Hide" : "Show"} ${label.toLowerCase()}`}
-            onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+            onClick={() => setShow(!show)}><SectionIcon name={show ? "eye-off" : "eye"} /></button>
         )}
       </div>
       {issues?.length > 0 && <ul className="errorlist" id={`${name}-errors`}>{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}

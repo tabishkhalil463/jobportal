@@ -37,15 +37,19 @@ export type WorkflowAction = {
   download?: boolean;
   options?: string[];
   value?: string;
+  jobActive?: boolean;
 };
 
 export type WorkflowPage = {
   title: string;
   description: string;
+  message?: string;
+  tableTabs?: boolean;
   forms?: WorkflowForm[];
   facts?: [string, string][];
   actions?: WorkflowAction[];
   tables?: {
+    id?: string;
     title: string;
     columns: string[];
     rows: { values: string[]; actions?: WorkflowAction[] }[];

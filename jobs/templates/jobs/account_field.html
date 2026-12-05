@@ -3,7 +3,11 @@
   <div class="{% if password %}account-password{% endif %}">
     {{ field }}
     {% if password %}
-      <button type="button" data-password-target="{{ field.id_for_label }}" aria-controls="{{ field.id_for_label }}" aria-pressed="false">Show</button>
+      <button type="button" data-password-target="{{ field.id_for_label }}" data-password-label="{{ field.label|lower }}"
+        aria-controls="{{ field.id_for_label }}" aria-pressed="false" aria-label="Show {{ field.label|lower }}">
+        <svg data-password-eye="shown" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+        <svg data-password-eye="hidden" hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M10.5 6.1A12 12 0 0 1 12 6c6.5 0 10 6 10 6a14 14 0 0 1-3 3.4M6.2 7.7A15.4 15.4 0 0 0 2 12s3.5 6 10 6a12 12 0 0 0 4.3-.8"/><path d="M9.9 10a2.7 2.7 0 0 0 4 3.7"/></svg>
+      </button>
     {% endif %}
   </div>
   {{ field.errors }}

@@ -10,7 +10,7 @@ from django.contrib import messages
 from .models import Job, JobApplication, JobCategory, UserProfile, EducationDetail, WorkExperience
 from .forms import JobForm, CandidateApplicationForm, EducationDetailFormSet, WorkExperienceFormSet, CustomUserCreationForm, ProfileForm, EmailAuthenticationForm, ProfileEducationForm, ProfileWorkExperienceForm, ProfileEducationFormSet
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
@@ -309,7 +309,7 @@ def post_job(request):
             job = form.save(commit=False)
             job.employer = request.user
             job.save()
-            messages.success(request, 'Job posted successfully!')
+            messages.success(request, 'Job posted successfully!' if job.is_active else 'Job saved as inactive.')
             
             # Send email notification to recruiter
             send_notification_email(
@@ -324,6 +324,8 @@ def post_job(request):
                 }
             )
             
+            if not job.is_active:
+                return redirect(f"{reverse('dashboard')}?tab=inactive#inactive-listings")
             return redirect('dashboard')
     else:
         form = JobForm()
@@ -349,6 +351,25 @@ def edit_job(request, job_id):
     else:
         form = JobForm(instance=job)
     return render(request, 'jobs/edit_job.html', {'form': form, 'job': job})
+
+
+@login_required
+@require_POST
+def set_job_active(request, job_id):
+    if getattr(getattr(request.user, "userprofile", None), "role", None) != "recruiter":
+        raise PermissionDenied("Only recruiters can change listing availability.")
+    status = request.POST.get("active")
+    if status not in {"true", "false"}:
+        return JsonResponse({"error": "Choose whether the listing is active."}, status=400)
+    active = status == "true"
+    if not Job.objects.filter(public_id=job_id, employer=request.user).update(is_active=active):
+        raise Http404("Listing unavailable.")
+    message = "Listing activated." if active else "Listing made inactive."
+    if hasattr(request, "workflow_path"):
+        request.job_status_message = message
+        return dashboard(request)
+    messages.success(request, message)
+    return redirect(f"{reverse('dashboard')}?tab={'inactive' if active else 'active'}")
 
 # Delete a job (recruiter only, must be owner)
 @login_required
@@ -592,12 +613,15 @@ def dashboard(request):
     try:
         user_profile = request.user.userprofile
         if user_profile.role == 'recruiter':
-            jobs = Job.objects.filter(employer=request.user, is_active=True)  # type: ignore
+            jobs = Job.objects.filter(employer=request.user).order_by("-posted_on", "-pk")
             applications = JobApplication.objects.filter(job__employer=request.user).select_related('job', 'candidate_application')  # type: ignore
             return render(request, 'jobs/dashboard.html', {
-                'jobs': jobs,
+                'jobs': jobs.filter(is_active=True),
+                'inactive_jobs': jobs.filter(is_active=False),
                 'applications': applications,
-                'role': 'recruiter'
+                'role': 'recruiter',
+                'active_tab': 'inactive' if request.GET.get("tab") == "inactive" else 'active',
+                'status_message': getattr(request, "job_status_message", ""),
             })
         else:
             applications = JobApplication.objects.filter(candidate_application__applicant=request.user).select_related('job', 'candidate_application')  # type: ignore

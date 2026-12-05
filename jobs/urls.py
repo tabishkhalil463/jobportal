@@ -40,6 +40,7 @@ urlpatterns = [
     path('post/', views.post_job, name='post_job'),
     path('job/<int:job_id>/edit/', partial(legacy_redirect, model=Job, route="edit_job", parameter="job_id"), name='legacy_edit_job'),
     path('job/<jobkey:job_id>/edit/', views.edit_job, name='edit_job'),
+    path('job/<jobkey:job_id>/status/', views.set_job_active, name='set_job_active'),
     path('job/<int:job_id>/delete/', partial(legacy_redirect, model=Job, route="delete_job", parameter="job_id"), name='legacy_delete_job'),
     path('job/<jobkey:job_id>/delete/', views.delete_job, name='delete_job'),
 

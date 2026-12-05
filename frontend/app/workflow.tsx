@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { WorkflowField, WorkflowFormset } from "./workflow-fields";
 import { AccountField, AccountFormError, focusFirstError, newPasswordErrors, type Errors } from "./account-form";
 import type { WorkflowAction, WorkflowForm, WorkflowPage } from "./workflow-types";
@@ -82,6 +82,16 @@ function Action({ action, busy, submit }: {
   if (action.method === "GET") return (
     <a className="workflow-secondary" href={action.url} download={action.download || undefined}>{action.label}</a>
   );
+  if (action.jobActive !== undefined) return (
+    <form className="workflow-action-form" onSubmit={event => submit(event, action)}>
+      <input type="hidden" name="active" value={String(!action.jobActive)} />
+      <label className="job-status-control">
+        <input type="checkbox" role="switch" className="job-status-switch" checked={action.jobActive}
+          aria-label={action.label} disabled={busy} onChange={event => event.currentTarget.form?.requestSubmit()} />
+        {action.jobActive ? "Active" : "Inactive"}
+      </label>
+    </form>
+  );
   return (
     <form className="workflow-action-form" onSubmit={(event) => submit(event, action)}>
       {action.options && <label>Status <select name="status" defaultValue={action.value}>
@@ -92,10 +102,70 @@ function Action({ action, busy, submit }: {
   );
 }
 
+type Table = NonNullable<WorkflowPage["tables"]>[number];
+type SubmitAction = (event: FormEvent<HTMLFormElement>, action: WorkflowAction) => void;
+
+function WorkflowTable({ table, busy, submit, tabbed, hidden }: {
+  table: Table; busy: boolean; submit: SubmitAction; tabbed?: boolean; hidden?: boolean;
+}) {
+  return (
+    <section className="workflow-panel" id={table.id ?? table.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+      role={tabbed ? "tabpanel" : undefined} aria-labelledby={tabbed ? `tab-${table.id}` : undefined} hidden={hidden}>
+      <h2>{table.title}</h2>
+      {!table.rows.length ? <p>No entries yet.</p> : (
+        <div className="workflow-table-scroll" role="region" aria-label={table.title} tabIndex={0}>
+          <table>
+            <thead><tr>{table.columns.map(column => <th key={column} scope="col">{column}</th>)}
+              {table.rows.some(row => row.actions?.length) && <th scope="col">Actions</th>}
+            </tr></thead>
+            <tbody>{table.rows.map((row, index) => <tr key={row.actions?.[0]?.url ?? index}>
+              {row.values.map((value, position) => <td key={position}>{value}</td>)}
+              {row.actions && <td><div className="workflow-actions">{row.actions.map(action =>
+                <Action key={action.url} action={action} submit={submit} busy={busy} />)}</div></td>}
+            </tr>)}</tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function DashboardTables({ tables, busy, submit }: { tables: Table[]; busy: boolean; submit: SubmitAction }) {
+  const [selected, setSelected] = useState(() => {
+    const hash = typeof window === "undefined" ? "" : window.location.hash.slice(1);
+    return tables.find(table => table.id === hash)?.id ?? tables[0]?.id;
+  });
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function move(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const targets: Record<string, number> = {
+      ArrowLeft: (index - 1 + tables.length) % tables.length,
+      ArrowRight: (index + 1) % tables.length, Home: 0, End: tables.length - 1,
+    };
+    const next = targets[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setSelected(tables[next].id);
+    buttons.current[next]?.focus();
+  }
+
+  return <>
+    <div className="dashboard-tabs" role="tablist" aria-label="Recruiter dashboard">
+      {tables.map((table, index) => <button key={table.id} type="button" role="tab" id={`tab-${table.id}`}
+        ref={element => { buttons.current[index] = element; }} aria-controls={table.id}
+        aria-selected={selected === table.id} tabIndex={selected === table.id ? 0 : -1}
+        onClick={() => setSelected(table.id)} onKeyDown={event => move(event, index)}>{table.title}</button>)}
+    </div>
+    {tables.map(table => <WorkflowTable key={table.id} table={table} submit={submit} busy={busy}
+      tabbed hidden={selected !== table.id} />)}
+  </>;
+}
+
 export default function Workflow({ path, account }: { path: string; account: boolean }) {
   const [page, setPage] = useState<WorkflowPage>();
   const [errors, setErrors] = useTimedFeedback<string[]>([]);
   const [accountErrors, setAccountErrors] = useTimedFeedback<Errors>({});
+  const [message, setMessage] = useTimedFeedback("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -138,9 +208,15 @@ export default function Workflow({ path, account }: { path: string; account: boo
     setBusy(true);
     setErrors([]);
     setAccountErrors({});
+    setMessage("");
     try {
       const result = await request(action?.url ?? path + window.location.search, body);
       if (!result) return;
+      if (action?.jobActive !== undefined && result.tableTabs) {
+        setPage(result as WorkflowPage);
+        setMessage(result.message ?? "");
+        return;
+      }
       if (account && result.forms?.[0]) {
         const { fields, errors: generalErrors } = result.forms[0];
         const issues: Errors = Object.fromEntries(fields.map(field => [field.name, field.errors]));
@@ -204,31 +280,15 @@ export default function Workflow({ path, account }: { path: string; account: boo
         {errors.length > 0 && <div ref={feedbackRef} tabIndex={-1} className="account-error" role="alert"><ul>
           {errors.map((error) => <li key={error}>{error}</li>)}
         </ul></div>}
+        {message && <p className="contact-success" role="status">{message}</p>}
         {page?.actions && <div className="workflow-actions">
           {page.actions.map((action) => <Action key={action.url} action={action} submit={submit} busy={busy} />)}
         </div>}
         {page?.facts && <dl className="workflow-panel workflow-facts">
           {page.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>}
-        {page?.tables?.map((table) => (
-          <section className="workflow-panel" id={table.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")} key={table.title}>
-            <h2>{table.title}</h2>
-            {!table.rows.length ? <p>No entries yet.</p> : (
-              <div className="workflow-table-scroll" role="region" aria-label={table.title} tabIndex={0}>
-                <table>
-                  <thead><tr>{table.columns.map((column) => <th key={column} scope="col">{column}</th>)}
-                    {table.rows.some((row) => row.actions?.length) && <th scope="col">Actions</th>}
-                  </tr></thead>
-                  <tbody>{table.rows.map((row, index) => <tr key={index}>
-                    {row.values.map((value, position) => <td key={position}>{value}</td>)}
-                    {row.actions && <td><div className="workflow-actions">{row.actions.map((action) =>
-                      <Action key={action.url} action={action} submit={submit} busy={busy} />)}</div></td>}
-                  </tr>)}</tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        ))}
+        {page?.tables && (page.tableTabs ? <DashboardTables tables={page.tables} submit={submit} busy={busy} />
+          : page.tables.map(table => <WorkflowTable key={table.id ?? table.title} table={table} submit={submit} busy={busy} />))}
         {page?.forms?.map((form, index) => <SubmitForm key={index} form={form} submit={submit} busy={busy} />)}
       </div>
     </main>

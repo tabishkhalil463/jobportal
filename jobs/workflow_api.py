@@ -40,7 +40,7 @@ def field_schema(field):
         "value": model_id,
         "errors": [str(message) for message in field.errors],
         "help": str(field.help_text or ""),
-        "attrs": {key: widget.attrs[key] for key in ("min", "max", "step", "accept", "autocomplete", "maxlength") if key in widget.attrs},
+        "attrs": {key: widget.attrs[key] for key in ("min", "max", "step", "accept", "autocomplete", "maxlength", "placeholder") if key in widget.attrs},
     }
     if isinstance(widget, forms.Select):
         result["options"] = [
@@ -111,25 +111,32 @@ def application_row(application, recruiter):
 def dashboard_page(context):
     recruiter = context["role"] == "recruiter"
     tables = [{
-        "title": "Applications received" if recruiter else "Your applications",
+        "title": "Applications Received" if recruiter else "Your applications",
+        "id": "applications-received" if recruiter else "your-applications",
         "columns": ["Role", "Candidate" if recruiter else "Company", "Status", "Applied"],
         "rows": [application_row(item, recruiter) for item in context["applications"]],
     }]
     actions = [action("Browse jobs", reverse("job_list"))]
     if recruiter:
-        tables.insert(0, {
-            "title": "Your open listings",
-            "columns": ["Role", "Company", "Location"],
-            "rows": [{
-                "values": [job.title, job.company, job.location],
-                "actions": [
-                    action("View listing", reverse("job_detail", args=[job.public_key])),
-                    action("Edit", reverse("edit_job", args=[job.public_key])),
-                ],
-            } for job in context["jobs"]],
-        })
+        for index, (title, table_id, jobs) in enumerate((
+            ("Active Jobs", "your-open-listings", context["jobs"]),
+            ("Inactive Jobs", "inactive-listings", context["inactive_jobs"]),
+        )):
+            tables.insert(index, {
+                "id": table_id, "title": title, "columns": ["Role", "Company", "Location"],
+                "rows": [{
+                    "values": [job.title, job.company, job.location],
+                    "actions": [
+                        action("View listing", reverse("job_detail", args=[job.public_key])),
+                        action("Edit", reverse("edit_job", args=[job.public_key])),
+                        action(f"Active listing: {job.title}", reverse("set_job_active", args=[job.public_key]),
+                               "POST", jobActive=job.is_active),
+                    ],
+                } for job in jobs],
+            })
         actions = [action("Post a job", reverse("post_job"))]
-    return page("Recruiter dashboard" if recruiter else "Candidate dashboard", tables=tables, actions=actions)
+    return page("Recruiter dashboard" if recruiter else "Candidate dashboard", tables=tables, actions=actions,
+                tableTabs=recruiter, message=context.get("status_message", ""))
 
 
 def application_page(application, recruiter):
@@ -288,7 +295,7 @@ RESET_COMPLETE = {
     "password_reset_complete": ("Password updated", "You can now sign in with your new password."),
 }
 WORKFLOW_ROUTES = {
-    "dashboard", "profile", "post_job", "edit_job", "delete_job", "apply_job",
+    "dashboard", "profile", "post_job", "edit_job", "delete_job", "set_job_active", "apply_job",
     "withdraw_application", "view_application", "view_application_details", "update_application_status",
     "profile_education_list", "profile_education_add", "profile_education_edit", "profile_education_delete",
     "profile_work_list", "profile_work_add", "profile_work_edit", "profile_work_delete",

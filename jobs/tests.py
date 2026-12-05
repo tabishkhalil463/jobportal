@@ -392,6 +392,49 @@ class HiringWorkflowTests(TestCase):
             self.assertEqual(LegalAcceptance.objects.get(user=self.candidate, **CURRENT_VERSIONS).terms_accepted_at, accepted_at)
             self.assertTrue(LegalAcceptance.objects.filter(pk=previous.pk, terms_version="old").exists())
 
+    @override_settings(JOB_NOTIFICATIONS_ENABLED=False)
+    def test_recruiter_controls_listing_visibility_and_keeps_applications(self):
+        base = "/api/v1/workflow"
+        self.client.force_login(self.recruiter)
+        posting = self.client.get(f"{base}/post/").json()["forms"][0]["fields"]
+        fields = {field["name"]: field for field in posting}
+        self.assertEqual(fields["location"]["kind"], "text")
+        self.assertEqual(fields["is_active"]["kind"], "checkbox")
+        self.assertIs(fields["is_active"]["value"], True)
+        created = self.client.post(f"{base}/post/", {
+            **self.job_data, "title": "Draft role", "location": "Dublin, Ireland", "is_active": "false",
+        })
+        self.assertEqual(created.json()["redirect"], "/dashboard/?tab=inactive#inactive-listings")
+        job = Job.objects.get(title="Draft role")
+        self.assertEqual(job.location, "Dublin, Ireland")
+        self.assertFalse(job.is_active)
+        application_data = CandidateApplication.objects.create(
+            applicant=self.candidate, first_name="Test", email="candidate@example.test",
+        )
+        application = JobApplication.objects.create(job=job, candidate_application=application_data)
+        public = Client()
+        directory = reverse("public_jobs_api")
+        self.assertEqual(public.get(directory, {"keyword": job.title}).json()["count"], 0)
+        toggle = base + reverse("set_job_active", args=[job.public_key])
+        self.assertEqual(public.post(toggle, {"active": "true"}).status_code, 401)
+        other = Client()
+        other.force_login(self.other_recruiter)
+        self.assertEqual(other.post(toggle, {"active": "true"}).status_code, 404)
+        other.force_login(self.candidate)
+        self.assertEqual(other.post(toggle, {"active": "true"}).status_code, 403)
+        self.assertEqual(self.client.post(toggle, {"active": "invalid"}).status_code, 400)
+        result = self.client.post(toggle, {"active": "true"}).json()
+        self.assertEqual([table["title"] for table in result["tables"]], [
+            "Active Jobs", "Inactive Jobs", "Applications Received",
+        ])
+        self.assertIn(job.title, [row["values"][0] for row in result["tables"][0]["rows"]])
+        self.assertEqual(public.get(directory, {"keyword": job.title}).json()["count"], 1)
+        result = self.client.post(toggle, {"active": "false"}).json()
+        self.assertIn(job.title, [row["values"][0] for row in result["tables"][1]["rows"]])
+        self.assertIn(job.title, [row["values"][0] for row in result["tables"][2]["rows"]])
+        self.assertTrue(JobApplication.objects.filter(pk=application.pk).exists())
+        self.assertEqual(public.get(directory, {"keyword": job.title}).json()["count"], 0)
+
     def test_signed_out_job_post_redirects_to_login(self):
         post_url = reverse("post_job")
         self.assertRedirects(self.client.get(post_url), f"{reverse('login')}?next={post_url}")

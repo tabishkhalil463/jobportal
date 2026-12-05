@@ -76,56 +76,6 @@ MAJORS = [
     ('Other', 'Other'),
 ]
 
-PAKISTAN_CITIES_FULL = [
-    ('', 'Select a city'),
-    ('Karachi, Sindh, Pakistan', 'Karachi, Sindh, Pakistan'),
-    ('Lahore, Punjab, Pakistan', 'Lahore, Punjab, Pakistan'),
-    ('Islamabad, Islamabad Capital Territory, Pakistan', 'Islamabad, Islamabad Capital Territory, Pakistan'),
-    ('Rawalpindi, Punjab, Pakistan', 'Rawalpindi, Punjab, Pakistan'),
-    ('Faisalabad, Punjab, Pakistan', 'Faisalabad, Punjab, Pakistan'),
-    ('Multan, Punjab, Pakistan', 'Multan, Punjab, Pakistan'),
-    ('Peshawar, Khyber Pakhtunkhwa, Pakistan', 'Peshawar, Khyber Pakhtunkhwa, Pakistan'),
-    ('Quetta, Balochistan, Pakistan', 'Quetta, Balochistan, Pakistan'),
-    ('Sialkot, Punjab, Pakistan', 'Sialkot, Punjab, Pakistan'),
-    ('Gujranwala, Punjab, Pakistan', 'Gujranwala, Punjab, Pakistan'),
-    ('Hyderabad, Sindh, Pakistan', 'Hyderabad, Sindh, Pakistan'),
-    ('Sargodha, Punjab, Pakistan', 'Sargodha, Punjab, Pakistan'),
-    ('Bahawalpur, Punjab, Pakistan', 'Bahawalpur, Punjab, Pakistan'),
-    ('Sukkur, Sindh, Pakistan', 'Sukkur, Sindh, Pakistan'),
-    ('Larkana, Sindh, Pakistan', 'Larkana, Sindh, Pakistan'),
-    ('Sheikhupura, Punjab, Pakistan', 'Sheikhupura, Punjab, Pakistan'),
-    ('Jhang, Punjab, Pakistan', 'Jhang, Punjab, Pakistan'),
-    ('Rahim Yar Khan, Punjab, Pakistan', 'Rahim Yar Khan, Punjab, Pakistan'),
-    ('Mardan, Khyber Pakhtunkhwa, Pakistan', 'Mardan, Khyber Pakhtunkhwa, Pakistan'),
-    ('Kasur, Punjab, Pakistan', 'Kasur, Punjab, Pakistan'),
-    ('Sahiwal, Punjab, Pakistan', 'Sahiwal, Punjab, Pakistan'),
-    ('Okara, Punjab, Pakistan', 'Okara, Punjab, Pakistan'),
-    ('Wah Cantt, Punjab, Pakistan', 'Wah Cantt, Punjab, Pakistan'),
-    ('Dera Ghazi Khan, Punjab, Pakistan', 'Dera Ghazi Khan, Punjab, Pakistan'),
-    ('Mirpur Khas, Sindh, Pakistan', 'Mirpur Khas, Sindh, Pakistan'),
-    ('Nawabshah, Sindh, Pakistan', 'Nawabshah, Sindh, Pakistan'),
-    ('Mingora, Khyber Pakhtunkhwa, Pakistan', 'Mingora, Khyber Pakhtunkhwa, Pakistan'),
-    ('Chiniot, Punjab, Pakistan', 'Chiniot, Punjab, Pakistan'),
-    ('Kamoke, Punjab, Pakistan', 'Kamoke, Punjab, Pakistan'),
-    ('Mandi Bahauddin, Punjab, Pakistan', 'Mandi Bahauddin, Punjab, Pakistan'),
-    ('Jhelum, Punjab, Pakistan', 'Jhelum, Punjab, Pakistan'),
-    ('Khanewal, Punjab, Pakistan', 'Khanewal, Punjab, Pakistan'),
-    ('Hafizabad, Punjab, Pakistan', 'Hafizabad, Punjab, Pakistan'),
-    ('Kohat, Khyber Pakhtunkhwa, Pakistan', 'Kohat, Khyber Pakhtunkhwa, Pakistan'),
-    ('Jacobabad, Sindh, Pakistan', 'Jacobabad, Sindh, Pakistan'),
-    ('Shikarpur, Sindh, Pakistan', 'Shikarpur, Sindh, Pakistan'),
-    ('Muzaffargarh, Punjab, Pakistan', 'Muzaffargarh, Punjab, Pakistan'),
-    ('Khanpur, Punjab, Pakistan', 'Khanpur, Punjab, Pakistan'),
-    ('Gojra, Punjab, Pakistan', 'Gojra, Punjab, Pakistan'),
-    ('Bahawalnagar, Punjab, Pakistan', 'Bahawalnagar, Punjab, Pakistan'),
-    ('Abbottabad, Khyber Pakhtunkhwa, Pakistan', 'Abbottabad, Khyber Pakhtunkhwa, Pakistan'),
-    ('Lahore, Pakistan', 'Lahore, Pakistan'),
-    ('Karachi, Pakistan', 'Karachi, Pakistan'),
-    ('Lahore', 'Lahore'),
-    ('Karachi', 'Karachi'),
-    ('Other', 'Other'),
-]
-
 IT_SKILLS = [
     ('Python', 'Python'),
     ('Java', 'Java'),
@@ -149,12 +99,12 @@ IT_SKILLS = [
 class JobForm(forms.ModelForm):
     category = forms.ModelChoiceField(queryset=JobCategory.objects.all(), to_field_name="public_id")
     salary_amount = forms.DecimalField(max_digits=14, decimal_places=2, min_value=0, required=False, label="Salary amount for filtering")
-    location = forms.ChoiceField(choices=PAKISTAN_CITIES_FULL, required=True, widget=forms.Select(attrs={'class': 'form-control'}))
     class Meta:
         model = Job
         fields = ['title', 'company', 'company_description', 'location', 'department', 'category', 'salary', 'currency',
-                 'description', 'requirements', 'job_type', 'workplace', 'experience_level', 'salary_amount']
-        labels = {'company_description': 'About the company'}
+                 'description', 'requirements', 'job_type', 'workplace', 'experience_level', 'salary_amount', 'is_active']
+        labels = {'company_description': 'About the company', 'is_active': 'Active listing'}
+        help_texts = {'is_active': 'Active listings appear in Browse jobs. Inactive listings stay in your dashboard.'}
         widgets = {
             'title': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -165,6 +115,8 @@ class JobForm(forms.ModelForm):
                 'placeholder': 'Enter company name'
             }),
             'company_description': forms.Textarea(attrs={'rows': 4}),
+            'location': forms.TextInput(attrs={'placeholder': 'e.g. Lahore, Pakistan'}),
+            'is_active': forms.CheckboxInput(attrs={'role': 'switch', 'class': 'job-status-switch'}),
             'category': forms.Select(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={
                 'class': 'form-control rich-text-editor',
@@ -188,13 +140,16 @@ class JobForm(forms.ModelForm):
     
     def __init__(self, *args, **kwargs):
         super(JobForm, self).__init__(*args, **kwargs)
+        if self.is_bound and "is_active" not in self.data:
+            self.data = self.data.copy()
+            self.data["is_active"] = "true" if self.instance.is_active else "false"
         self.fields['category'].queryset = JobCategory.objects.all()  # type: ignore
         self.fields['category'].empty_label = "Select a category"
         if not JobCategory.objects.exists():  # type: ignore
             self.fields['category'].help_text = "No categories available. Please contact the administrator."
         
         for field_name, field in self.fields.items():
-            if field_name not in ['description', 'requirements']:  # Skip rich text fields
+            if field_name not in ['description', 'requirements', 'is_active']:
                 field.widget.attrs['class'] = 'form-control'
         # Only add empty option and set initial if not editing an instance
         if not self.instance or not self.instance.pk:
@@ -204,6 +159,12 @@ class JobForm(forms.ModelForm):
         else:
             # Editing: don't prepend empty, keep current value
             self.fields['currency'].choices = [c for c in self.fields['currency'].choices if c[0] != '']
+
+    def clean_is_active(self):
+        value = str(self.data.get("is_active", "")).lower()
+        if value not in {"on", "true", "false", "1", "0"}:
+            raise forms.ValidationError("Choose whether the listing is active.")
+        return value in {"on", "true", "1"}
 
 # CandidateApplicationForm: Form for candidate job applications
 class CandidateApplicationForm(forms.ModelForm):

@@ -107,7 +107,40 @@
     color: var(--teal);
     font-weight: 650;
     cursor: pointer;
+    display:inline-grid;
+    place-items:center;
+    min-width:44px;
 }
+.account-password button svg { width:1.2rem; height:1.2rem; }
+.account-password button [hidden] { display:none !important; }
+.job-status-control { display:inline-flex; align-items:center; gap:.55rem; min-height:44px; }
+input.job-status-switch,.workflow-field input.job-status-switch {
+    appearance:none;
+    position:relative;
+    display:inline-block;
+    width:2.6rem;
+    min-width:2.6rem;
+    height:1.4rem;
+    min-height:0;
+    margin:0;
+    padding:0;
+    border:1px solid var(--muted);
+    border-radius:999px;
+    background:var(--muted);
+    vertical-align:middle;
+    cursor:pointer;
+}
+input.job-status-switch::before {
+    content:"";
+    position:absolute;
+    inset:2px auto 2px 2px;
+    width:1rem;
+    border-radius:50%;
+    background:var(--paper);
+}
+input.job-status-switch:checked,.workflow-field input.job-status-switch:checked { background:var(--teal); border-color:var(--teal); }
+input.job-status-switch:checked::before { transform:translateX(1.15rem); }
+input.job-status-switch:disabled { opacity:.6; cursor:wait; }
 .account-roles { min-width: 0; margin: 0; }
 .account-role-options { display: flex; gap: .6rem; flex-wrap: wrap; }
 .account-role-options label {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AccountField } from "./account-form";
 import type { Field, Formset } from "./workflow-types";
 
 function TextHelp({ text }: { text: string }) {
@@ -14,6 +15,21 @@ export function WorkflowField({ field }: { field: Field }) {
   const errorId = field.errors.length ? `${field.name}-errors` : undefined;
   const validity = { "aria-invalid": errorId ? true : undefined, "aria-describedby": errorId };
   if (field.kind === "hidden") return <input type="hidden" name={field.name} value={value} />;
+  if (field.kind === "password") return <AccountField name={field.name} label={field.label} type="password"
+    autoComplete={String(field.attrs.autocomplete ?? "new-password")} required={field.required}
+    errors={{ [field.name]: field.errors }} />;
+  if (field.kind === "checkbox" && field.name === "is_active") return (
+    <div className="workflow-field">
+      <input type="hidden" name={field.name} value="false" />
+      <label className="job-status-control">
+        <input type="checkbox" className="job-status-switch" role="switch" name={field.name} value="true"
+          defaultChecked={field.value === true || value === "true"} {...validity} />
+        {field.label}
+      </label>
+      <TextHelp text={field.help} />
+      {errorId && <p className="workflow-error-text" id={errorId}>{field.errors.join(" ")}</p>}
+    </div>
+  );
   if (field.kind === "checkbox") return (
     <div>
       <label className="workflow-check">
@@ -40,6 +56,7 @@ export function WorkflowField({ field }: { field: Field }) {
         </select>
       ) : (
         <input id={field.name} name={field.name} type={field.kind} required={field.required} {...validity}
+          placeholder={field.attrs.placeholder ? String(field.attrs.placeholder) : undefined}
           defaultValue={field.kind === "file" ? undefined : value}
           autoComplete={String(field.attrs.autocomplete ?? (field.kind === "password" ? "new-password" : ""))}
           min={field.attrs.min} max={field.attrs.max} step={field.attrs.step}

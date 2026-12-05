@@ -157,6 +157,9 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .workflow-action-form label { display: grid; gap: .3rem; }
 .workflow-secondary { display: inline-flex; align-items: center; min-height: 44px; border: 1px solid var(--line); border-radius: .55rem; padding: .45rem .75rem; color: var(--teal); font-weight: 650; cursor: pointer; }
 .workflow-secondary:hover { background: var(--wash); }
+.dashboard-tabs { display:flex; flex-wrap:wrap; gap:.45rem; }
+.dashboard-tabs button { min-height:44px; padding:.45rem .85rem; border:1px solid var(--line); border-radius:.55rem; font-weight:650; color:var(--muted); cursor:pointer; }
+.dashboard-tabs button[aria-selected=true] { border-color:var(--teal); background:var(--wash); color:var(--teal); }
 .workflow-danger, .workflow-error-text { color: #912b3b; }
 .workflow-facts dt { color: var(--muted); font-size: .85rem; }
 .workflow-facts dd, .workflow-table-scroll td { overflow-wrap: anywhere; }

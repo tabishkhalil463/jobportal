@@ -539,19 +539,4 @@ $(function () {
         });
     }
 
-    // Add eye icon toggle to password fields in the password form
-    $('#password-form input[type="password"]').each(function() {
-        const $input = $(this);
-        // Wrap input in a relative div for positioning
-        $input.wrap('<div class="password-toggle-wrapper" style="position:relative;"></div>');
-        // Add the eye icon
-        const $icon = $('<span class="toggle-password" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;"><i class="fa fa-eye"></i></span>');
-        $input.after($icon);
-
-        $icon.on('click', function() {
-            const type = $input.attr('type') === 'password' ? 'text' : 'password';
-            $input.attr('type', type);
-            $(this).find('i').toggleClass('fa-eye fa-eye-slash');
-        });
-    });
 });
