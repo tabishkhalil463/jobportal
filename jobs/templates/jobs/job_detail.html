@@ -7,31 +7,33 @@
 
 {% block content %}
 <div class="job-detail">
-    <a class="portal-back" href="{% url 'job_list' %}">← Browse jobs</a>
+    <div class="job-detail-navigation"><a class="portal-back" href="{% url 'job_list' %}">← Browse jobs</a></div>
     <div class="job-header">
         <h1>{{ job.title }}</h1>
-        <h2>{{ job.company }} - {{ job.location }}</h2>
-        <div class="job-meta">
-            <span><i class="fas fa-clock"></i> {{ job.job_type }}</span>
-            <span><i class="fas fa-dollar-sign"></i> {{ job.currency }} {{ job.salary_display|cut:job.get_currency_display }}</span>
-            <span><i class="fas fa-tag"></i> {{ job.category.name }}</span>
-        </div>
+        <p>{{ job.company }}</p>
     </div>
     
     <div class="job-content">
-        <div class="job-description">
-            
-            <h3>Job Description</h3>
-            <div class="rich-text-content">{{ job.description|safe }}</div>
-        </div>
-        
-        <div class="job-requirements">
-           
-            <h3>Requirements</h3>
-            <div class="rich-text-content">{{ job.requirements|safe }}</div>
-        </div>
-        
-        <div class="job-actions">
+        <article>
+            <h2>About the company</h2>
+            {% if company_description %}<p>{{ company_description }}</p>
+            {% else %}<p>{{ job.company }} is the employer listed for this position.</p>{% endif %}
+            <h2>About the role</h2>
+            {{ role_description|linebreaks }}
+            <h2>Requirements</h2>
+            {% if requirements %}<ul>{% for requirement in requirements %}<li>{{ requirement }}</li>{% endfor %}</ul>
+            {% else %}<p>Requirements are unspecified.</p>{% endif %}
+        </article>
+        <aside class="job-summary" aria-labelledby="job-summary-heading">
+            <h2 id="job-summary-heading">Job information</h2>
+            <dl>
+                <dt>Salary</dt><dd>{{ job.currency }} {{ job.salary }}</dd>
+                <dt>Work mode</dt><dd>{{ job.get_workplace_display|default:"Unspecified" }}</dd>
+                <dt>Experience</dt><dd>{{ job.get_experience_level_display|default:"Unspecified" }}</dd>
+                <dt>Department</dt><dd>{{ job.department|default:"Unspecified" }}</dd>
+                <dt>Location</dt><dd>{{ job.location|default:"Unspecified" }}</dd>
+            </dl>
+            <div class="job-actions">
           
             {% if user.is_authenticated %}
                 {% if user.userprofile.role == 'recruiter' and user == job.employer %}
@@ -46,7 +48,8 @@
             {% else %}
                 <a href="{% url 'login' %}" class="btn btn-primary" style="background:#22336b; color:#fff; border:2px solid #22336b; font-weight:600; border-radius:8px; padding:0.5rem 1.5rem;">Login to Apply</a>
             {% endif %}
-        </div>
+            </div>
+        </aside>
     </div>
     
     <div class="job-footer">

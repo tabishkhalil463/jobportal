@@ -1,6 +1,5 @@
 import uuid
 from html import unescape
-import re
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -33,6 +32,7 @@ from .forms import PublicModelFormSet
 from .models import SavedJob, Company
 from django.views.decorators.http import require_http_methods
 from .legal import DOCUMENTS, LegalAcceptanceForm, renewal_requested
+from .listing_content import listing_text, requirement_items
 
 
 @require_http_methods(["GET", "POST"])
@@ -134,22 +134,23 @@ def job_detail_api(request, job_id):
     if not job.is_active and not can_manage:
         return JsonResponse({"detail": "Job not found."}, status=404)
 
-    def description_text(value):
-        with_breaks = re.sub(r"</(?:p|div|li|h[1-6])\s*>|<br\s*/?>", "\n", value, flags=re.I)
-        return unescape(strip_tags(with_breaks)).strip()
-
     return JsonResponse({
         "id": str(job.public_id),
         "path": reverse("job_detail", args=[job.public_key]),
         "title": job.title,
         "company": job.company,
+        "company_description": listing_text(job.company_description),
         "company_path": f"/companies/{job.company_record.public_key}/" if job.company_record else None,
         "location": job.location,
         "type": job.job_type,
         "salary": f"{job.currency} {job.salary}",
+        "workplace": job.get_workplace_display(),
+        "experience_level": job.get_experience_level_display(),
+        "department": job.department,
         "category": job.category.name,
-        "description": description_text(job.description),
-        "requirements": description_text(job.requirements),
+        "description": listing_text(job.description),
+        "requirements": listing_text(job.requirements),
+        "requirement_items": requirement_items(job.requirements),
         "posted_on": job.posted_on.date().isoformat(),
         "can_manage": can_manage,
         "can_apply": job.is_active and role == "candidate",
@@ -267,7 +268,12 @@ def job_detail(request, job_id):
     canonical = reverse("job_detail", args=[job.public_key])
     if request.path != canonical:
         return redirect(canonical, permanent=True)
-    return render(request, 'jobs/job_detail.html', {'job': job})
+    return render(request, 'jobs/job_detail.html', {
+        'job': job,
+        'company_description': listing_text(job.company_description),
+        'role_description': listing_text(job.description),
+        'requirements': requirement_items(job.requirements),
+    })
 
 # Post a new job (recruiter only)
 @login_required

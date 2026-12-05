@@ -74,6 +74,8 @@ tables in that database. In `.env`, set `DB_ENGINE=postgresql`,
 
 The demo seed adds fictional listings and can be rerun sequentially without
 duplicating them. Its sample recruiter account cannot be used to sign in.
+After applying migration `0027`, run `python manage.py seed_demo_jobs --refresh-details --target 0`
+to refresh existing demo listing text and departments without creating listings or editing recruiter postings.
 Changing the database settings does not transfer existing MySQL data.
 
 ### Run the React frontend locally
