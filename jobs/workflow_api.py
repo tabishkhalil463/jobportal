@@ -130,18 +130,20 @@ def dashboard_page(context):
             ("Inactive Jobs", "inactive-listings", context["inactive_jobs"]),
         )):
             tables.insert(index, {
-                "id": table_id, "title": title, "columns": ["Role", "Company", "Location"],
+                "id": table_id, "title": title, "columns": ["Role", "Company", "Department", "Location", "Status"],
                 "rows": [{
-                    "values": [job.title, job.company, job.location],
+                    "values": [job.title, job.company, job.department or "—", job.location],
+                    "statusAction": action(f"Active listing: {job.title}", reverse("set_job_active", args=[job.public_key]),
+                                           "POST", jobActive=job.is_active),
                     "actions": [
-                        action("View listing", reverse("job_detail", args=[job.public_key])),
-                        action("Edit", reverse("edit_job", args=[job.public_key])),
-                        action(f"Active listing: {job.title}", reverse("set_job_active", args=[job.public_key]),
-                               "POST", jobActive=job.is_active),
+                        action("View listing", reverse("job_detail", args=[job.public_key]), icon="view"),
+                        action("Edit", reverse("edit_job", args=[job.public_key]), icon="edit"),
+                        action("Delete job", reverse("delete_job", args=[job.public_key]), "POST",
+                               icon="delete", confirm=f'Delete "{job.title}"? This cannot be undone.'),
                     ],
                 } for job in jobs],
             })
-        actions = [action("Post a job", reverse("post_job"))]
+        actions = []
     return page("Recruiter dashboard" if recruiter else "Candidate dashboard", tables=tables, actions=actions,
                 tableTabs=recruiter, message=context.get("status_message", ""))
 

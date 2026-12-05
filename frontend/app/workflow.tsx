@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { Eye, Pencil, Trash2 } from "lucide-react";
+import Swal from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { WorkflowField, WorkflowFormset } from "./workflow-fields";
 import { AccountField, AccountFormError, focusFirstError, newPasswordErrors, type Errors } from "./account-form";
@@ -80,7 +83,8 @@ function Action({ action, busy, submit }: {
   busy: boolean;
   submit: (event: FormEvent<HTMLFormElement>, action: WorkflowAction) => void;
 }) {
-  if (action.method === "GET" && !action.download) return <Link className="workflow-secondary" href={action.url}>{action.label}</Link>;
+  const Icon = action.icon === "view" ? Eye : action.icon === "edit" ? Pencil : Trash2;
+  if (action.method === "GET" && !action.download) return <Link className={action.icon ? "workflow-secondary dashboard-icon-action" : "workflow-secondary"} href={action.url} aria-label={action.label} title={action.label}>{action.icon ? <Icon size={19} aria-hidden="true" /> : action.label}</Link>;
   if (action.method === "GET") return (
     <a className="workflow-secondary" href={action.url} download={action.download || undefined}>{action.label}</a>
   );
@@ -99,7 +103,7 @@ function Action({ action, busy, submit }: {
       {action.options && <label>Status <select name="status" defaultValue={action.value}>
         {action.options.map((option) => <option key={option} value={option}>{option}</option>)}
       </select></label>}
-      <button type="submit" className={action.confirm ? "workflow-secondary workflow-danger" : "primary"} disabled={busy}>{action.label}</button>
+      <button type="submit" aria-label={action.label} title={action.label} className={action.icon ? "workflow-secondary dashboard-icon-action" : action.confirm ? "workflow-secondary workflow-danger" : "primary"} disabled={busy}>{action.icon ? <Icon size={19} aria-hidden="true" /> : action.label}</button>
     </form>
   );
 }
@@ -122,6 +126,7 @@ function WorkflowTable({ table, busy, submit, tabbed, hidden }: {
             </tr></thead>
             <tbody>{table.rows.map((row, index) => <tr key={row.actions?.[0]?.url ?? index}>
               {row.values.map((value, position) => <td key={position}>{value}</td>)}
+              {row.statusAction && <td><Action action={row.statusAction} submit={submit} busy={busy} /></td>}
               {row.actions && <td><div className="workflow-actions">{row.actions.map(action =>
                 <Action key={action.url} action={action} submit={submit} busy={busy} />)}</div></td>}
             </tr>)}</tbody>
@@ -197,9 +202,15 @@ export default function Workflow({ path, account }: { path: string; account: boo
 
   async function submit(event: FormEvent<HTMLFormElement>, action?: WorkflowAction) {
     event.preventDefault();
-    if (busy || (action?.confirm && !window.confirm(action.confirm))) return;
+    if (busy) return;
     const element = event.currentTarget;
     const body = new FormData(element);
+    if (action?.confirm) {
+      const result = await Swal.fire({ title: "Are you sure?", text: action.confirm, icon: "warning",
+        showCancelButton: true, confirmButtonText: "Yes", cancelButtonText: "No", focusCancel: true,
+        confirmButtonColor: getComputedStyle(document.documentElement).getPropertyValue("--teal").trim() });
+      if (!result.isConfirmed) return;
+    }
     if (account && body.has("new_password1")) {
       const issues = newPasswordErrors(body, "new_password1", "new_password2");
       if (Object.keys(issues).length) {
