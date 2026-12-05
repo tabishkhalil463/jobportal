@@ -531,6 +531,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 @media(max-width:440px) { .profile-phone-fields { grid-template-columns:minmax(0,1fr); } }
 .job-post-page .jp-width { max-width:60rem; }
 .job-apply-page .jp-page-hero { border-bottom:0; }
+.job-apply-page .workflow-content { padding-top:.25rem; }
 .job-post-page .jp-page-hero { padding-block:1.5rem; border:0; }
 .job-post-page .workflow-content { padding-top:0; }
 .job-post-form section + section { border-top:1px solid var(--line); padding-top:1.3rem; margin-top:.3rem; }
