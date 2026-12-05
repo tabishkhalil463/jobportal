@@ -104,7 +104,6 @@ class JobForm(forms.ModelForm):
         fields = ['title', 'company', 'company_description', 'location', 'department', 'category', 'salary', 'currency',
                  'description', 'requirements', 'job_type', 'workplace', 'experience_level', 'salary_amount', 'is_active']
         labels = {'company_description': 'About the company', 'is_active': 'Active listing'}
-        help_texts = {'is_active': 'Active listings appear in Browse jobs. Inactive listings stay in your dashboard.'}
         widgets = {
             'title': forms.TextInput(attrs={
                 'class': 'form-control',
