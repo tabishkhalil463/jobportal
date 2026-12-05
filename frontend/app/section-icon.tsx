@@ -6,6 +6,10 @@ export default function SectionIcon({ name }: { name: string }) {
   else if (key === "settings") shape = <><path d="M4 6h16M4 12h16M4 18h16" /><path d="M9 3v6m6 0v6m-6 0v6" /></>;
   else if (key === "saved") shape = <path d="M6 3h12v18l-6-4-6 4Z" />;
   else if (key === "lock") shape = <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" /></>;
+  else if (key === "more") shape = <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>;
+  else if (key === "edit") shape = <><path d="m14 6 4 4M4 16l-1 5 5-1L21 7l-4-4Z" /></>;
+  else if (key === "upload") shape = <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" />;
+  else if (key === "delete") shape = <><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" /></>;
   else if (key === "conversation") shape = <path d="M4 4h9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7l-5 4V6a2 2 0 0 1 2-2Zm6 12v1a2 2 0 0 0 2 2h5l5 3V11a2 2 0 0 0-2-2h-2" />;
   else if (/people|human|candidates/.test(key)) shape = <><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 4a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5" /></>;
   else if (/categor/.test(key)) shape = <>{[4,14].flatMap(x => [4,14].map(y => <rect key={x+y} x={x} y={y} width="6" height="6" rx="2" />))}</>;

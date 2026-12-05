@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import ProfileAvatar from "./profile-avatar";
+import SectionIcon from "./section-icon";
 import { useTimedFeedback } from "./timed-feedback";
 
 const endpoint = "/api/v1/profile/photo/";
@@ -25,11 +26,14 @@ export default function ProfilePhotoEditor({ photo, onChange }: {
   const [zoom, setZoom] = useState(1);
   const [position, setPosition] = useState<Point>(midpoint);
   const [busy, setBusy] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [error, setError] = useTimedFeedback("");
   const [notice, setNotice] = useTimedFeedback("");
   const chooser = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const image = useRef<HTMLImageElement>(null);
+  const avatarActions = useRef<HTMLDivElement>(null);
+  const actionTrigger = useRef<HTMLButtonElement>(null);
   const drag = useRef<(Point & { start: Point }) | null>(null);
   const crop = dimensions ? cropRegion(dimensions, zoom, position) : undefined;
 
@@ -38,6 +42,25 @@ export default function ProfilePhotoEditor({ photo, onChange }: {
     dialog.current?.showModal();
     return () => URL.revokeObjectURL(source.url);
   }, [source]);
+
+  useEffect(() => {
+    if (!actionsOpen) return;
+    function closeOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !avatarActions.current?.contains(event.target)) setActionsOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [actionsOpen]);
+
+  function closeActions() {
+    setActionsOpen(false);
+    actionTrigger.current?.focus();
+  }
+
+  function pickPhoto() {
+    closeActions();
+    chooser.current?.click();
+  }
 
   function choose(file: Blob) {
     setError("");
@@ -111,19 +134,33 @@ export default function ProfilePhotoEditor({ photo, onChange }: {
   }
 
   return <div className="profile-photo-editor">
-    <ProfileAvatar src={photo} />
+    <div className="profile-photo-avatar" ref={avatarActions}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false); }}
+      onKeyDown={event => {
+        if (actionsOpen && event.key === "Escape") {
+          event.preventDefault();
+          closeActions();
+        }
+      }}>
+      <ProfileAvatar src={photo} />
+      <button className="profile-photo-trigger" ref={actionTrigger} type="button" aria-label="Photo options"
+        aria-expanded={actionsOpen} aria-controls={actionsOpen ? "profile-photo-options" : undefined}
+        disabled={busy} onClick={() => setActionsOpen(!actionsOpen)}>
+        <span><SectionIcon name={photo ? "more" : "upload"} /></span>
+      </button>
+      {actionsOpen && <ul className="profile-photo-options" id="profile-photo-options" aria-label="Photo options">
+        {photo && <li><button type="button" onClick={() => { closeActions(); void edit(); }}>
+          <SectionIcon name="edit" />Edit</button></li>}
+        <li><button type="button" onClick={pickPhoto}><SectionIcon name="upload" />{photo ? "Replace" : "Add photo"}</button></li>
+        {photo && <li><button type="button" className="profile-photo-delete" onClick={() => { closeActions(); void update(true); }}>
+          <SectionIcon name="delete" />Delete</button></li>}
+      </ul>}
+    </div>
     <input ref={chooser} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event => {
       const file = event.target.files?.[0];
       if (file) choose(file);
       event.target.value = "";
     }} />
-    <div className="profile-photo-actions">
-      <button type="button" disabled={busy} onClick={() => chooser.current?.click()}>{photo ? "Replace photo" : "Add photo"}</button>
-      {photo && <>
-        <button type="button" disabled={busy} onClick={edit}>Edit crop</button>
-        <button type="button" disabled={busy} onClick={() => update(true)}>Remove photo</button>
-      </>}
-    </div>
     {!source && error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {source && <dialog className="profile-photo-dialog" ref={dialog} aria-labelledby="photo-crop-heading"
