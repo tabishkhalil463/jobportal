@@ -27,9 +27,9 @@
 .account-legal input { width:1.2rem; height:1.2rem; margin-top:.2rem; }
 .account-legal .errorlist { grid-column:2; }
 .account-legal a, .jp-legal a { text-decoration:underline; }
-.jp-legal { max-width:70ch; margin-inline:auto; padding-block:1.5rem; }
-.jp-legal section { margin-top:1.5rem; scroll-margin-top:1rem; }
-.jp-legal section > p { text-align:justify; hyphens:auto; }
+.jp-legal { max-width:49rem; margin-inline:auto; padding-block:1.5rem; }
+.jp-legal section { margin-top:1.8rem; scroll-margin-top:5.5rem; }
+.jp-legal section > p { margin:0 0 .75rem; text-align:left; hyphens:none; overflow-wrap:break-word; }
 
 .portal .main-content { flex: 1 0 auto; }
 .portal .alert-error { color: #782331; background: #fce9eb; border-color: #e9bdc4; }

@@ -21,8 +21,8 @@ export function FooterGroup({ title, children }: { title: string; children: Reac
   </nav>;
 }
 
-export function BackToTop() {
-  return <button className="footer-top" type="button" aria-label="Back to top" title="Back to top" onClick={() => {
+export function BackToTop({ className = "footer-top" }: { className?: string } = {}) {
+  return <button className={className} type="button" aria-label="Back to top" title="Back to top" onClick={() => {
     const target = document.querySelector<HTMLElement>(".jp-header .jp-brand");
     target?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
