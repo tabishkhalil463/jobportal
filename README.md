@@ -58,6 +58,14 @@ registration welcome email. For a demo with all outgoing email disabled, also
 set `EMAIL_BACKEND=django.core.mail.backends.dummy.EmailBackend` so password-reset
 requests do not send email.
 
+For live deployment with only password-reset and Contact Us emails enabled, set
+`JOB_NOTIFICATIONS_ENABLED=false`,
+`EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`,
+`CONTACT_EMAIL_ENABLED=true`, and `CONTACT_RECIPIENT_EMAIL` to your contact inbox.
+Configure the SMTP settings listed above and set `PORTAL_PUBLIC_ORIGIN` to the
+HTTPS frontend URL. Leave `CONTACT_EMAIL_BACKEND` unset to use the same SMTP
+backend for both email flows. These flows do not require Celery or Redis workers.
+
 ### Start with a new PostgreSQL database
 
 Create an empty database and a PostgreSQL login with permission to create
