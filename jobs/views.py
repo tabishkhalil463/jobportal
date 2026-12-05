@@ -459,7 +459,8 @@ def apply_job(request, job_id):
                 subject=f'Application Submitted for {job.title}',
                 to_email=request.user.email,
                 template='jobs/emails/application_submitted.html',
-                context={'user': request.user, 'job': job}
+                context={'user': request.user, 'job': job},
+                background=True,
             )
 
             # Keep applicant information in the signed-in recruiter workflow.
@@ -470,7 +471,8 @@ def apply_job(request, job_id):
                 context={
                     'recruiter': job.employer,
                     'job': job,
-                }
+                },
+                background=True,
             )
 
             return JsonResponse({
