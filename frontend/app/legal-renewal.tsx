@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { LegalAcceptanceFields } from "./legal-acceptance";
+import { TimedNotice, useTimedFeedback } from "./timed-feedback";
 
 export default function LegalRenewal() {
   const router = useRouter();
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [errors, setErrors] = useTimedFeedback<Record<string, string[]>>({});
   const [pending, setPending] = useState(false);
   const [complete, setComplete] = useState(false);
 
@@ -43,7 +44,7 @@ export default function LegalRenewal() {
       <h2 id="renewal-heading">Accept the updated terms</h2>
       {complete ? (
         <>
-          <p role="status">Your acceptance has been saved.</p>
+          <TimedNotice role="status">Your acceptance has been saved.</TimedNotice>
           <button type="button" className="primary" onClick={() => router.refresh()}>Done</button>
         </>
       ) : (

@@ -537,8 +537,8 @@ $(function () {
                     // Show success message before redirect
                     $('<div class="alert alert-success text-center" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;">Application form submitted successfully!</div>')
                         .appendTo('body')
-                        .delay(1500)
-                        .fadeOut(500, function() { $(this).remove(); window.location.href = response.redirect_url; });
+                        .delay(5000)
+                        .fadeOut(0, function() { $(this).remove(); window.location.href = response.redirect_url; });
                 } else {
                     displayFormErrors(response.errors);
                 }

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { LegalAcceptanceFields } from "./legal-acceptance";
+import { useTimedFeedback } from "./timed-feedback";
+import SectionIcon from "./section-icon";
 
 import { useState, type FormEvent } from "react";
 
@@ -27,19 +29,22 @@ export function newPasswordErrors(form: FormData, first: string, second: string)
 
 export function focusFirstError(form: HTMLFormElement, errors: Errors) {
   requestAnimationFrame(() => {
-    const input = Array.from(form.querySelectorAll<HTMLInputElement>("input:not([type=hidden])"))
+    const input = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+      "input:not([type=hidden]), select, textarea",
+    ))
       .find(input => errors[input.name]?.length);
     (input ?? form.querySelector<HTMLElement>(".account-error"))?.focus();
   });
 }
 
-export function AccountField({ name, label, type = "text", autoComplete, errors, maxLength }: {
+export function AccountField({ name, label, type = "text", autoComplete, errors, maxLength, required = true }: {
   name: string;
   label: string;
   type?: "text" | "email" | "password";
   autoComplete: string;
   errors: Errors;
   maxLength?: number;
+  required?: boolean;
 }) {
   const [show, setShow] = useState(false);
   const issues = errors[name];
@@ -48,13 +53,13 @@ export function AccountField({ name, label, type = "text", autoComplete, errors,
       <label htmlFor={name}>{label}</label>
       <div className={type === "password" ? "account-password" : undefined}>
         <input id={name} name={name} type={show ? "text" : type}
-          autoComplete={autoComplete} maxLength={maxLength} required
+          autoComplete={autoComplete} maxLength={maxLength} required={required}
           aria-invalid={issues?.length ? true : undefined}
           aria-describedby={issues?.length ? `${name}-errors` : undefined} />
         {type === "password" && (
           <button type="button" aria-controls={name} aria-pressed={show}
             aria-label={`${show ? "Hide" : "Show"} ${label.toLowerCase()}`}
-            onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+            onClick={() => setShow(!show)}><SectionIcon name={show ? "eye-off" : "eye"} /></button>
         )}
       </div>
       {issues?.length > 0 && <ul className="errorlist" id={`${name}-errors`}>{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
@@ -63,7 +68,7 @@ export function AccountField({ name, label, type = "text", autoComplete, errors,
 }
 
 export default function AccountForm({ mode, destination }: { mode: "login" | "register"; destination?: string }) {
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useTimedFeedback<Errors>({});
   const [pending, setPending] = useState(false);
   const registering = mode === "register";
   const title = registering ? "Create an account" : "Sign in";

@@ -5,11 +5,12 @@
       * { color: #333 !important; }
       a { color: #333 !important; text-decoration: underline !important; }
     </style>
-    <h2>Job Posted Successfully</h2>
+    <h2>Job Listing Created</h2>
     <p>Dear {{ recruiter.get_full_name|default:recruiter.username }},</p>
     <p>Your job posting has been successfully created:</p>
     <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0;">
       <h3>{{ job.title }}</h3>
+      <p><strong>Status:</strong> {{ job.is_active|yesno:"Active,Inactive" }}</p>
       <p><strong>Company:</strong> {{ job.company }}</p>
       <p><strong>Location:</strong> {{ job.location }}</p>
       <p><strong>Job Type:</strong> {{ job.job_type }}</p>
@@ -22,4 +23,4 @@
     <br>
     <p>Best regards,<br>JobPortal Team</p>
   </body>
-</html> 
+</html>

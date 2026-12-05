@@ -130,7 +130,10 @@
         <h2 class="profile-section-heading">Update/Change Password</h2>
         <form method="post" id="password-form">
             {% csrf_token %}
-            {{ password_form|crispy }}
+            {{ password_form.non_field_errors }}
+            {% for field in password_form %}
+                {% include 'jobs/account_field.html' with field=field password=True %}
+            {% endfor %}
             <div class="d-flex justify-content-end">
             <button type="submit" name="change_password" class="btn btn-warning">Change Password</button>
             </div>
@@ -143,6 +146,7 @@
 {% block extra_js %}
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="/static/js/profile.js"></script>
+<script src="{% static 'js/account-password.js' %}" defer></script>
 <script>
 $(document).ready(function() {
     // Handle file selection

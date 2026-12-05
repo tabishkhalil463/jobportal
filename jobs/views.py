@@ -1,4 +1,6 @@
 import uuid
+import logging
+from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -10,7 +12,7 @@ from django.contrib import messages
 from .models import Job, JobApplication, JobCategory, UserProfile, EducationDetail, WorkExperience
 from .forms import JobForm, CandidateApplicationForm, EducationDetailFormSet, WorkExperienceFormSet, CustomUserCreationForm, ProfileForm, EmailAuthenticationForm, ProfileEducationForm, ProfileWorkExperienceForm, ProfileEducationFormSet
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
@@ -33,6 +35,35 @@ from .models import SavedJob, Company
 from django.views.decorators.http import require_http_methods
 from .legal import DOCUMENTS, LegalAcceptanceForm, renewal_requested
 from .listing_content import listing_text, requirement_items
+from .profile_photos import photo_url
+from .rich_text import render_html, render_requirements
+
+notification_dispatcher = ThreadPoolExecutor(max_workers=2, thread_name_prefix="job-notification")
+
+
+def queue_notification(*args, **kwargs):
+    try:
+        send_email_task.apply_async(args=args, kwargs=kwargs, retry=False)
+    except Exception:
+        logging.getLogger(__name__).exception("Could not queue application notification")
+
+
+def job_card_data(job):
+    return {
+        "id": str(job.public_id),
+        "path": reverse("job_detail", args=[job.public_key]),
+        "title": job.title,
+        "company": job.company,
+        "company_path": f"/companies/{job.company_record.public_key}/" if job.company_record else None,
+        "category": job.category.name,
+        "location": job.location,
+        "type": job.job_type,
+        "workplace": job.workplace,
+        "experience_level": job.get_experience_level_display(),
+        "salary": f"{job.currency} {job.salary}",
+        "summary": " ".join(unescape(strip_tags(job.description)).split())[:360],
+        "posted_on": job.posted_on.date().isoformat(),
+    }
 
 
 @require_http_methods(["GET", "POST"])
@@ -41,19 +72,31 @@ def saved_jobs_api(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Sign in to save jobs."}, status=401)
     if request.method == "GET":
-        return JsonResponse({"ids": list(SavedJob.objects.filter(user=request.user).values_list("job__public_id", flat=True))})
+        saved_jobs = SavedJob.objects.filter(user=request.user)
+        if request.GET.get("include") == "jobs":
+            order = "pk" if request.GET.get("sort") == "oldest" else "-pk"
+            page = Paginator(saved_jobs.select_related("job__category", "job__company_record").order_by(order), 8)
+            current = page.get_page(request.GET.get("page"))
+            return JsonResponse({"jobs": [job_card_data(entry.job) if entry.job.is_active else {
+                "id": str(entry.job.public_id),
+                "title": entry.job.title,
+                "company": entry.job.company,
+                "location": entry.job.location,
+                "path": None,
+            } for entry in current], "count": page.count, "page": current.number, "pages": page.num_pages})
+        return JsonResponse({"ids": list(saved_jobs.values_list("job__public_id", flat=True))})
     try:
         job_id = uuid.UUID(request.POST.get("job_id", ""))
     except (ValueError, TypeError, AttributeError):
         return JsonResponse({"error": "Invalid job."}, status=400)
-    job = get_object_or_404(Job, public_id=job_id, is_active=True)
     saved = request.POST.get("saved")
     if saved not in {"true", "false"}:
         return JsonResponse({"error": "Specify whether to save the job."}, status=400)
     if saved == "true":
+        job = get_object_or_404(Job, public_id=job_id, is_active=True)
         SavedJob.objects.get_or_create(user=request.user, job=job)
     else:
-        SavedJob.objects.filter(user=request.user, job=job).delete()
+        SavedJob.objects.filter(user=request.user, job__public_id=job_id).delete()
     return JsonResponse({"saved": saved == "true"})
 
 
@@ -71,10 +114,14 @@ def account_login_api(request):
         return JsonResponse({"errors": dict(form.errors)}, status=400)
 
     login(request, form.cleaned_data["user"])
-    destination = request.POST.get("next", "")
-    if not destination.startswith("/") or not url_has_allowed_host_and_scheme(destination, allowed_hosts=set()):
-        destination = reverse("dashboard")
-    return JsonResponse({"redirect": destination})
+    return JsonResponse({"redirect": login_destination(request)})
+
+
+def login_destination(request):
+    destination = request.POST.get("next", request.GET.get("next", ""))
+    if destination.startswith("/") and url_has_allowed_host_and_scheme(destination, allowed_hosts=set()):
+        return destination
+    return reverse("home")
 
 
 @require_POST
@@ -85,13 +132,14 @@ def account_register_api(request):
         return JsonResponse({"errors": dict(form.errors)}, status=400)
 
     register_user(request, form)
-    return JsonResponse({"redirect": reverse("dashboard")}, status=201)
+    return JsonResponse({"redirect": reverse("home")}, status=201)
 
 
 @require_safe
 @never_cache
 def portal_viewer_api(request):
-    role = getattr(getattr(request.user, "userprofile", None), "role", None)
+    profile = getattr(request.user, "userprofile", None)
+    role = getattr(profile, "role", None)
     viewer = {
         "authenticated": request.user.is_authenticated,
         "recruiter": role == "recruiter",
@@ -99,6 +147,9 @@ def portal_viewer_api(request):
     }
     if request.user.is_authenticated and request.GET.get("include") == "contact":
         viewer["contact"] = {"name": request.user.get_full_name(), "email": request.user.email}
+    avatar = photo_url(profile)
+    if avatar:
+        viewer["photo"] = avatar
     return JsonResponse(viewer)
 
 
@@ -149,6 +200,9 @@ def job_detail_api(request, job_id):
         "department": job.department,
         "category": job.category.name,
         "description": listing_text(job.description),
+        "company_html": render_html(job.company_description),
+        "description_html": render_html(job.description),
+        "requirements_html": render_requirements(job.requirements),
         "requirements": listing_text(job.requirements),
         "requirement_items": requirement_items(job.requirements),
         "posted_on": job.posted_on.date().isoformat(),
@@ -221,24 +275,7 @@ def public_jobs_api(request):
             "candidates": UserProfile.objects.filter(role="candidate").count(),
             "categories": JobCategory.objects.count(),
         },
-        "jobs": [
-            {
-                "id": str(job.public_id),
-                "path": reverse("job_detail", args=[job.public_key]),
-                "title": job.title,
-                "company": job.company,
-                "company_path": f"/companies/{job.company_record.public_key}/" if job.company_record else None,
-                "category": job.category.name,
-                "location": job.location,
-                "type": job.job_type,
-                "workplace": job.workplace,
-                "experience_level": job.get_experience_level_display(),
-                "salary": f"{job.currency} {job.salary}",
-                "summary": " ".join(unescape(strip_tags(job.description)).split())[:360],
-                "posted_on": job.posted_on.date().isoformat(),
-            }
-            for job in page
-        ],
+        "jobs": [job_card_data(job) for job in page],
     })
 
 # Home page view: shows latest jobs and job categories
@@ -271,6 +308,9 @@ def job_detail(request, job_id):
     return render(request, 'jobs/job_detail.html', {
         'job': job,
         'company_description': listing_text(job.company_description),
+        'company_html': render_html(job.company_description),
+        'role_html': render_html(job.description),
+        'requirements_html': render_requirements(job.requirements),
         'role_description': listing_text(job.description),
         'requirements': requirement_items(job.requirements),
     })
@@ -287,7 +327,7 @@ def post_job(request):
             job = form.save(commit=False)
             job.employer = request.user
             job.save()
-            messages.success(request, 'Job posted successfully!')
+            messages.success(request, 'Job posted successfully!' if job.is_active else 'Job saved as inactive.')
             
             # Send email notification to recruiter
             send_notification_email(
@@ -302,6 +342,8 @@ def post_job(request):
                 }
             )
             
+            if not job.is_active:
+                return redirect(f"{reverse('dashboard')}?tab=inactive#inactive-listings")
             return redirect('dashboard')
     else:
         form = JobForm()
@@ -327,6 +369,25 @@ def edit_job(request, job_id):
     else:
         form = JobForm(instance=job)
     return render(request, 'jobs/edit_job.html', {'form': form, 'job': job})
+
+
+@login_required
+@require_POST
+def set_job_active(request, job_id):
+    if getattr(getattr(request.user, "userprofile", None), "role", None) != "recruiter":
+        raise PermissionDenied("Only recruiters can change listing availability.")
+    status = request.POST.get("active")
+    if status not in {"true", "false"}:
+        return JsonResponse({"error": "Choose whether the listing is active."}, status=400)
+    active = status == "true"
+    if not Job.objects.filter(public_id=job_id, employer=request.user).update(is_active=active):
+        raise Http404("Listing unavailable.")
+    message = "Listing activated." if active else "Listing made inactive."
+    if hasattr(request, "workflow_path"):
+        request.job_status_message = message
+        return dashboard(request)
+    messages.success(request, message)
+    return redirect(f"{reverse('dashboard')}?tab={'inactive' if active else 'active'}")
 
 # Delete a job (recruiter only, must be owner)
 @login_required
@@ -382,28 +443,6 @@ def apply_job(request, job_id):
                     }
                 }, status=400)
 
-            # Process the education formset
-            education_formset = EducationDetailFormSet(request.POST, prefix='education')
-            if not education_formset.is_valid():
-                return JsonResponse({
-                    'success': False,
-                    'errors': 'Invalid education data.',
-                    'details': {
-                        'education': [{'errors': form.errors} for form in education_formset]
-                    }
-                }, status=400)
-
-            # Process the work experience formset
-            work_formset = WorkExperienceFormSet(request.POST, prefix='work')
-            if not work_formset.is_valid():
-                return JsonResponse({
-                    'success': False,
-                    'errors': 'Invalid work experience data.',
-                    'details': {
-                        'work': [{'errors': form.errors} for form in work_formset]
-                    }
-                }, status=400)
-
             with transaction.atomic():
                 locked_job = Job.objects.select_for_update().filter(pk=job.pk, is_active=True).first()
                 if locked_job is None:
@@ -413,10 +452,6 @@ def apply_job(request, job_id):
                 candidate = candidate_form.save(commit=False)
                 candidate.applicant = request.user
                 candidate.save()
-                education_formset.instance = candidate
-                education_formset.save()
-                work_formset.instance = candidate
-                work_formset.save()
                 JobApplication.objects.create(job=locked_job, candidate_application=candidate)
 
             # Notify candidate
@@ -424,7 +459,8 @@ def apply_job(request, job_id):
                 subject=f'Application Submitted for {job.title}',
                 to_email=request.user.email,
                 template='jobs/emails/application_submitted.html',
-                context={'user': request.user, 'job': job}
+                context={'user': request.user, 'job': job},
+                background=True,
             )
 
             # Keep applicant information in the signed-in recruiter workflow.
@@ -435,25 +471,21 @@ def apply_job(request, job_id):
                 context={
                     'recruiter': job.employer,
                     'job': job,
-                }
+                },
+                background=True,
             )
 
-            return JsonResponse({
-                'success': True,
-                'redirect_url': reverse('home')
-            })
+            if hasattr(request, "workflow_path"):
+                return JsonResponse({'success': True, 'message': 'Your application has been submitted successfully.'})
+            return JsonResponse({'success': True, 'redirect_url': reverse('home')})
 
         else:
             # Initialize forms for GET request
             candidate_form = CandidateApplicationForm(user=request.user)
-            education_formset = EducationDetailFormSet(prefix='education')
-            work_formset = WorkExperienceFormSet(prefix='work')
 
             return render(request, 'jobs/apply_job.html', {
                 'job': job,
                 'candidate_form': candidate_form,
-                'education_formset': education_formset,
-                'work_formset': work_formset,
                 'already_applied': False
             })
 
@@ -481,17 +513,22 @@ def withdraw_application(request, application_id):
             subject=f'Application Withdrawn for {application.job.title}',
             to_email=application.job.employer.email,
             template='jobs/emails/application_withdrawn.html',
-            context={'recruiter': application.job.employer, 'job': application.job, 'candidate': candidate_app}
+            context={'recruiter': application.job.employer, 'job': application.job, 'candidate': candidate_app},
+            background=True
         )
         # Notify candidate as well
         send_notification_email(
             subject=f'You have withdrawn your application for {application.job.title}',
             to_email=candidate_app.applicant.email,
             template='jobs/emails/candidate_withdrawn.html',
-            context={'candidate': candidate_app, 'job': application.job}
+            context={'candidate': candidate_app, 'job': application.job},
+            background=True
         )
         application.delete()
         candidate_app.delete()
+        if hasattr(request, "workflow_path"):
+            request.job_status_message = 'Application withdrawn successfully!'
+            return dashboard(request)
         messages.success(request, 'Application withdrawn successfully!')
         return redirect('dashboard')
     return redirect('dashboard')
@@ -557,7 +594,7 @@ def login_view(request):
             user = form.cleaned_data['user']
             login(request, user)
             messages.success(request, 'Logged in successfully!')
-            return redirect('home')
+            return redirect(login_destination(request))
         else:
             messages.error(request, 'Invalid email or password.')
     else:
@@ -570,18 +607,22 @@ def dashboard(request):
     try:
         user_profile = request.user.userprofile
         if user_profile.role == 'recruiter':
-            jobs = Job.objects.filter(employer=request.user, is_active=True)  # type: ignore
+            jobs = Job.objects.filter(employer=request.user).order_by("-posted_on", "-pk")
             applications = JobApplication.objects.filter(job__employer=request.user).select_related('job', 'candidate_application')  # type: ignore
             return render(request, 'jobs/dashboard.html', {
-                'jobs': jobs,
+                'jobs': jobs.filter(is_active=True),
+                'inactive_jobs': jobs.filter(is_active=False),
                 'applications': applications,
-                'role': 'recruiter'
+                'role': 'recruiter',
+                'active_tab': 'inactive' if request.GET.get("tab") == "inactive" else 'active',
+                'status_message': getattr(request, "job_status_message", ""),
             })
         else:
             applications = JobApplication.objects.filter(candidate_application__applicant=request.user).select_related('job', 'candidate_application')  # type: ignore
             return render(request, 'jobs/dashboard.html', {
                 'applications': applications,
-                'role': 'candidate'
+                'role': 'candidate',
+                'status_message': getattr(request, "job_status_message", ""),
             })
     except UserProfile.DoesNotExist:  # type: ignore
         raise PermissionDenied('User profile not found. Please contact support.')
@@ -613,7 +654,8 @@ def update_application_status(request, application_id):
                         'candidate': application.candidate_application,
                         'job': application.job,
                         'status': status
-                    }
+                    },
+                    background=True,
                 )
             else:
                 send_notification_email(
@@ -624,7 +666,8 @@ def update_application_status(request, application_id):
                         'candidate': application.candidate_application,
                         'job': application.job,
                         'status': status
-                    }
+                    },
+                    background=True,
                 )
             # Notify recruiter
             send_notification_email(
@@ -636,8 +679,14 @@ def update_application_status(request, application_id):
                     'candidate': application.candidate_application,
                     'job': application.job,
                     'status': status
-                }
+                },
+                background=True,
             )
+            if hasattr(request, "workflow_path"):
+                result = render(request, 'jobs/view_application_details.html', {'application': application})
+                return result
+        elif hasattr(request, "workflow_path"):
+            return JsonResponse({'error': 'Select a valid application status.'}, status=400)
         return redirect('dashboard')
     return redirect('dashboard')
 
@@ -869,11 +918,15 @@ def save_work_experience(request):
         return JsonResponse({'success': False, 'errors': errors}, status=400)
 
 # Utility: send notification email using a template
-def send_notification_email(subject, to_email, template, context):
+def send_notification_email(subject, to_email, template, context, background=False):
     if not settings.JOB_NOTIFICATIONS_ENABLED:
         return
 
     message = render_to_string(template, context)
+    if background:
+        notification_dispatcher.submit(queue_notification, subject, '', settings.DEFAULT_FROM_EMAIL,
+                                       [to_email], html_message=message, fail_silently=False)
+        return
     send_email_task.delay(
         subject,
         '',  # Plain text fallback (optional)

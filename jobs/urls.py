@@ -1,5 +1,7 @@
 from django.urls import path, register_converter
 from .contact import contact_api
+from .profile_settings import profile_settings_api
+from .profile_photos import profile_photo_api
 from . import views
 from . import workflow_api
 
@@ -11,6 +13,8 @@ register_converter(JobKeyConverter, "jobkey")
 
 # URL patterns for the jobs app
 urlpatterns = [
+    path("api/v1/profile/photo/", profile_photo_api, name="profile_photo_api"),
+    path("api/v1/profile/settings/", profile_settings_api, name="profile_settings_api"),
     path("api/v1/contact/", contact_api, name="contact_api"),
     path("api/v1/companies/<jobkey:company_id>/", views.company_api, name="company_api"),
     path('api/v1/saved-jobs/', views.saved_jobs_api, name='saved_jobs_api'),
@@ -36,6 +40,7 @@ urlpatterns = [
     path('post/', views.post_job, name='post_job'),
     path('job/<int:job_id>/edit/', partial(legacy_redirect, model=Job, route="edit_job", parameter="job_id"), name='legacy_edit_job'),
     path('job/<jobkey:job_id>/edit/', views.edit_job, name='edit_job'),
+    path('job/<jobkey:job_id>/status/', views.set_job_active, name='set_job_active'),
     path('job/<int:job_id>/delete/', partial(legacy_redirect, model=Job, route="delete_job", parameter="job_id"), name='legacy_delete_job'),
     path('job/<jobkey:job_id>/delete/', views.delete_job, name='delete_job'),
 

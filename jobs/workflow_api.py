@@ -13,12 +13,16 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .models import JobApplication
+from .rich_text import render_html
 
 
 def field_schema(field):
     widget = field.field.widget
     value = field.value()
     model_id = getattr(value, "value", value)
+    if field.name == "category" and field.form.__class__.__name__ == "JobForm" and not field.form.is_bound:
+        category = getattr(field.form.instance, "category", None)
+        model_id = str(category.public_id) if category else ""
     if isinstance(model_id, (date, datetime)):
         model_id = model_id.isoformat()
     if isinstance(widget, (forms.PasswordInput, forms.FileInput)):
@@ -26,6 +30,9 @@ def field_schema(field):
     kind = "date" if isinstance(field.field, forms.DateField) else getattr(widget, "input_type", "text")
     if isinstance(widget, forms.Textarea):
         kind = "textarea"
+        if field.form.__class__.__name__ == "JobForm" and field.name in {"company_description", "description", "requirements"}:
+            kind = "richtext"
+            model_id = render_html(str(value or ""))
     if isinstance(widget, forms.Select):
         kind = "multiple" if widget.allow_multiple_selected else "select"
 
@@ -40,7 +47,7 @@ def field_schema(field):
         "value": model_id,
         "errors": [str(message) for message in field.errors],
         "help": str(field.help_text or ""),
-        "attrs": {key: widget.attrs[key] for key in ("min", "max", "step", "accept", "autocomplete", "maxlength") if key in widget.attrs},
+        "attrs": {key: widget.attrs[key] for key in ("min", "max", "step", "accept", "autocomplete", "maxlength", "placeholder", "pattern") if key in widget.attrs},
     }
     if isinstance(widget, forms.Select):
         result["options"] = [
@@ -105,63 +112,70 @@ def application_row(application, recruiter):
         application.applied_on.date().isoformat(),
     ]
     route = "view_application_details" if recruiter else "view_application"
-    return {"values": values, "actions": [action("View application", reverse(route, args=[application.public_id]))]}
+    actions = [action("View application", reverse(route, args=[application.public_id]), icon="view")] if recruiter else []
+    if not recruiter:
+        actions.append(action("Withdraw application", reverse("withdraw_application", args=[application.public_id]),
+                              "POST", icon="withdraw",
+                              confirm=f'Withdraw your application for "{application.job.title}"? This cannot be undone.'))
+    return {"values": values, "actions": actions}
 
 
 def dashboard_page(context):
     recruiter = context["role"] == "recruiter"
     tables = [{
-        "title": "Applications received" if recruiter else "Your applications",
+        "title": "Applications Received" if recruiter else "Your applications",
+        "id": "applications-received" if recruiter else "your-applications",
+        "paginate": not recruiter,
         "columns": ["Role", "Candidate" if recruiter else "Company", "Status", "Applied"],
         "rows": [application_row(item, recruiter) for item in context["applications"]],
     }]
-    actions = [action("Browse jobs", reverse("job_list"))]
+    actions = []
     if recruiter:
-        tables.insert(0, {
-            "title": "Your open listings",
-            "columns": ["Role", "Company", "Location"],
-            "rows": [{
-                "values": [job.title, job.company, job.location],
-                "actions": [
-                    action("View listing", reverse("job_detail", args=[job.public_key])),
-                    action("Edit", reverse("edit_job", args=[job.public_key])),
-                ],
-            } for job in context["jobs"]],
-        })
-        actions = [action("Post a job", reverse("post_job"))]
-    return page("Recruiter dashboard" if recruiter else "Candidate dashboard", tables=tables, actions=actions)
+        for index, (title, table_id, jobs) in enumerate((
+            ("Active Jobs", "your-open-listings", context["jobs"]),
+            ("Inactive Jobs", "inactive-listings", context["inactive_jobs"]),
+        )):
+            tables.insert(index, {
+                "id": table_id, "title": title, "jobListings": True,
+                "columns": ["Role", "Company", "Department", "Location", "Posted Date"],
+                "rows": [{
+                    "values": [job.title, job.company, job.department or "—", job.location, job.posted_on.date().isoformat()],
+                    "statusAction": action(f"Active listing: {job.title}", reverse("set_job_active", args=[job.public_key]),
+                                           "POST", jobActive=job.is_active),
+                    "actions": [
+                        action("View listing", reverse("job_detail", args=[job.public_key]), icon="view"),
+                        action("Edit", reverse("edit_job", args=[job.public_key]), icon="edit"),
+                        action("Delete job", reverse("delete_job", args=[job.public_key]), "POST",
+                               icon="delete", confirm=f'Delete "{job.title}"? This cannot be undone.'),
+                    ],
+                } for job in jobs],
+            })
+        actions = []
+    return page("Recruiter dashboard" if recruiter else "Candidate dashboard", tables=tables, actions=actions,
+                tableTabs=recruiter, message=context.get("status_message", ""))
 
 
 def application_page(application, recruiter):
     candidate = application.candidate_application
-    actions = []
-    for field, label in (("resume", "Download résumé"), ("cover_letter", "Download cover letter")):
-        if getattr(candidate, field):
-            actions.append(action(label, reverse("application_document", args=[application.public_id, field]), download=True))
-    if recruiter:
-        actions.append(action("Update status", reverse("update_application_status", args=[application.public_id]),
-                              "POST", options=[value for value, _ in application.STATUS_CHOICES], value=application.status))
-    else:
-        actions.append(action("Withdraw application", reverse("withdraw_application", args=[application.public_id]),
-                              "POST", confirm="Withdraw this application?"))
+    if not recruiter:
+        return page(
+            f"Application for {application.job.title}",
+            facts=[["First name", candidate.first_name], ["Last name", candidate.last_name],
+                   ["Email", candidate.email], ["Phone number", candidate.phone]],
+            actions=[action("Download resume", reverse("application_document", args=[application.public_id, "resume"]), download=True)]
+                    if candidate.resume else [],
+        )
     return page(
-        f"Application for {application.job.title}",
-        f"{application.job.company} · {application.status}",
-        facts=[
-            ["Name", f"{candidate.first_name} {candidate.last_name}"],
-            ["Email", candidate.email], ["Phone", candidate.phone],
-            ["Location", ", ".join(filter(None, (candidate.city, candidate.province, candidate.country)))],
-            ["Address", candidate.address or "—"], ["Skills", candidate.skills],
-            ["Referral source", candidate.referral_source or "—"],
-            ["Applied", application.applied_on.date().isoformat()],
-        ],
-        tables=[
-            {"title": "Education", "columns": ["University", "Degree", "Major", "CGPA", "Graduated"],
-             "rows": [{"values": education_data(item)} for item in candidate.education_details.all()]},
-            {"title": "Work experience", "columns": ["Position", "Company", "Location", "Dates", "Description"],
-             "rows": [{"values": experience_data(item)} for item in candidate.work_experiences.all()]},
-        ],
-        actions=actions,
+        "Application details", "Review candidate information and manage the application status.",
+        applicationDetails={
+            "firstName": candidate.first_name, "lastName": candidate.last_name,
+            "email": candidate.email, "phone": candidate.phone,
+            "role": application.job.title, "company": application.job.company, "status": application.status,
+            "resumeName": PurePosixPath(candidate.resume.name).name if candidate.resume else "",
+            "resumeUrl": reverse("application_document", args=[application.public_id, "resume"]) if candidate.resume else None,
+            "statusUrl": reverse("update_application_status", args=[application.public_id]),
+            "statuses": [value for value, _ in application.STATUS_CHOICES],
+        },
     )
 
 
@@ -177,10 +191,7 @@ def workflow_page(request, template, context):
             return page(f"Apply for {job.title}", "You have already applied for this role.",
                         actions=[action("View your applications", reverse("dashboard"))])
         return page(f"Apply for {job.title}", job.company, forms=[
-            form_schema(context["candidate_form"], "Your application", "Submit application", {
-                "formsets": [formset_schema(context["education_formset"], "Education"),
-                             formset_schema(context["work_formset"], "Work experience")],
-            })
+            form_schema(context["candidate_form"], "Your application", "Submit application")
         ])
     if template == "jobs/profile.html":
         return page("Your profile", "Manage your contact information, experience, and password.",
@@ -212,7 +223,7 @@ def workflow_page(request, template, context):
         return page(f"Delete {context['job'].title}", "Deleting this listing also removes its applications.",
                     actions=[action("Delete listing", request.workflow_path, "POST", confirm="Delete this listing?")])
     titles = {
-        "jobs/post_job.html": ("Post a job", "Publish job"),
+        "jobs/post_job.html": ("Post a Job", "Publish Job"),
         "jobs/edit_job.html": ("Edit job", "Save listing"),
         "jobs/profile_education_form_page.html": ("Education details", "Save education"),
         "jobs/profile_work_form_page.html": ("Work experience", "Save experience"),
@@ -220,7 +231,8 @@ def workflow_page(request, template, context):
     if template not in titles:
         raise Http404
     title, submit = titles[template]
-    return page(title, forms=[form_schema(form, submit=submit)])
+    return page(title, "Create a job listing and find the right talent for your team." if template == "jobs/post_job.html" else "",
+                forms=[form_schema(form, submit=submit)])
 
 
 def render(request, template, context=None, **kwargs):
@@ -288,7 +300,7 @@ RESET_COMPLETE = {
     "password_reset_complete": ("Password updated", "You can now sign in with your new password."),
 }
 WORKFLOW_ROUTES = {
-    "dashboard", "profile", "post_job", "edit_job", "delete_job", "apply_job",
+    "dashboard", "profile", "post_job", "edit_job", "delete_job", "set_job_active", "apply_job",
     "withdraw_application", "view_application", "view_application_details", "update_application_status",
     "profile_education_list", "profile_education_add", "profile_education_edit", "profile_education_delete",
     "profile_work_list", "profile_work_add", "profile_work_edit", "profile_work_delete",

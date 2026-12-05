@@ -2,6 +2,7 @@ import Link from "next/link";
 import AccountForm from "./account-form";
 import { getPortalSession, getPortalViewer } from "./portal-api";
 import { PortalFooter, PortalHeader } from "./portal-chrome";
+import PageNavigation from "./page-navigation";
 
 export default async function AccountPage({ mode, destination }: { mode: "login" | "register"; destination?: string }) {
   const viewer = await getPortalViewer(await getPortalSession());
@@ -14,6 +15,7 @@ export default async function AccountPage({ mode, destination }: { mode: "login"
       <main id="main" tabIndex={-1}>
         <div className="jp-width">
           <div className={registering ? "account-panel account-panel--compact account-panel--register" : "account-panel account-panel--compact"}>
+            <PageNavigation current={title} />
             <div className="account-heading"><h1>{title}</h1></div>
             <AccountForm mode={mode} destination={destination} />
             <p className="account-links">

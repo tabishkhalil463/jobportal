@@ -132,6 +132,7 @@ AUTHENTICATION_BACKENDS = [
     'jobs.auth_backends.EmailBackend',
 ]
 LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "/"
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
@@ -152,6 +153,7 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     BASE_DIR / "jobs" / "static",
     ("shared", BASE_DIR / "frontend" / "styles"),
+    ("shared", BASE_DIR / "frontend" / "public" / "shared"),
 ]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = '/media/'

@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import JobSkeletons from "./job-skeletons";
 import JobCard from "../job-card";
 import ControlIcon from "./control-icon";
+import { TimedNotice } from "../timed-feedback";
+import PageNavigation from "../page-navigation";
 
 type Job = { id: string; title: string; company: string; location: string; type: string; workplace?: string; experience_level?: string; salary: string; summary: string; posted_on: string; path: string };
 export type DirectoryResults = { count: number; page: number; pages: number; page_size: number; jobs: Job[]; categories: { id: string; name: string }[]; job_types: string[]; workplaces: {value:string;label:string}[]; experience_levels: {value:string;label:string}[]; currencies: string[] };
@@ -92,6 +94,7 @@ export default function Directory({ results, query }: { results: DirectoryResult
   const chips = [...params.entries()].filter(([key, value]) => value && ["keyword","location","category","job_type","days","workplace","experience_level","salary_min","salary_max"].includes(key));
   return <div onClickCapture={navigate}>
     <section className="jp-page-hero directory-header"><div className="jp-width">
+      <PageNavigation current="Browse jobs" />
       <h1>Browse jobs</h1><p className="job-detail-location">Find open roles by keyword, location, category, or job type.</p>
       <Form className="search-form browse-search" action="/jobs/" role="search" onSubmit={submitSearch}>
         <label className="search-field"><span className="search-field-icon search-field-icon--keyword" aria-hidden="true" /><span>Role or keyword</span><input type="search" name="keyword" defaultValue={params.get("keyword") ?? ""} maxLength={120} placeholder="Job title or company" /></label>
@@ -115,7 +118,7 @@ export default function Directory({ results, query }: { results: DirectoryResult
           const next = new URLSearchParams(params); next.delete(key,value); next.delete("page");
           return <Link key={index} href={`/jobs/?${next}`} aria-label={`Remove ${label} filter`}>{label}<span aria-hidden="true">×</span></Link>;
         })}<Link href="/jobs/">Clear all</Link></div>}
-        {!results ? <div className="empty" role="alert">Jobs couldn't be loaded. <Link href={`/jobs/?${params}`}>Retry</Link></div> : !results.count ? <div className="empty"><h3>No matching jobs</h3><p>Try another keyword or broaden your filters.</p><Link href="/jobs/">Browse all jobs</Link></div> : <>
+        {!results ? <div className="empty"><TimedNotice>Jobs couldn’t be loaded.</TimedNotice>{" "}<Link href={`/jobs/?${params}`}>Retry</Link></div> : !results.count ? <div className="empty"><h3>No matching jobs</h3><p>Try another keyword or broaden your filters.</p><Link href="/jobs/">Browse all jobs</Link></div> : <>
           {pending ? <JobSkeletons list={list} /> : <ul className={`job-grid directory-job-grid ${list ? "directory-list" : ""}`}>
             {results.jobs.map(job => <JobCard key={job.id} job={job} />)}
           </ul>}

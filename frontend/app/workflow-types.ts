@@ -37,17 +37,25 @@ export type WorkflowAction = {
   download?: boolean;
   options?: string[];
   value?: string;
+  jobActive?: boolean;
+  icon?: "view" | "edit" | "delete" | "withdraw";
 };
 
 export type WorkflowPage = {
   title: string;
   description: string;
+  message?: string;
+  tableTabs?: boolean;
+  applicationDetails?: { firstName: string; lastName: string; email: string; phone: string; role: string; company: string; status: string; resumeName: string; resumeUrl: string | null; statusUrl: string; statuses: string[] };
   forms?: WorkflowForm[];
   facts?: [string, string][];
   actions?: WorkflowAction[];
   tables?: {
+    id?: string;
     title: string;
     columns: string[];
-    rows: { values: string[]; actions?: WorkflowAction[] }[];
+    jobListings?: boolean;
+    paginate?: boolean;
+    rows: { values: string[]; actions?: WorkflowAction[]; statusAction?: WorkflowAction }[];
   }[];
 };

@@ -1,6 +1,8 @@
 from unittest.mock import patch
 from tempfile import TemporaryDirectory
-from io import StringIO
+from io import BytesIO, StringIO
+from phonenumbers import SUPPORTED_REGIONS
+from PIL import Image
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -11,10 +13,30 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .legal import CURRENT_VERSIONS, DOCUMENTS
-from .models import Job, JobApplication, JobCategory, LegalAcceptance, WorkExperience
+from .models import CandidateApplication, Job, JobApplication, JobCategory, LegalAcceptance, SavedJob, WorkExperience
 
 
 class HiringWorkflowTests(TestCase):
+    def test_job_rich_text_sanitization_and_salary_derivation(self):
+        from .forms import JobForm
+        data = {**self.job_data, "salary": "150,000 / month",
+                "description": '<h2 onclick="bad()">Role</h2><p class="align-center"><strong>Build</strong><script>alert(1)</script><a href="javascript:bad()">unsafe</a></p>',
+                "requirements": "<ul><li>Python</li><li>SQL</li></ul>"}
+        form = JobForm(data)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.instance.salary_amount, 150000)
+        clean = form.cleaned_data["description"]
+        self.assertIn("<h2>Role</h2>", clean)
+        self.assertIn('class="align-center"', clean)
+        self.assertNotIn("onclick", clean)
+        self.assertNotIn("script", clean)
+        self.assertNotIn("javascript", clean)
+        empty = JobForm({**data, "description": "<p><br></p>"})
+        self.assertFalse(empty.is_valid())
+        self.assertIn("description", empty.errors)
+        too_long = JobForm({**data, "requirements": "<p>" + "x" * 20001 + "</p>"})
+        self.assertFalse(too_long.is_valid())
+
     @classmethod
     def setUpTestData(cls):
         users = get_user_model().objects
@@ -65,7 +87,7 @@ class HiringWorkflowTests(TestCase):
         job = data["jobs"][0]
         self.assertEqual(uuid.UUID(job["id"]), self.job.public_id)
         self.assertIn(self.job.public_key, job["path"])
-        self.assertEqual(data["categories"][0]["id"], str(self.category.public_id))
+        self.assertIn(str(self.category.public_id), [category["id"] for category in data["categories"]])
         company = self.job.company_record
         result = self.client.get(reverse("company_api", args=[company.public_key])).json()
         self.assertEqual(result["id"], str(company.public_id))
@@ -107,15 +129,45 @@ class HiringWorkflowTests(TestCase):
         self.assertEqual(self.client.post(endpoint, payload).status_code, 200)
         self.client.post(endpoint, payload)
         self.assertEqual(self.client.get(endpoint).json()["ids"], [str(self.job.public_id)])
+        directory_card = next(job for job in self.client.get(reverse("public_jobs_api")).json()["jobs"]
+                              if job["id"] == str(self.job.public_id))
+        self.assertEqual(self.client.get(endpoint, {"include": "jobs"}).json()["jobs"], [directory_card])
         other = Client()
         other.force_login(self.other_recruiter)
         self.assertEqual(other.get(endpoint).json()["ids"], [])
+        self.assertEqual(other.get(endpoint, {"include": "jobs"}).json()["jobs"], [])
+        self.job.is_active = False
+        self.job.save(update_fields=["is_active"])
+        closed_card = self.client.get(endpoint, {"include": "jobs"}).json()["jobs"][0]
+        self.assertIsNone(closed_card["path"])
+        self.assertNotIn("summary", closed_card)
         self.client.post(endpoint, {**payload, "saved": "false"})
         self.assertEqual(self.client.get(endpoint).json()["ids"], [])
         self.assertEqual(self.client.post(endpoint, {**payload, "saved": "invalid"}).status_code, 400)
         protected = Client(enforce_csrf_checks=True)
         protected.force_login(self.candidate)
         self.assertEqual(protected.post(endpoint, payload).status_code, 403)
+
+    def test_saved_jobs_pagination_and_sorting(self):
+        saved = [self.job]
+        saved.extend(Job.objects.create(
+            employer=self.recruiter, **{**self.job_data, "category": self.category, "title": f"Saved role {index}"},
+        ) for index in range(16))
+        for job in saved:
+            SavedJob.objects.create(user=self.candidate, job=job)
+
+        self.client.force_login(self.candidate)
+        endpoint = reverse("saved_jobs_api")
+        for number, expected in ((1, saved[:8]), (2, saved[8:16]), (3, saved[16:])):
+            result = self.client.get(endpoint, {"include": "jobs", "sort": "oldest", "page": number}).json()
+            self.assertEqual((result["count"], result["page"], result["pages"]), (17, number, 3))
+            self.assertEqual([job["id"] for job in result["jobs"]], [str(job.public_id) for job in expected])
+
+        recent = self.client.get(endpoint, {"include": "jobs"}).json()
+        self.assertEqual([job["id"] for job in recent["jobs"]], [str(job.public_id) for job in saved[::-1][:8]])
+        self.client.post(endpoint, {"job_id": str(saved[-1].public_id), "saved": "false"})
+        last = self.client.get(endpoint, {"include": "jobs", "page": 3}).json()
+        self.assertEqual((last["count"], last["page"], last["pages"], len(last["jobs"])), (16, 2, 2, 8))
 
     def test_home_applies_filters_before_limiting_results(self):
         other_category = JobCategory.objects.create(name="Design")
@@ -238,8 +290,13 @@ class HiringWorkflowTests(TestCase):
         self.assertFalse(browser.get(reverse("portal_viewer_api")).json()["authenticated"])
         result = browser.post(url, credentials, HTTP_X_CSRFTOKEN=token)
         self.assertEqual(result.status_code, 200)
-        self.assertEqual(result.json()["redirect"], reverse("dashboard"))
+        self.assertEqual(result.json()["redirect"], reverse("home"))
         self.assertTrue(browser.get(reverse("portal_viewer_api")).json()["recruiter"])
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        for destination in ("", "/profile/"):
+            result = browser.post(url, {**credentials, "next": destination}, HTTP_X_CSRFTOKEN=token)
+            self.assertEqual(result.json()["redirect"], destination or reverse("home"))
+            token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
 
     @override_settings(JOB_NOTIFICATIONS_ENABLED=False)
     def test_registration_api_creates_an_authenticated_candidate_session(self):
@@ -260,7 +317,7 @@ class HiringWorkflowTests(TestCase):
             HTTP_X_CSRFTOKEN=token,
         )
         self.assertEqual(result.status_code, 201)
-        self.assertEqual(result.json()["redirect"], reverse("dashboard"))
+        self.assertEqual(result.json()["redirect"], reverse("home"))
         self.assertEqual(
             browser.get(reverse("portal_viewer_api")).json(),
             {"authenticated": True, "recruiter": False, "legal_renewal_requested": False},
@@ -354,6 +411,49 @@ class HiringWorkflowTests(TestCase):
             self.assertEqual(LegalAcceptance.objects.filter(user=self.candidate).count(), 2)
             self.assertEqual(LegalAcceptance.objects.get(user=self.candidate, **CURRENT_VERSIONS).terms_accepted_at, accepted_at)
             self.assertTrue(LegalAcceptance.objects.filter(pk=previous.pk, terms_version="old").exists())
+
+    @override_settings(JOB_NOTIFICATIONS_ENABLED=False)
+    def test_recruiter_controls_listing_visibility_and_keeps_applications(self):
+        base = "/api/v1/workflow"
+        self.client.force_login(self.recruiter)
+        posting = self.client.get(f"{base}/post/").json()["forms"][0]["fields"]
+        fields = {field["name"]: field for field in posting}
+        self.assertEqual(fields["location"]["kind"], "text")
+        self.assertEqual(fields["is_active"]["kind"], "checkbox")
+        self.assertIs(fields["is_active"]["value"], True)
+        created = self.client.post(f"{base}/post/", {
+            **self.job_data, "title": "Draft role", "location": "Dublin, Ireland", "is_active": "false",
+        })
+        self.assertEqual(created.json()["redirect"], "/dashboard/?tab=inactive#inactive-listings")
+        job = Job.objects.get(title="Draft role")
+        self.assertEqual(job.location, "Dublin, Ireland")
+        self.assertFalse(job.is_active)
+        application_data = CandidateApplication.objects.create(
+            applicant=self.candidate, first_name="Test", email="candidate@example.test",
+        )
+        application = JobApplication.objects.create(job=job, candidate_application=application_data)
+        public = Client()
+        directory = reverse("public_jobs_api")
+        self.assertEqual(public.get(directory, {"keyword": job.title}).json()["count"], 0)
+        toggle = base + reverse("set_job_active", args=[job.public_key])
+        self.assertEqual(public.post(toggle, {"active": "true"}).status_code, 401)
+        other = Client()
+        other.force_login(self.other_recruiter)
+        self.assertEqual(other.post(toggle, {"active": "true"}).status_code, 404)
+        other.force_login(self.candidate)
+        self.assertEqual(other.post(toggle, {"active": "true"}).status_code, 403)
+        self.assertEqual(self.client.post(toggle, {"active": "invalid"}).status_code, 400)
+        result = self.client.post(toggle, {"active": "true"}).json()
+        self.assertEqual([table["title"] for table in result["tables"]], [
+            "Active Jobs", "Inactive Jobs", "Applications Received",
+        ])
+        self.assertIn(job.title, [row["values"][0] for row in result["tables"][0]["rows"]])
+        self.assertEqual(public.get(directory, {"keyword": job.title}).json()["count"], 1)
+        result = self.client.post(toggle, {"active": "false"}).json()
+        self.assertIn(job.title, [row["values"][0] for row in result["tables"][1]["rows"]])
+        self.assertIn(job.title, [row["values"][0] for row in result["tables"][2]["rows"]])
+        self.assertTrue(JobApplication.objects.filter(pk=application.pk).exists())
+        self.assertEqual(public.get(directory, {"keyword": job.title}).json()["count"], 0)
 
     def test_signed_out_job_post_redirects_to_login(self):
         post_url = reverse("post_job")
@@ -538,6 +638,168 @@ class PublicIdentifierMigrationTests(TransactionTestCase):
         finally:
             executor = MigrationExecutor(connection)
             executor.migrate(executor.loader.graph.leaf_nodes())
+
+
+class ProfileSettingsTests(TestCase):
+    def setUp(self):
+        users = get_user_model().objects
+        self.password = "Current-phrase-834!"
+        self.user = users.create_user(username="settings-account", email="settings@example.test", password=self.password)
+        self.other = users.create_user(username="other-account", email="other@example.test")
+        self.url = reverse("profile_settings_api")
+
+    def test_profile_validation_and_saved_phone(self):
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.user)
+        data = {
+            "action": "profile", "first_name": "Sam", "last_name": "Taylor", "email": self.user.email,
+            "country_code": "PK", "phone": "0300 1234567", "bio": "Python developer.",
+        }
+        self.assertEqual(browser.post(self.url, data).status_code, 403)
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        for changes, field in [
+            ({"first_name": "  "}, "first_name"),
+            ({"email": self.other.email.upper()}, "email"),
+            ({"country_code": "ZZ"}, "country_code"),
+            ({"country_code": "GB", "phone": "+923001234567"}, "phone"),
+            ({"phone": "not a number"}, "phone"),
+        ]:
+            with self.subTest(changes=changes):
+                rejected = browser.post(self.url, {**data, **changes}, HTTP_X_CSRFTOKEN=token)
+                self.assertEqual(rejected.status_code, 400)
+                self.assertIn(field, rejected.json()["errors"])
+        result = browser.post(self.url, data, HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(result.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.get_full_name(), "Sam Taylor")
+        self.assertEqual(self.user.userprofile.phone, "+923001234567")
+        fields = {field["name"]: field for field in browser.get(self.url).json()["forms"]["profile"]["fields"]}
+        self.assertEqual(fields["phone"]["kind"], "tel")
+        self.assertEqual(fields["phone"]["value"], "3001234567")
+        self.assertEqual(fields["country_code"]["value"], "PK")
+        self.assertEqual(len(fields["country_code"]["options"]), len(SUPPORTED_REGIONS))
+        self.assertIn({"value": "ZW", "label": "+263"}, fields["country_code"]["options"])
+        self.assertEqual(fields["bio"]["value"], "Python developer.")
+
+    def test_profile_photo_is_private_validated_and_removed_with_account(self):
+        from pathlib import Path
+
+        def image_file(name, size):
+            buffer = BytesIO()
+            Image.new("RGB", size, "teal").save(buffer, format="PNG")
+            return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
+
+        endpoint = reverse("profile_photo_api")
+        self.assertEqual(self.client.get(endpoint).status_code, 401)
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.user)
+        self.assertEqual(browser.post(endpoint, {"action": "remove"}).status_code, 403)
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            rejected = browser.post(endpoint, {
+                "action": "save", "photo": SimpleUploadedFile("fake.jpg", b"<script>alert(1)</script>"),
+                "original": image_file("original.png", (640, 480)),
+            }, HTTP_X_CSRFTOKEN=token)
+            self.assertEqual(rejected.status_code, 400)
+            self.assertEqual(browser.get(endpoint).status_code, 404)
+
+            saved = browser.post(endpoint, {
+                "action": "save", "photo": image_file("crop.png", (320, 320)),
+                "original": image_file("original.png", (2000, 1500)),
+            }, HTTP_X_CSRFTOKEN=token)
+            self.assertEqual(saved.status_code, 200)
+            url = saved.json()["photo"]
+            self.assertEqual(browser.get(reverse("portal_viewer_api")).json()["photo"], url)
+            photos = browser.get(self.url).json()
+            self.assertEqual(photos["photo"], url)
+            avatar = browser.get(url)
+            self.assertEqual(avatar["Content-Type"], "image/jpeg")
+            self.assertIn("no-store", avatar["Cache-Control"])
+            with Image.open(BytesIO(b"".join(avatar.streaming_content))) as image:
+                self.assertEqual(image.size, (320, 320))
+            original = browser.get(endpoint, {"original": "1"})
+            with Image.open(BytesIO(b"".join(original.streaming_content))) as image:
+                self.assertEqual(image.size, (1600, 1200))
+            self.client.force_login(self.other)
+            self.assertEqual(self.client.get(url).status_code, 404)
+            self.assertEqual(self.client.get(endpoint, {"original": "1"}).status_code, 404)
+
+            self.user.refresh_from_db()
+            first_files = [Path(field.path) for field in (self.user.userprofile.photo, self.user.userprofile.photo_original)]
+            with self.captureOnCommitCallbacks(execute=True):
+                result = browser.post(endpoint, {"action": "remove"}, HTTP_X_CSRFTOKEN=token)
+            self.assertIsNone(result.json()["photo"])
+            self.assertEqual(browser.get(endpoint).status_code, 404)
+            self.assertFalse(any(path.exists() for path in first_files))
+
+            browser.post(endpoint, {
+                "action": "save", "photo": image_file("crop.png", (320, 320)),
+                "original": image_file("original.png", (640, 480)),
+            }, HTTP_X_CSRFTOKEN=token)
+            self.user.refresh_from_db()
+            second_files = [Path(field.path) for field in (self.user.userprofile.photo, self.user.userprofile.photo_original)]
+            with self.captureOnCommitCallbacks(execute=True):
+                result = browser.post(self.url, {
+                    "action": "delete", "delete_password": self.password, "confirm_delete": "on",
+                }, HTTP_X_CSRFTOKEN=token)
+            self.assertEqual(result.status_code, 200)
+            self.assertFalse(any(path.exists() for path in second_files))
+
+    def test_password_change_requires_current_and_matching_strong_password(self):
+        self.client.force_login(self.user)
+        new = "Updated-phrase-936!"
+        data = {"action": "password", "old_password": self.password, "new_password1": new, "new_password2": new}
+        for changes, field in [
+            ({"old_password": "wrong"}, "old_password"),
+            ({"new_password2": "mismatch"}, "new_password2"),
+        ]:
+            result = self.client.post(self.url, {**data, **changes})
+            self.assertEqual(result.status_code, 400)
+            self.assertIn(field, result.json()["errors"])
+        result = self.client.post(self.url, data)
+        self.assertEqual(result.json()["redirect"], reverse("login"))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(new))
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+
+    def test_delete_requires_password_and_confirmation_and_cleans_recruiter_applications(self):
+        self.user.userprofile.role = "recruiter"
+        self.user.userprofile.save(update_fields=["role"])
+        self.client.force_login(self.user)
+        data = {"action": "delete", "delete_password": self.password, "confirm_delete": "on"}
+        for changes, field in [
+            ({"delete_password": "wrong"}, "delete_password"),
+            ({"confirm_delete": "false"}, "confirm_delete"),
+        ]:
+            result = self.client.post(self.url, {**data, **changes})
+            self.assertEqual(result.status_code, 400)
+            self.assertIn(field, result.json()["errors"])
+            self.assertTrue(get_user_model().objects.filter(pk=self.user.pk).exists())
+
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            from pathlib import Path
+            application = CandidateApplication.objects.create(
+                applicant=self.other, first_name="Applicant", email=self.other.email,
+                resume=SimpleUploadedFile("resume.pdf", b"sample file"),
+            )
+            job = Job.objects.create(
+                employer=self.user, title="Test role", company="Test company", location="Lahore",
+                category=JobCategory.objects.create(name="Test category"), salary="100000",
+                description="Description", requirements="Requirements", job_type="Full-time",
+            )
+            JobApplication.objects.create(job=job, candidate_application=application)
+            file_path = Path(application.resume.path)
+            self.assertTrue(file_path.exists())
+            with self.captureOnCommitCallbacks(execute=True):
+                result = self.client.post(self.url, data)
+            self.assertEqual(result.json()["redirect"], reverse("home"))
+            self.assertFalse(CandidateApplication.objects.filter(pk=application.pk).exists())
+            self.assertFalse(file_path.exists())
+        self.assertFalse(get_user_model().objects.filter(pk=self.user.pk).exists())
+        self.assertTrue(get_user_model().objects.filter(pk=self.other.pk).exists())
+        self.assertEqual(self.client.get(self.url).status_code, 401)
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", CONTACT_EMAIL_ENABLED=True, CONTACT_RECIPIENT_EMAIL="owner@example.test", DEFAULT_FROM_EMAIL="portal@example.test")

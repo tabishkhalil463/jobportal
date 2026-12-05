@@ -35,6 +35,13 @@
                             {{ field }}
                         </div>
                     </div>
+                {% elif field.name == 'is_active' %}
+                    <div class="form-group">
+                        <input type="hidden" name="{{ field.html_name }}" value="false">
+                        <label class="job-status-control">{{ field }} {{ field.label }}</label>
+                        <small class="form-text text-muted">{{ field.help_text }}</small>
+                        {{ field.errors }}
+                    </div>
                 {% elif field.name != 'currency' %}
                     <div class="form-group">
                         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -75,18 +82,23 @@
     document.addEventListener('DOMContentLoaded', function() {
         var form = document.querySelector('.job-form');
         if (form) {
+            var editorError = document.createElement('p');
+            editorError.setAttribute('role', 'alert');
+            editorError.setAttribute('data-timed-feedback', '');
+            form.prepend(editorError);
             form.addEventListener('submit', function(e) {
+                editorError.textContent = '';
                 var valid = true;
                 tinymce.triggerSave(); // Update textarea values
                 var description = document.getElementById('id_description');
                 var requirements = document.getElementById('id_requirements');
                 if (description && !description.value.trim()) {
                     valid = false;
-                    alert('Please enter a job description.');
+                    editorError.textContent = 'Please enter a job description.';
                     tinymce.get('id_description').focus();
                 } else if (requirements && !requirements.value.trim()) {
                     valid = false;
-                    alert('Please enter job requirements.');
+                    editorError.textContent = 'Please enter job requirements.';
                     tinymce.get('id_requirements').focus();
                 }
                 if (!valid) e.preventDefault();

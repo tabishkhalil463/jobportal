@@ -19,34 +19,22 @@
     <!-- Tabs navigation -->
     <ul class="nav nav-tabs" id="dashboardTabs" role="tablist">
         <li class="nav-item" role="presentation">
-            <a class="nav-link active" id="jobs-tab" data-toggle="tab" href="#jobs" role="tab" aria-controls="jobs" aria-selected="true">Your Posted Jobs</a>
+            <a class="nav-link{% if active_tab == 'active' %} active{% endif %}" id="jobs-tab" data-toggle="tab" href="#jobs" role="tab" aria-controls="jobs" aria-selected="{% if active_tab == 'active' %}true{% else %}false{% endif %}">Active Jobs</a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link{% if active_tab == 'inactive' %} active{% endif %}" id="inactive-tab" data-toggle="tab" href="#inactive" role="tab" aria-controls="inactive" aria-selected="{% if active_tab == 'inactive' %}true{% else %}false{% endif %}">Inactive Jobs</a>
         </li>
         <li class="nav-item" role="presentation">
             <a class="nav-link" id="applications-tab" data-toggle="tab" href="#applications" role="tab" aria-controls="applications" aria-selected="false">Applications Received</a>
         </li>
     </ul>
     <div class="tab-content mt-3" id="dashboardTabsContent">
-        <div class="tab-pane fade show active" id="jobs" role="tabpanel" aria-labelledby="jobs-tab">
-            {% if jobs %}
-                <div class="job-listings">
-                    {% for job in jobs %}
-                        <div class="job-card">
-                            <h3 class="job-title">{{ job.title }}</h3>
-                            <div class="job-company" style="font-size:1.08rem; color:#22336b; font-weight:500; margin-bottom:0.5rem;">{{ job.company }}</div>
-                            <div class="job-meta-row" style="display:flex; gap:2rem; margin-bottom:0.5rem;">
-                                <span><i class="fas fa-map-marker-alt"></i> {{ job.location }}</span>
-                                <span><i class="fas fa-clock"></i> {{ job.job_type }}</span>
-                            </div>
-                            <div class="job-salary" style="font-size:1.08rem; font-weight:600; margin-bottom:0.7rem;"><i class="fas fa-dollar-sign"></i> {{ job.currency }} {{ job.salary }}</div>
-                            <p class="job-applications-text">Applications: {{ job.jobapplication_set.count }}</p>
-                            <a href="{% url 'job_detail' job.public_key %}" class="btn btn-primary">View Details</a>
-                        </div>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <p>No jobs posted yet.</p>
-                <a href="{% url 'post_job' %}" class="btn btn-primary">Post a Job</a>
-            {% endif %}
+        <div class="tab-pane fade{% if active_tab == 'active' %} show active{% endif %}" id="jobs" role="tabpanel" aria-labelledby="jobs-tab">
+            {% include 'jobs/dashboard_listings.html' with listings=jobs %}
+            <a href="{% url 'post_job' %}" class="btn btn-primary">Post a Job</a>
+        </div>
+        <div class="tab-pane fade{% if active_tab == 'inactive' %} show active{% endif %}" id="inactive" role="tabpanel" aria-labelledby="inactive-tab">
+            {% include 'jobs/dashboard_listings.html' with listings=inactive_jobs %}
         </div>
         <div class="tab-pane fade" id="applications" role="tabpanel" aria-labelledby="applications-tab">
             <div class="card-body">

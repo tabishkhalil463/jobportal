@@ -7,6 +7,7 @@ import AnimatedCount from "./animated-count";
 import HeroVideo from "./hero-video";
 import { fetchPortalApi, getPortalSession, getPortalViewer } from "./portal-api";
 import { PortalFooter, PortalHeader } from "./portal-chrome";
+import { TimedNotice } from "./timed-feedback";
 
 type Job = {
   id: string;
@@ -141,7 +142,7 @@ export default async function JobSearch({ searchParams, directory = false }: {
             {results && <span>{results.count} {results.count === 1 ? "open role" : "open roles"}</span>}
           </div>
           {!results ? (
-            <p className="empty">Job listings are temporarily unavailable. <Link href="/">Try again</Link>.</p>
+            <p className="empty"><TimedNotice>Job listings are temporarily unavailable.</TimedNotice>{" "}<Link href="/">Try again</Link>.</p>
           ) : results.jobs.length === 0 ? (
             <p className="empty">No jobs match your search. <Link href="/jobs/#jobs">Clear filters</Link>.</p>
           ) : (

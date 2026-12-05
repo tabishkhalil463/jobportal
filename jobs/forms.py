@@ -4,6 +4,10 @@ from .models import Job, JobCategory, UserProfile, CandidateApplication, Educati
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from .legal import LegalAcceptanceForm
+from .rich_text import MAX_TEXT_LENGTH, sanitize_html, visible_text
+from decimal import Decimal, InvalidOperation
+import re
+import phonenumbers
 
 class PublicFormSetMixin:
     def _get_to_python(self, field):
@@ -76,56 +80,6 @@ MAJORS = [
     ('Other', 'Other'),
 ]
 
-PAKISTAN_CITIES_FULL = [
-    ('', 'Select a city'),
-    ('Karachi, Sindh, Pakistan', 'Karachi, Sindh, Pakistan'),
-    ('Lahore, Punjab, Pakistan', 'Lahore, Punjab, Pakistan'),
-    ('Islamabad, Islamabad Capital Territory, Pakistan', 'Islamabad, Islamabad Capital Territory, Pakistan'),
-    ('Rawalpindi, Punjab, Pakistan', 'Rawalpindi, Punjab, Pakistan'),
-    ('Faisalabad, Punjab, Pakistan', 'Faisalabad, Punjab, Pakistan'),
-    ('Multan, Punjab, Pakistan', 'Multan, Punjab, Pakistan'),
-    ('Peshawar, Khyber Pakhtunkhwa, Pakistan', 'Peshawar, Khyber Pakhtunkhwa, Pakistan'),
-    ('Quetta, Balochistan, Pakistan', 'Quetta, Balochistan, Pakistan'),
-    ('Sialkot, Punjab, Pakistan', 'Sialkot, Punjab, Pakistan'),
-    ('Gujranwala, Punjab, Pakistan', 'Gujranwala, Punjab, Pakistan'),
-    ('Hyderabad, Sindh, Pakistan', 'Hyderabad, Sindh, Pakistan'),
-    ('Sargodha, Punjab, Pakistan', 'Sargodha, Punjab, Pakistan'),
-    ('Bahawalpur, Punjab, Pakistan', 'Bahawalpur, Punjab, Pakistan'),
-    ('Sukkur, Sindh, Pakistan', 'Sukkur, Sindh, Pakistan'),
-    ('Larkana, Sindh, Pakistan', 'Larkana, Sindh, Pakistan'),
-    ('Sheikhupura, Punjab, Pakistan', 'Sheikhupura, Punjab, Pakistan'),
-    ('Jhang, Punjab, Pakistan', 'Jhang, Punjab, Pakistan'),
-    ('Rahim Yar Khan, Punjab, Pakistan', 'Rahim Yar Khan, Punjab, Pakistan'),
-    ('Mardan, Khyber Pakhtunkhwa, Pakistan', 'Mardan, Khyber Pakhtunkhwa, Pakistan'),
-    ('Kasur, Punjab, Pakistan', 'Kasur, Punjab, Pakistan'),
-    ('Sahiwal, Punjab, Pakistan', 'Sahiwal, Punjab, Pakistan'),
-    ('Okara, Punjab, Pakistan', 'Okara, Punjab, Pakistan'),
-    ('Wah Cantt, Punjab, Pakistan', 'Wah Cantt, Punjab, Pakistan'),
-    ('Dera Ghazi Khan, Punjab, Pakistan', 'Dera Ghazi Khan, Punjab, Pakistan'),
-    ('Mirpur Khas, Sindh, Pakistan', 'Mirpur Khas, Sindh, Pakistan'),
-    ('Nawabshah, Sindh, Pakistan', 'Nawabshah, Sindh, Pakistan'),
-    ('Mingora, Khyber Pakhtunkhwa, Pakistan', 'Mingora, Khyber Pakhtunkhwa, Pakistan'),
-    ('Chiniot, Punjab, Pakistan', 'Chiniot, Punjab, Pakistan'),
-    ('Kamoke, Punjab, Pakistan', 'Kamoke, Punjab, Pakistan'),
-    ('Mandi Bahauddin, Punjab, Pakistan', 'Mandi Bahauddin, Punjab, Pakistan'),
-    ('Jhelum, Punjab, Pakistan', 'Jhelum, Punjab, Pakistan'),
-    ('Khanewal, Punjab, Pakistan', 'Khanewal, Punjab, Pakistan'),
-    ('Hafizabad, Punjab, Pakistan', 'Hafizabad, Punjab, Pakistan'),
-    ('Kohat, Khyber Pakhtunkhwa, Pakistan', 'Kohat, Khyber Pakhtunkhwa, Pakistan'),
-    ('Jacobabad, Sindh, Pakistan', 'Jacobabad, Sindh, Pakistan'),
-    ('Shikarpur, Sindh, Pakistan', 'Shikarpur, Sindh, Pakistan'),
-    ('Muzaffargarh, Punjab, Pakistan', 'Muzaffargarh, Punjab, Pakistan'),
-    ('Khanpur, Punjab, Pakistan', 'Khanpur, Punjab, Pakistan'),
-    ('Gojra, Punjab, Pakistan', 'Gojra, Punjab, Pakistan'),
-    ('Bahawalnagar, Punjab, Pakistan', 'Bahawalnagar, Punjab, Pakistan'),
-    ('Abbottabad, Khyber Pakhtunkhwa, Pakistan', 'Abbottabad, Khyber Pakhtunkhwa, Pakistan'),
-    ('Lahore, Pakistan', 'Lahore, Pakistan'),
-    ('Karachi, Pakistan', 'Karachi, Pakistan'),
-    ('Lahore', 'Lahore'),
-    ('Karachi', 'Karachi'),
-    ('Other', 'Other'),
-]
-
 IT_SKILLS = [
     ('Python', 'Python'),
     ('Java', 'Java'),
@@ -147,14 +101,21 @@ IT_SKILLS = [
 
 # JobForm: Form for creating and editing Job postings
 class JobForm(forms.ModelForm):
+    payment_frequency = forms.ChoiceField(required=False, choices=[
+        ("", "Select payment frequency"), ("hour", "Hourly"), ("day", "Daily"),
+        ("week", "Weekly"), ("month", "Monthly"), ("year", "Yearly"),
+    ])
     category = forms.ModelChoiceField(queryset=JobCategory.objects.all(), to_field_name="public_id")
-    salary_amount = forms.DecimalField(max_digits=14, decimal_places=2, min_value=0, required=False, label="Salary amount for filtering")
-    location = forms.ChoiceField(choices=PAKISTAN_CITIES_FULL, required=True, widget=forms.Select(attrs={'class': 'form-control'}))
     class Meta:
         model = Job
         fields = ['title', 'company', 'company_description', 'location', 'department', 'category', 'salary', 'currency',
-                 'description', 'requirements', 'job_type', 'workplace', 'experience_level', 'salary_amount']
-        labels = {'company_description': 'About the company'}
+                 'description', 'requirements', 'job_type', 'workplace', 'experience_level', 'is_active']
+        labels = {'title': 'Job title', 'company_description': 'About the company', 'is_active': 'Active listing',
+                  'company': 'Company name', 'description': 'Job description', 'job_type': 'Employment type',
+                  'workplace': 'Workplace type', 'department': 'Department', 'category': 'Job category'}
+        help_texts = {
+            'category': 'The job family used to group and browse listings, e.g. Information Technology.',
+        }
         widgets = {
             'title': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -165,6 +126,8 @@ class JobForm(forms.ModelForm):
                 'placeholder': 'Enter company name'
             }),
             'company_description': forms.Textarea(attrs={'rows': 4}),
+            'location': forms.TextInput(attrs={'placeholder': 'e.g. Lahore, Pakistan'}),
+            'is_active': forms.CheckboxInput(attrs={'role': 'switch', 'class': 'job-status-switch'}),
             'category': forms.Select(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={
                 'class': 'form-control rich-text-editor',
@@ -188,13 +151,29 @@ class JobForm(forms.ModelForm):
     
     def __init__(self, *args, **kwargs):
         super(JobForm, self).__init__(*args, **kwargs)
+        if not self.is_bound and self.instance.pk:
+            salary_parts = re.fullmatch(r"(.+?)\s*/\s*(hour|day|week|month|year)", self.instance.salary, re.I)
+            if salary_parts:
+                self.initial["salary"] = salary_parts[1].strip()
+                self.initial["payment_frequency"] = salary_parts[2].lower()
+        if self.is_bound and "is_active" not in self.data:
+            self.data = self.data.copy()
+            self.data["is_active"] = "true" if self.instance.is_active else "false"
         self.fields['category'].queryset = JobCategory.objects.all()  # type: ignore
         self.fields['category'].empty_label = "Select a category"
+        for name, label in (("job_type", "employment type"), ("experience_level", "experience level"), ("workplace", "workplace type")):
+            self.fields[name].choices = [("", f"Select {label}")] + [(value, text) for value, text in self.fields[name].choices if value]
+        for name, placeholder in {
+            "title": "e.g. Software Engineer", "department": "e.g. Engineering",
+            "salary": "e.g. 150,000 / month", "company_description": "Provide a brief introduction to your company…",
+            "description": "Describe the role and responsibilities…", "requirements": "List the required skills, qualifications and experience…",
+        }.items():
+            self.fields[name].widget.attrs["placeholder"] = placeholder
         if not JobCategory.objects.exists():  # type: ignore
             self.fields['category'].help_text = "No categories available. Please contact the administrator."
         
         for field_name, field in self.fields.items():
-            if field_name not in ['description', 'requirements']:  # Skip rich text fields
+            if field_name not in ['description', 'requirements', 'is_active']:
                 field.widget.attrs['class'] = 'form-control'
         # Only add empty option and set initial if not editing an instance
         if not self.instance or not self.instance.pk:
@@ -205,44 +184,115 @@ class JobForm(forms.ModelForm):
             # Editing: don't prepend empty, keep current value
             self.fields['currency'].choices = [c for c in self.fields['currency'].choices if c[0] != '']
 
+    def clean_is_active(self):
+        value = str(self.data.get("is_active", "")).lower()
+        if value not in {"on", "true", "false", "1", "0"}:
+            raise forms.ValidationError("Choose whether the listing is active.")
+        return value in {"on", "true", "1"}
+
+    def clean(self):
+        data = super().clean()
+        for name in ("company_description", "description", "requirements"):
+            raw = data.get(name, "")
+            if len(raw) > 150000:
+                self.add_error(name, "Content is too long.")
+                continue
+            clean = sanitize_html(raw)
+            text = visible_text(clean)
+            if name != "company_description" and not text:
+                self.add_error(name, "Enter content for this field.")
+            elif len(text) > MAX_TEXT_LENGTH:
+                self.add_error(name, f"Use no more than {MAX_TEXT_LENGTH:,} characters.")
+            data[name] = clean
+        salary = data.get("salary", "")
+        match = re.fullmatch(r"\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)(?:\s*/\s*(?:hour|day|week|month|year))?\s*", salary, re.I)
+        amount = None
+        if match:
+            try:
+                amount = Decimal(match[1].replace(",", ""))
+                if amount > Decimal("999999999999.99"):
+                    self.add_error("salary", "Enter a smaller salary amount.")
+            except InvalidOperation:
+                self.add_error("salary", "Enter a valid salary.")
+        elif re.search(r"\d", salary):
+            self.add_error("salary", "Enter one salary amount, optionally followed by / hour, day, week, month or year.")
+        self.instance.salary_amount = amount
+        frequency = data.get("payment_frequency")
+        if frequency:
+            if amount is None:
+                self.add_error("salary", "Enter a numeric salary for the selected payment frequency.")
+            else:
+                data["salary"] = f"{match[1]} / {frequency}"
+        return data
+
 # CandidateApplicationForm: Form for candidate job applications
 class CandidateApplicationForm(forms.ModelForm):
-    skills = forms.MultipleChoiceField(choices=IT_SKILLS, widget=forms.SelectMultiple(attrs={'class': 'form-control'}), required=True)
-    
+    country_code = forms.ChoiceField(
+        choices=tuple((region, f"+{phonenumbers.country_code_for_region(region)}")
+                      for region in sorted(phonenumbers.SUPPORTED_REGIONS)),
+        label="Country code", initial="PK",
+    )
     class Meta:
         model = CandidateApplication
-        fields = ['first_name', 'last_name', 'email', 'phone', 'country', 'province', 'city', 
-                  'address', 'referral_source', 'resume', 'cover_letter', 'skills']
+        fields = ['first_name', 'last_name', 'email', 'country_code', 'phone', 'resume']
+        labels = {'phone': 'Phone number', 'resume': 'Attach resume'}
         widgets = {
-            'address': forms.Textarea(attrs={'rows': 4, 'class': 'form-control'}),
-            'referral_source': forms.Select(attrs={'class': 'form-control'}),
-            'resume': forms.FileInput(attrs={'class': 'form-control'}),
-            'cover_letter': forms.FileInput(attrs={'class': 'form-control'}),
+            'first_name': forms.TextInput(attrs={'placeholder': 'Enter your first name', 'autocomplete': 'given-name'}),
+            'last_name': forms.TextInput(attrs={'placeholder': 'Enter your last name', 'autocomplete': 'family-name'}),
+            'email': forms.EmailInput(attrs={'placeholder': 'name@example.com', 'autocomplete': 'email'}),
+            'phone': forms.TextInput(attrs={'type': 'tel', 'placeholder': '300 1234567', 'autocomplete': 'tel-national', 'pattern': r'\+?[0-9() .\-]{5,20}'}),
+            'resume': forms.FileInput(attrs={'accept': '.pdf,.doc,.docx'}),
         }
-    
-    def __init__(self, *args, **kwargs):
-        self.user = kwargs.pop('user', None)
-        super().__init__(*args, **kwargs)
-        self.fields['skills'].choices = IT_SKILLS
-        self.fields['skills'].widget.attrs['class'] += ' select2'
-        for field_name, field in self.fields.items():
-            field.widget.attrs['class'] = field.widget.attrs.get('class', '') + ' form-control'
-            if field.required:
-                field.widget.attrs['required'] = 'required'
-        self.fields['cover_letter'].required = False
-        self.fields['address'].required = False
-        self.fields['referral_source'].required = False
-        
-        # Hide resume field for recruiters
-        if self.user and hasattr(self.user, 'userprofile') and self.user.userprofile.role == 'recruiter':
-            del self.fields['resume']
+        help_texts = {'resume': 'PDF, DOC or DOCX. Maximum 5 MB.'}
 
-    # Validate that at least one skill is selected
-    def clean_skills(self):
-        skills = self.cleaned_data['skills']
-        if not skills:
-            raise forms.ValidationError("At least one skill is required.")
-        return ','.join(skills)
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.required = True
+        if user:
+            self.initial.update(first_name=user.first_name, last_name=user.last_name, email=user.email,
+                                phone=getattr(getattr(user, 'userprofile', None), 'phone', '') or '')
+            try:
+                parsed = phonenumbers.parse(self.initial['phone'], 'PK')
+                region = phonenumbers.region_code_for_number(parsed)
+                if region in phonenumbers.SUPPORTED_REGIONS:
+                    self.initial.update(country_code=region, phone=phonenumbers.national_significant_number(parsed))
+            except phonenumbers.NumberParseException:
+                pass
+
+    def clean_phone(self):
+        phone = self.cleaned_data['phone'].strip()
+        digits = re.sub(r'\D', '', phone)
+        if not re.fullmatch(r'\+?[0-9() .-]+', phone) or not 7 <= len(digits) <= 15:
+            raise forms.ValidationError('Enter a valid phone number, including your country code.')
+        return phone
+
+    def clean(self):
+        data = super().clean()
+        phone, region = data.get('phone'), data.get('country_code')
+        if phone and region:
+            try:
+                number = phonenumbers.parse(phone, region)
+                if not phonenumbers.is_valid_number_for_region(number, region):
+                    raise phonenumbers.NumberParseException(0, 'Invalid number')
+                data['phone'] = phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
+            except phonenumbers.NumberParseException:
+                self.add_error('phone', 'Enter a valid local phone number for the selected country code.')
+        return data
+
+    def clean_resume(self):
+        resume = self.cleaned_data['resume']
+        if resume.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('Your resume must be 5 MB or smaller.')
+        extension = resume.name.rsplit('.', 1)[-1].lower()
+        header = resume.read(8)
+        resume.seek(0)
+        signatures = {'pdf': header.startswith(b'%PDF-'), 'doc': header.startswith(bytes.fromhex('d0cf11e0a1b11ae1')),
+                      'docx': header.startswith(b'PK\x03\x04')}
+        if not signatures.get(extension, False):
+            raise forms.ValidationError('Upload a valid PDF, DOC or DOCX resume.')
+        return resume
 
 # EducationDetailForm: Form for candidate's education details
 class EducationDetailForm(forms.ModelForm):

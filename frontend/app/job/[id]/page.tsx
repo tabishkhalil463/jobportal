@@ -3,6 +3,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { fetchPortalApi, getPortalSession, getPortalViewer } from "../../portal-api";
 import { PortalFooter, PortalHeader } from "../../portal-chrome";
+import { TimedNotice } from "../../timed-feedback";
+import PageNavigation from "../../page-navigation";
 
 type JobDetail = {
   id: string;
@@ -10,6 +12,9 @@ type JobDetail = {
   title: string;
   company: string;
   company_description?: string;
+  company_html?: string;
+  description_html?: string;
+  requirements_html?: string;
   location: string;
   salary: string;
   workplace?: string;
@@ -54,7 +59,8 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       <main id="main" tabIndex={-1}>
         <section className="jp-page-hero" aria-labelledby="job-heading">
           <div className="jp-width">
-            <div className="job-detail-navigation"><Link className="jp-back-link" href="/jobs/">← Browse jobs</Link></div>
+            <PageNavigation current={job?.title ?? "Job details"} parent={{ label: "Browse jobs", href: "/jobs/" }}
+              back={job?.can_manage ? { label: "Dashboard", href: "/dashboard/" } : undefined} />
             {job && <p className="job-detail-company">{job.company}</p>}
             <h1 id="job-heading">{job?.title ?? "Job details unavailable"}</h1>
           </div>
@@ -65,15 +71,17 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
               <article className="job-detail-panel job-detail-content">
                 <section aria-labelledby="about-company-heading">
                   <h2 id="about-company-heading">About the company</h2>
-                  <p>{job.company_description || `${job.company} is the employer listed for this position.`}</p>
+                  {job.company_description && job.company_html ? <div className="rich-content" dangerouslySetInnerHTML={{ __html: job.company_html }} />
+                    : <p>{job.company_description || `${job.company} is the employer listed for this position.`}</p>}
                 </section>
                 <section aria-labelledby="about-role-heading">
                   <h2 id="about-role-heading">About the role</h2>
-                  {job.description.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                  {job.description_html ? <div className="rich-content" dangerouslySetInnerHTML={{ __html: job.description_html }} />
+                    : <p>{job.description}</p>}
                 </section>
                 <section aria-labelledby="requirements-heading">
                   <h2 id="requirements-heading">Requirements</h2>
-                  {requirements.length ? (
+                  {job.requirements_html ? <div className="rich-content" dangerouslySetInnerHTML={{ __html: job.requirements_html }} /> : requirements.length ? (
                     <ul>{requirements.map((item, index) => <li key={index}>{item}</li>)}</ul>
                   ) : <p>Requirements are unspecified.</p>}
                 </section>
@@ -89,15 +97,9 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
                 </dl>
                 {job.can_apply && <Link className="primary" href={`${job.path}apply/`}>Apply now</Link>}
                 {!viewer.authenticated && <Link className="primary" href={`/login/?next=${encodeURIComponent(job.path + "apply/")}`}>Sign in to apply</Link>}
-                {job.can_manage && (
-                  <>
-                    <Link className="primary" href={`${job.path}edit/`}>Edit job</Link>
-                    <Link className="jp-back-link" href={`${job.path}delete/`}>Manage listing</Link>
-                  </>
-                )}
               </aside>
             </>
-          ) : <p className="empty">Job details are temporarily unavailable. <Link href={`/job/${id}/`}>Try again</Link>.</p>}
+          ) : <p className="empty"><TimedNotice>Job details are temporarily unavailable.</TimedNotice>{" "}<Link href={`/job/${id}/`}>Try again</Link>.</p>}
         </div>
       </main>
       <PortalFooter viewer={viewer} />

@@ -1,0 +1,24 @@
+{% if listings %}
+    <div class="job-listings">
+        {% for job in listings %}
+            <div class="job-card">
+                <h3 class="job-title">{{ job.title }}</h3>
+                <p>{{ job.company }} · {{ job.location }}</p>
+                <p>{{ job.job_type }} · {{ job.currency }} {{ job.salary }}</p>
+                <p>Applications: {{ job.jobapplication_set.count }}</p>
+                <a href="{% url 'job_detail' job.public_key %}" class="btn btn-primary">View Details</a>
+                <a href="{% url 'edit_job' job.public_key %}" class="btn btn-secondary">Edit</a>
+                <form action="{% url 'set_job_active' job.public_key %}" method="post" class="mt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="active" value="{{ job.is_active|yesno:'false,true' }}">
+                    <button type="submit" class="btn btn-outline-primary" role="switch"
+                            aria-label="Active listing: {{ job.title }}" aria-checked="{{ job.is_active|yesno:'true,false' }}">
+                        {{ job.is_active|yesno:"Active,Inactive" }}
+                    </button>
+                </form>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p>No listings in this tab.</p>
+{% endif %}

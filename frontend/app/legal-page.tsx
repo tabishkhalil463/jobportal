@@ -4,6 +4,7 @@ import LegalRenewal from "./legal-renewal";
 import LegalToc from "./legal-toc";
 import { getPortalSession, getPortalViewer } from "./portal-api";
 import { PortalFooter, PortalHeader } from "./portal-chrome";
+import PageNavigation from "./page-navigation";
 
 const dateFormat = new Intl.DateTimeFormat("en", {
   month: "long", day: "numeric", year: "numeric", timeZone: "UTC",
@@ -23,6 +24,7 @@ export default async function LegalPage({ document }: { document: LegalDocument 
       <main id="main" tabIndex={-1}>
         <header className="jp-page-hero legal-hero">
           <div className="jp-width">
+            <PageNavigation current={document.title} />
             <h1>{document.title}</h1>
             <ul className="legal-meta" aria-label="Document details">
               <li>Effective <LegalDate value={document.effective} /></li>

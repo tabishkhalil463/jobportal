@@ -43,21 +43,21 @@ $(function () {
                 if (response.success) {
                     $('<div class="alert alert-success">Profile updated successfully!</div>')
                         .insertBefore($form)
-                        .delay(3000)
+                        .delay(5000)
                         .fadeOut(function() { $(this).remove(); });
                 } else {
                     $('<div class="alert alert-danger">' + (response.error || 'Error updating profile. Please try again.') + '</div>')
                         .insertBefore($form)
-                        .delay(3000)
+                        .delay(5000)
                         .fadeOut(function() { $(this).remove(); });
                 }
             },
             error: function(xhr) {
                 $('<div class="alert alert-danger">Error updating profile. Please try again.</div>')
                     .insertBefore($form)
-                    .delay(3000)
+                    .delay(5000)
                     .fadeOut(function() { $(this).remove(); });
             }
         });
     });
-}); 
+});

@@ -47,7 +47,7 @@
         {% if messages %}
         <div id="alert-container" class="site-alerts">
           {% for message in messages %}
-          <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert" style="box-shadow: 0 2px 8px rgba(34,51,107,0.12); font-size: 1.08rem;">
+          <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert" data-timed-feedback style="box-shadow: 0 2px 8px rgba(34,51,107,0.12); font-size: 1.08rem;">
             {{ message }}
             <button type="button" class="close" data-dismiss="alert" aria-label="Close">
               <span aria-hidden="true">&times;</span>
@@ -93,6 +93,7 @@
     <script src="{% static 'js/popper.min.js' %}"></script>
     <script src="{% static 'js/bootstrap.min.js' %}"></script>
     <script src="{% static 'js/flatpickr.min.js' %}"></script>
+    <script src="{% static 'shared/timed-feedback.js' %}" defer></script>
     {% block extra_js %}{% endblock %}
   </body>
 </html>
