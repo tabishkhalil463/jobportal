@@ -15,8 +15,8 @@ logger = logging.getLogger(__name__)
 class ContactForm(forms.Form):
     name = forms.CharField(min_length=2, max_length=100)
     email = forms.EmailField(max_length=254)
-    subject = forms.CharField(min_length=3, max_length=160)
-    message = forms.CharField(min_length=20, max_length=5000)
+    subject = forms.CharField(max_length=160)
+    message = forms.CharField(max_length=5000)
     website = forms.CharField(required=False, widget=forms.HiddenInput)
 
     def clean(self):

@@ -404,7 +404,7 @@ class ContactFormTests(TestCase):
         self.assertEqual(client.post(self.url, self.payload, HTTP_X_CSRFTOKEN=token).status_code, 429)
 
     def test_contact_validates_input_and_blocks_honeypot_and_header_injection(self):
-        for changes in [{"message":"short"}, {"email":"invalid"}, {"subject":"Question\nBcc: other@example.test"}, {"website":"spam.example"}]:
+        for changes in [{"message":"   "}, {"subject":"   "}, {"email":"invalid"}, {"subject":"Question\nBcc: other@example.test"}, {"website":"spam.example"}]:
             with self.subTest(changes=changes):
                 self.assertEqual(self.client.post(self.url, {**self.payload, **changes}).status_code, 400)
         self.assertEqual(len(mail.outbox), 0)
@@ -416,3 +416,17 @@ class ContactFormTests(TestCase):
         with patch("jobs.contact.EmailMessage.send", side_effect=OSError("SMTP unavailable")):
             self.assertEqual(self.client.post(self.url, self.payload).status_code, 503)
         self.assertEqual(self.client.post(self.url, self.payload).status_code, 200)
+
+
+    def test_contact_accepts_single_character_subject_and_message(self):
+        response = self.client.post(self.url, {**self.payload, "subject":"Q", "message":"H"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("\n\nH", mail.outbox[0].body)
+
+    def test_contact_rejects_oversized_fields(self):
+        for field, size in [("name",101), ("email",255), ("subject",161), ("message",5001)]:
+            with self.subTest(field=field):
+                response = self.client.post(self.url, {**self.payload, field:"x" * size})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.json()["errors"])
+        self.assertEqual(len(mail.outbox), 0)
