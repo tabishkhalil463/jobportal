@@ -7,6 +7,7 @@ import RichTextEditor from "./rich-text-editor";
 import type { WorkflowForm } from "./workflow-types";
 import type { FormEvent } from "react";
 import { useTimedFeedback } from "./timed-feedback";
+import CountryCodePicker from "./country-code-picker";
 
 export default function JobPostForm({ form, submit, busy }: {
   form: WorkflowForm; submit: (event: FormEvent<HTMLFormElement>) => void; busy: boolean;
@@ -14,7 +15,7 @@ export default function JobPostForm({ form, submit, busy }: {
   const [error, setError] = useTimedFeedback("");
   const field = (name: string) => {
     const value = form.fields.find(field => field.name === name);
-    return value ? <WorkflowField key={name} field={value} /> : null;
+    return value ? name === "currency" ? <CountryCodePicker key={name} field={value} /> : <WorkflowField key={name} field={value} /> : null;
   };
   return <form className="workflow-panel workflow-form job-post-form" onSubmit={event => {
     const element = event.currentTarget;

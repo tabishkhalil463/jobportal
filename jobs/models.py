@@ -1,5 +1,6 @@
 import logging
 import uuid
+from .currencies import CURRENCY_CHOICES
 from functools import partial
 from django.utils.text import slugify
 from django.core.exceptions import ValidationError
@@ -97,18 +98,7 @@ class Job(PublicIdentity):
         ('Internship', 'Internship'),
     )
     
-    CURRENCY_CHOICES = (
-        ('PKR', 'Pakistani Rupee (₨)'),
-        ('USD', 'US Dollar ($)'),
-        ('EUR', 'Euro (€)'),
-        ('GBP', 'British Pound (£)'),
-        ('INR', 'Indian Rupee (₹)'),
-        ('AED', 'UAE Dirham (د.إ)'),
-        ('SAR', 'Saudi Riyal (﷼)'),
-        ('CAD', 'Canadian Dollar (C$)'),
-        ('AUD', 'Australian Dollar (A$)'),
-        ('CNY', 'Chinese Yuan (¥)'),
-    )
+    CURRENCY_CHOICES = CURRENCY_CHOICES
     
     slug = models.SlugField(max_length=200, editable=False, default="")
     company_record = models.ForeignKey(Company, on_delete=models.PROTECT, null=True, blank=True, editable=False, related_name="jobs")

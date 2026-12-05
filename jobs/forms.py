@@ -111,7 +111,11 @@ class JobForm(forms.ModelForm):
                  'description', 'requirements', 'job_type', 'workplace', 'experience_level', 'is_active']
         labels = {'title': 'Job title', 'company_description': 'About the company', 'is_active': 'Active listing',
                   'company': 'Company name', 'description': 'Job description', 'job_type': 'Employment type',
-                  'workplace': 'Workplace type'}
+                  'workplace': 'Workplace type', 'department': 'Company department', 'category': 'Job category'}
+        help_texts = {
+            'department': 'The team within your company, e.g. Platform Engineering.',
+            'category': 'The job family used to group and browse listings, e.g. Information Technology.',
+        }
         widgets = {
             'title': forms.TextInput(attrs={
                 'class': 'form-control',

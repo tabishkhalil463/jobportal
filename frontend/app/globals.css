@@ -475,6 +475,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .country-code-trigger { display:flex; align-items:center; gap:.45rem; min-height:44px; width:100%; padding:.5rem .65rem; border:1px solid var(--line); border-radius:.55rem; background:var(--paper); text-align:start; cursor:pointer; }
 .country-code-trigger span:last-child,.country-code-popup li span:last-child { margin-inline-start:auto; }
 .country-code-picker .fi { font-size:1.1rem; flex-shrink:0; }
+.currency-flags { display:inline-flex; gap:.15rem; flex-shrink:0; }
 .country-code-popup { position:absolute; z-index:4; inset:100% auto auto 0; width:min(22rem, calc(100vw - 4.5rem)); margin-top:.3rem; padding:.5rem; border:1px solid var(--line); border-radius:.65rem; background:var(--paper); box-shadow:0 .35rem 1.15rem rgb(23 40 66 / 12%); }
 .country-code-popup ul { max-height:15rem; max-height:min(15rem, 30vh); overflow:auto; margin:.4rem 0 0; padding:0; list-style:none; }
 .country-code-popup li { display:flex; align-items:center; gap:.55rem; padding:.45rem; border-radius:.35rem; cursor:pointer; overflow-wrap:anywhere; }
