@@ -289,6 +289,33 @@ class HiringWorkflowTests(TestCase):
         self.assertRedirects(accepted, reverse("home"), fetch_redirect_response=False)
         self.assertTrue(LegalAcceptance.objects.filter(user__email=payload["email"], user__userprofile__role="recruiter").exists())
 
+    def test_direct_registration_validates_account_fields_and_passwords(self):
+        route = reverse("account_register_api")
+        browser = Client(enforce_csrf_checks=True)
+        payload = {
+            "first_name": "Demo", "last_name": "Applicant", "email": "validation@example.test",
+            "password1": "A-demo-password-753!", "password2": "A-demo-password-753!",
+            "role": "candidate", "legal_acceptance": "on", **CURRENT_VERSIONS,
+        }
+        self.assertEqual(browser.post(route, payload).status_code, 403)
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        for changes, field in [
+            ({"first_name": "   "}, "first_name"),
+            ({"last_name": "a" * 31}, "last_name"),
+            ({"email": "invalid"}, "email"),
+            ({"email": self.recruiter.email}, "email"),
+            ({"role": "admin"}, "role"),
+            ({"password2": "Different-password-753!"}, "password2"),
+            ({"password1": "short", "password2": "short"}, "password2"),
+            ({"password1": "password", "password2": "password"}, "password2"),
+        ]:
+            with self.subTest(changes=changes):
+                response = browser.post(route, {**payload, **changes}, HTTP_X_CSRFTOKEN=token)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.json()["errors"])
+        self.assertFalse(get_user_model().objects.filter(email=payload["email"]).exists())
+        self.assertFalse(LegalAcceptance.objects.exists())
+
     def test_legal_pages_and_renewal(self):
         for name, title in (("privacy_policy", "Privacy Policy"), ("terms_and_conditions", "Terms &amp; Conditions")):
             response = self.client.get(reverse(name))
