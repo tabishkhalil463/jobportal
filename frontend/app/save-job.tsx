@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTimedFeedback } from "./timed-feedback";
 
 let savedRequest: Promise<{ids: string[]} | null> | undefined;
 const savedIds = new Set<string>();
@@ -22,11 +23,12 @@ export async function updateSavedJob(id: string, saved: boolean): Promise<boolea
   return next;
 }
 
-export default function SaveJob({ id, title }: { id: string; title: string }) {
-  const [saved, setSaved] = useState(false);
+export default function SaveJob({ id, title, onUnsave }: { id: string; title: string; onUnsave?: () => void }) {
+  const [saved, setSaved] = useState(!!onUnsave);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useTimedFeedback("");
   useEffect(() => {
+    if (onUnsave) return;
     let active = true;
     savedRequest ??= fetch("/api/v1/saved-jobs/", { cache: "no-store" })
       .then(response => response.ok ? response.json() : null)
@@ -34,7 +36,7 @@ export default function SaveJob({ id, title }: { id: string; title: string }) {
       .catch(() => { savedRequest = undefined; return null; });
     savedRequest.then(() => { if (active) setSaved(savedIds.has(id)); });
     return () => { active = false; };
-  }, [id]);
+  }, [id, onUnsave]);
   async function toggle() {
     if (busy) return;
     setBusy(true);
@@ -46,6 +48,7 @@ export default function SaveJob({ id, title }: { id: string; title: string }) {
         return;
       }
       setSaved(next);
+      if (!next) onUnsave?.();
     } catch { setError("Couldn’t update saved job. Try again."); }
     finally { setBusy(false); }
   }

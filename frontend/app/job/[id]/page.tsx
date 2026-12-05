@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { fetchPortalApi, getPortalSession, getPortalViewer } from "../../portal-api";
 import { PortalFooter, PortalHeader } from "../../portal-chrome";
+import { TimedNotice } from "../../timed-feedback";
 
 type JobDetail = {
   id: string;
@@ -97,7 +98,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
                 )}
               </aside>
             </>
-          ) : <p className="empty">Job details are temporarily unavailable. <Link href={`/job/${id}/`}>Try again</Link>.</p>}
+          ) : <p className="empty"><TimedNotice>Job details are temporarily unavailable.</TimedNotice>{" "}<Link href={`/job/${id}/`}>Try again</Link>.</p>}
         </div>
       </main>
       <PortalFooter viewer={viewer} />

@@ -6,6 +6,7 @@ import { WorkflowField } from "./workflow-fields";
 import type { Field, WorkflowForm } from "./workflow-types";
 import CountryCodePicker from "./country-code-picker";
 import ProfileSavedJobs from "./profile-saved-jobs";
+import { useTimedFeedback } from "./timed-feedback";
 
 type Action = "profile" | "password" | "delete";
 type Tab = "profile" | "settings" | "saved";
@@ -54,9 +55,10 @@ function ProfileField({ field, errors }: { field: Field; errors: Errors }) {
 export default function ProfileSettings() {
   const [forms, setForms] = useState<SettingsResponse["forms"]>();
   const [tab, setTab] = useState<Tab>("profile");
-  const [validation, setValidation] = useState<Partial<Record<Action, Errors>>>({});
-  const [feedback, setFeedback] = useState("");
-  const [loadError, setLoadError] = useState("");
+  const [validation, setValidation] = useTimedFeedback<Partial<Record<Action, Errors>>>({});
+  const [feedback, setFeedback] = useTimedFeedback("");
+  const [loadError, setLoadError] = useTimedFeedback("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<Action>();
   const [profileRevision, setProfileRevision] = useState(0);
   const pending = useRef(false);
@@ -70,10 +72,13 @@ export default function ProfileSettings() {
       if (!response.ok || !result.forms) throw new Error();
       setForms(result.forms);
     }).catch(() => {
-      if (!controller.signal.aborted) setLoadError("Your settings could not be loaded. Refresh the page to try again.");
+      if (!controller.signal.aborted) {
+        setLoadFailed(true);
+        setLoadError("Your settings could not be loaded.");
+      }
     });
     return () => controller.abort();
-  }, []);
+  }, [setLoadError]);
 
   function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
     const index = tabs.findIndex(({ id }) => id === tab);
@@ -148,7 +153,8 @@ export default function ProfileSettings() {
         aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} onKeyDown={moveTab}>{label}</button>)}
     </div>
     {loadError && <p className="account-error" role="alert">{loadError}</p>}
-    {!forms && !loadError && <p role="status">Loading your settings…</p>}
+    {!forms && !loadFailed && <p role="status">Loading your settings…</p>}
+    {loadFailed && <button type="button" className="workflow-secondary" onClick={() => window.location.reload()}>Reload profile</button>}
     <div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" hidden={tab !== "profile"}>
       {forms && <form key={profileRevision} className="workflow-panel account-form" onSubmit={event => submit(event, "profile")} aria-busy={busy === "profile"}>
         <AccountFormError errors={profileErrors} />

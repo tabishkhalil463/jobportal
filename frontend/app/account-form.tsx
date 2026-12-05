@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { LegalAcceptanceFields } from "./legal-acceptance";
+import { useTimedFeedback } from "./timed-feedback";
 
 import { useState, type FormEvent } from "react";
 
@@ -65,7 +66,7 @@ export function AccountField({ name, label, type = "text", autoComplete, errors,
 }
 
 export default function AccountForm({ mode, destination }: { mode: "login" | "register"; destination?: string }) {
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useTimedFeedback<Errors>({});
   const [pending, setPending] = useState(false);
   const registering = mode === "register";
   const title = registering ? "Create an account" : "Sign in";

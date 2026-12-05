@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { WorkflowField, WorkflowFormset } from "./workflow-fields";
 import { AccountField, AccountFormError, focusFirstError, newPasswordErrors, type Errors } from "./account-form";
 import type { WorkflowAction, WorkflowForm, WorkflowPage } from "./workflow-types";
+import { useTimedFeedback } from "./timed-feedback";
 
 type WorkflowResponse = Partial<WorkflowPage> & { redirect?: string; redirect_url?: string; error?: string; errors?: unknown; details?: unknown };
 
@@ -93,8 +94,9 @@ function Action({ action, busy, submit }: {
 
 export default function Workflow({ path, account }: { path: string; account: boolean }) {
   const [page, setPage] = useState<WorkflowPage>();
-  const [errors, setErrors] = useState<string[]>([]);
-  const [accountErrors, setAccountErrors] = useState<Errors>({});
+  const [errors, setErrors] = useTimedFeedback<string[]>([]);
+  const [accountErrors, setAccountErrors] = useTimedFeedback<Errors>({});
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
 
@@ -107,12 +109,18 @@ export default function Workflow({ path, account }: { path: string; account: boo
     request(path + window.location.search, undefined, controller.signal).then((result) => {
       if (!result) return;
       if (result.title) setPage(result as WorkflowPage);
-      else setErrors([result.error ?? "This page couldn’t be loaded."]);
+      else {
+        setLoadFailed(true);
+        setErrors([result.error ?? "This page couldn’t be loaded."]);
+      }
     }).catch(() => {
-      if (!controller.signal.aborted) setErrors(["This page couldn’t be loaded. Please try again."]);
+      if (!controller.signal.aborted) {
+        setLoadFailed(true);
+        setErrors(["This page couldn’t be loaded. Please try again."]);
+      }
     });
     return () => controller.abort();
-  }, [path]);
+  }, [path, setErrors]);
 
   async function submit(event: FormEvent<HTMLFormElement>, action?: WorkflowAction) {
     event.preventDefault();
@@ -159,10 +167,11 @@ export default function Workflow({ path, account }: { path: string; account: boo
       <main id="main" tabIndex={-1} className="jp-width">
         <section className="account-panel account-panel--compact" aria-labelledby="reset-heading" aria-busy={busy}>
           <div className="account-heading">
-            <h1 id="reset-heading">{page?.title ?? (errors.length ? "Page unavailable" : "Loading…")}</h1>
+            <h1 id="reset-heading">{page?.title ?? (loadFailed ? "Page unavailable" : "Loading…")}</h1>
             {!form && page?.description && <p>{page.description}</p>}
           </div>
           {errors.length > 0 && <div ref={feedbackRef} className="account-error" role="alert" tabIndex={-1}>{errors.join(" ")}</div>}
+          {loadFailed && <button className="workflow-secondary" type="button" onClick={() => window.location.reload()}>Reload page</button>}
           {form && (
             <form className="account-form" onSubmit={submit}>
               <AccountFormError errors={accountErrors} />
@@ -186,11 +195,12 @@ export default function Workflow({ path, account }: { path: string; account: boo
     <main id="main" tabIndex={-1}>
       <section className="jp-page-hero">
         <div className="jp-width">
-          <h1>{page?.title ?? (errors.length ? "Page unavailable" : "Loading…")}</h1>
+          <h1>{page?.title ?? (loadFailed ? "Page unavailable" : "Loading…")}</h1>
           {page?.description && <p className="job-detail-location">{page.description}</p>}
         </div>
       </section>
       <div className="jp-width workflow-content" aria-busy={busy}>
+        {loadFailed && <button className="workflow-secondary" type="button" onClick={() => window.location.reload()}>Reload page</button>}
         {errors.length > 0 && <div ref={feedbackRef} tabIndex={-1} className="account-error" role="alert"><ul>
           {errors.map((error) => <li key={error}>{error}</li>)}
         </ul></div>}

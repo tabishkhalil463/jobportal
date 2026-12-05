@@ -437,7 +437,7 @@ $(function () {
                     if (updateButtonClicked) {
                         $('<div class="alert alert-success">Profile updated successfully!</div>')
                             .insertBefore($form)
-                            .delay(3000)
+                            .delay(5000)
                             .fadeOut(function() { $(this).remove(); });
                     }
                     // --- Re-run country code/phone sync after update ---

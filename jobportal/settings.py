@@ -153,6 +153,7 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     BASE_DIR / "jobs" / "static",
     ("shared", BASE_DIR / "frontend" / "styles"),
+    ("shared", BASE_DIR / "frontend" / "public" / "shared"),
 ]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = '/media/'

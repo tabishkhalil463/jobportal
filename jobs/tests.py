@@ -108,17 +108,18 @@ class HiringWorkflowTests(TestCase):
         self.assertEqual(self.client.post(endpoint, payload).status_code, 200)
         self.client.post(endpoint, payload)
         self.assertEqual(self.client.get(endpoint).json()["ids"], [str(self.job.public_id)])
-        self.assertEqual(self.client.get(endpoint, {"include": "jobs"}).json()["jobs"], [{
-            "id": str(self.job.public_id), "title": self.job.title, "company": self.job.company,
-            "location": self.job.location, "path": reverse("job_detail", args=[self.job.public_key]),
-        }])
+        directory_card = next(job for job in self.client.get(reverse("public_jobs_api")).json()["jobs"]
+                              if job["id"] == str(self.job.public_id))
+        self.assertEqual(self.client.get(endpoint, {"include": "jobs"}).json()["jobs"], [directory_card])
         other = Client()
         other.force_login(self.other_recruiter)
         self.assertEqual(other.get(endpoint).json()["ids"], [])
         self.assertEqual(other.get(endpoint, {"include": "jobs"}).json()["jobs"], [])
         self.job.is_active = False
         self.job.save(update_fields=["is_active"])
-        self.assertIsNone(self.client.get(endpoint, {"include": "jobs"}).json()["jobs"][0]["path"])
+        closed_card = self.client.get(endpoint, {"include": "jobs"}).json()["jobs"][0]
+        self.assertIsNone(closed_card["path"])
+        self.assertNotIn("summary", closed_card)
         self.client.post(endpoint, {**payload, "saved": "false"})
         self.assertEqual(self.client.get(endpoint).json()["ids"], [])
         self.assertEqual(self.client.post(endpoint, {**payload, "saved": "invalid"}).status_code, 400)

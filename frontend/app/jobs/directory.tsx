@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import JobSkeletons from "./job-skeletons";
 import JobCard from "../job-card";
 import ControlIcon from "./control-icon";
+import { TimedNotice } from "../timed-feedback";
 
 type Job = { id: string; title: string; company: string; location: string; type: string; workplace?: string; experience_level?: string; salary: string; summary: string; posted_on: string; path: string };
 export type DirectoryResults = { count: number; page: number; pages: number; page_size: number; jobs: Job[]; categories: { id: string; name: string }[]; job_types: string[]; workplaces: {value:string;label:string}[]; experience_levels: {value:string;label:string}[]; currencies: string[] };
@@ -115,7 +116,7 @@ export default function Directory({ results, query }: { results: DirectoryResult
           const next = new URLSearchParams(params); next.delete(key,value); next.delete("page");
           return <Link key={index} href={`/jobs/?${next}`} aria-label={`Remove ${label} filter`}>{label}<span aria-hidden="true">×</span></Link>;
         })}<Link href="/jobs/">Clear all</Link></div>}
-        {!results ? <div className="empty" role="alert">Jobs couldn't be loaded. <Link href={`/jobs/?${params}`}>Retry</Link></div> : !results.count ? <div className="empty"><h3>No matching jobs</h3><p>Try another keyword or broaden your filters.</p><Link href="/jobs/">Browse all jobs</Link></div> : <>
+        {!results ? <div className="empty"><TimedNotice>Jobs couldn’t be loaded.</TimedNotice>{" "}<Link href={`/jobs/?${params}`}>Retry</Link></div> : !results.count ? <div className="empty"><h3>No matching jobs</h3><p>Try another keyword or broaden your filters.</p><Link href="/jobs/">Browse all jobs</Link></div> : <>
           {pending ? <JobSkeletons list={list} /> : <ul className={`job-grid directory-job-grid ${list ? "directory-list" : ""}`}>
             {results.jobs.map(job => <JobCard key={job.id} job={job} />)}
           </ul>}

@@ -456,10 +456,6 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .country-code-popup li { display:flex; align-items:center; gap:.55rem; padding:.45rem; border-radius:.35rem; cursor:pointer; overflow-wrap:anywhere; }
 .country-code-popup :is(li:hover,.country-code-active) { background:var(--wash); }
 .profile-saved-jobs > p:empty { display:none; }
-.profile-saved-jobs ul { padding:0; margin:0; list-style:none; }
-.profile-saved-jobs li { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem 1rem; padding-block:.75rem; overflow-wrap:anywhere; }
-.profile-saved-jobs li + li { border-top:1px solid var(--line); }
-.profile-saved-jobs h2 { font-size:1rem; }
-.profile-saved-jobs h2 a { color:var(--teal); text-decoration:underline; text-underline-offset:.15em; }
-.profile-saved-jobs p { color:var(--muted); }
+.profile-saved-jobs .job-grid { grid-template-columns:1fr; }
+.profile-saved-jobs > p:not(:empty) { margin-bottom:.75rem; }
 @media(max-width:440px) { .profile-phone-fields { grid-template-columns:minmax(0,1fr); } }

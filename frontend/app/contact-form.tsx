@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { feedbackDuration, useTimedFeedback } from "./timed-feedback";
 import type { ContactIdentity } from "./portal-api";
 
 const messageLimit = 2000;
@@ -51,8 +52,8 @@ export default function ContactForm({ identity }: { identity?: ContactIdentity }
   const submitting = useRef(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState("");
-  const [error, setError] = useState("");
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [error, setError] = useTimedFeedback("");
+  const [errors, setErrors] = useTimedFeedback<Record<string, string[]>>({});
   const feedback = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -63,7 +64,7 @@ export default function ContactForm({ identity }: { identity?: ContactIdentity }
         heading.current?.focus({ preventScroll: true });
       }
       setSuccess("");
-    }, 5000);
+    }, feedbackDuration);
     return () => window.clearTimeout(timer);
   }, [success]);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -110,7 +111,7 @@ export default function ContactForm({ identity }: { identity?: ContactIdentity }
     }
   }
   const messageLength = Array.from(message).length;
-  const messageErrors = messageLength > messageLimit ? validate("message", message) : errors.message;
+  const messageErrors = errors.message;
 
   return <form className="contact-form" onSubmit={submit} noValidate aria-busy={busy} aria-labelledby="contact-form-heading"
     onBlur={event => {
@@ -120,7 +121,8 @@ export default function ContactForm({ identity }: { identity?: ContactIdentity }
       }
     }} onChange={event => {
       const field = event.target;
-      if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && errors[field.name]?.length) {
+      if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+        && (errors[field.name]?.length || (field.name === "message" && Array.from(field.value).length > messageLimit))) {
         setErrors(previous => ({ ...previous, [field.name]: validate(field.name, field.value) }));
       }
       setSuccess(""); setError("");

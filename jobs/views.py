@@ -35,6 +35,24 @@ from .legal import DOCUMENTS, LegalAcceptanceForm, renewal_requested
 from .listing_content import listing_text, requirement_items
 
 
+def job_card_data(job):
+    return {
+        "id": str(job.public_id),
+        "path": reverse("job_detail", args=[job.public_key]),
+        "title": job.title,
+        "company": job.company,
+        "company_path": f"/companies/{job.company_record.public_key}/" if job.company_record else None,
+        "category": job.category.name,
+        "location": job.location,
+        "type": job.job_type,
+        "workplace": job.workplace,
+        "experience_level": job.get_experience_level_display(),
+        "salary": f"{job.currency} {job.salary}",
+        "summary": " ".join(unescape(strip_tags(job.description)).split())[:360],
+        "posted_on": job.posted_on.date().isoformat(),
+    }
+
+
 @require_http_methods(["GET", "POST"])
 @never_cache
 def saved_jobs_api(request):
@@ -43,13 +61,13 @@ def saved_jobs_api(request):
     if request.method == "GET":
         saved_jobs = SavedJob.objects.filter(user=request.user)
         if request.GET.get("include") == "jobs":
-            return JsonResponse({"jobs": [{
+            return JsonResponse({"jobs": [job_card_data(entry.job) if entry.job.is_active else {
                 "id": str(entry.job.public_id),
                 "title": entry.job.title,
                 "company": entry.job.company,
                 "location": entry.job.location,
-                "path": reverse("job_detail", args=[entry.job.public_key]) if entry.job.is_active else None,
-            } for entry in saved_jobs.select_related("job").order_by("-pk")]})
+                "path": None,
+            } for entry in saved_jobs.select_related("job__category", "job__company_record").order_by("-pk")]})
         return JsonResponse({"ids": list(saved_jobs.values_list("job__public_id", flat=True))})
     try:
         job_id = uuid.UUID(request.POST.get("job_id", ""))
@@ -234,24 +252,7 @@ def public_jobs_api(request):
             "candidates": UserProfile.objects.filter(role="candidate").count(),
             "categories": JobCategory.objects.count(),
         },
-        "jobs": [
-            {
-                "id": str(job.public_id),
-                "path": reverse("job_detail", args=[job.public_key]),
-                "title": job.title,
-                "company": job.company,
-                "company_path": f"/companies/{job.company_record.public_key}/" if job.company_record else None,
-                "category": job.category.name,
-                "location": job.location,
-                "type": job.job_type,
-                "workplace": job.workplace,
-                "experience_level": job.get_experience_level_display(),
-                "salary": f"{job.currency} {job.salary}",
-                "summary": " ".join(unescape(strip_tags(job.description)).split())[:360],
-                "posted_on": job.posted_on.date().isoformat(),
-            }
-            for job in page
-        ],
+        "jobs": [job_card_data(job) for job in page],
     })
 
 # Home page view: shows latest jobs and job categories
