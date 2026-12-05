@@ -1,5 +1,6 @@
 from django.urls import path, register_converter
 from .contact import contact_api
+from .profile_settings import profile_settings_api
 from . import views
 from . import workflow_api
 
@@ -11,6 +12,7 @@ register_converter(JobKeyConverter, "jobkey")
 
 # URL patterns for the jobs app
 urlpatterns = [
+    path("api/v1/profile/settings/", profile_settings_api, name="profile_settings_api"),
     path("api/v1/contact/", contact_api, name="contact_api"),
     path("api/v1/companies/<jobkey:company_id>/", views.company_api, name="company_api"),
     path('api/v1/saved-jobs/', views.saved_jobs_api, name='saved_jobs_api'),

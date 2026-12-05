@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .legal import CURRENT_VERSIONS, DOCUMENTS
-from .models import Job, JobApplication, JobCategory, LegalAcceptance, WorkExperience
+from .models import CandidateApplication, Job, JobApplication, JobCategory, LegalAcceptance, WorkExperience
 
 
 class HiringWorkflowTests(TestCase):
@@ -538,6 +538,100 @@ class PublicIdentifierMigrationTests(TransactionTestCase):
         finally:
             executor = MigrationExecutor(connection)
             executor.migrate(executor.loader.graph.leaf_nodes())
+
+
+class ProfileSettingsTests(TestCase):
+    def setUp(self):
+        users = get_user_model().objects
+        self.password = "Current-phrase-834!"
+        self.user = users.create_user(username="settings-account", email="settings@example.test", password=self.password)
+        self.other = users.create_user(username="other-account", email="other@example.test")
+        self.url = reverse("profile_settings_api")
+
+    def test_profile_validation_and_saved_phone(self):
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.user)
+        data = {
+            "action": "profile", "first_name": "Sam", "last_name": "Taylor", "email": self.user.email,
+            "country_code": "+92", "phone": "0300 1234567", "bio": "Python developer.",
+        }
+        self.assertEqual(browser.post(self.url, data).status_code, 403)
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        for changes, field in [
+            ({"first_name": "  "}, "first_name"),
+            ({"email": self.other.email.upper()}, "email"),
+            ({"country_code": "+000"}, "country_code"),
+            ({"phone": "not a number"}, "phone"),
+        ]:
+            with self.subTest(changes=changes):
+                rejected = browser.post(self.url, {**data, **changes}, HTTP_X_CSRFTOKEN=token)
+                self.assertEqual(rejected.status_code, 400)
+                self.assertIn(field, rejected.json()["errors"])
+        result = browser.post(self.url, data, HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(result.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.get_full_name(), "Sam Taylor")
+        self.assertEqual(self.user.userprofile.phone, "+923001234567")
+        fields = {field["name"]: field for field in browser.get(self.url).json()["forms"]["profile"]["fields"]}
+        self.assertEqual(fields["phone"]["kind"], "tel")
+        self.assertEqual(fields["phone"]["value"], "3001234567")
+        self.assertEqual(fields["country_code"]["value"], "+92")
+        self.assertEqual(fields["bio"]["value"], "Python developer.")
+
+    def test_password_change_requires_current_and_matching_strong_password(self):
+        self.client.force_login(self.user)
+        new = "Updated-phrase-936!"
+        data = {"action": "password", "old_password": self.password, "new_password1": new, "new_password2": new}
+        for changes, field in [
+            ({"old_password": "wrong"}, "old_password"),
+            ({"new_password2": "mismatch"}, "new_password2"),
+        ]:
+            result = self.client.post(self.url, {**data, **changes})
+            self.assertEqual(result.status_code, 400)
+            self.assertIn(field, result.json()["errors"])
+        result = self.client.post(self.url, data)
+        self.assertEqual(result.json()["redirect"], reverse("login"))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(new))
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+
+    def test_delete_requires_password_and_confirmation_and_cleans_recruiter_applications(self):
+        self.user.userprofile.role = "recruiter"
+        self.user.userprofile.save(update_fields=["role"])
+        self.client.force_login(self.user)
+        data = {"action": "delete", "delete_password": self.password, "confirm_delete": "on"}
+        for changes, field in [
+            ({"delete_password": "wrong"}, "delete_password"),
+            ({"confirm_delete": "false"}, "confirm_delete"),
+        ]:
+            result = self.client.post(self.url, {**data, **changes})
+            self.assertEqual(result.status_code, 400)
+            self.assertIn(field, result.json()["errors"])
+            self.assertTrue(get_user_model().objects.filter(pk=self.user.pk).exists())
+
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            from pathlib import Path
+            application = CandidateApplication.objects.create(
+                applicant=self.other, first_name="Applicant", email=self.other.email,
+                resume=SimpleUploadedFile("resume.pdf", b"sample file"),
+            )
+            job = Job.objects.create(
+                employer=self.user, title="Test role", company="Test company", location="Lahore",
+                category=JobCategory.objects.create(name="Test category"), salary="100000",
+                description="Description", requirements="Requirements", job_type="Full-time",
+            )
+            JobApplication.objects.create(job=job, candidate_application=application)
+            file_path = Path(application.resume.path)
+            self.assertTrue(file_path.exists())
+            with self.captureOnCommitCallbacks(execute=True):
+                result = self.client.post(self.url, data)
+            self.assertEqual(result.json()["redirect"], reverse("home"))
+            self.assertFalse(CandidateApplication.objects.filter(pk=application.pk).exists())
+            self.assertFalse(file_path.exists())
+        self.assertFalse(get_user_model().objects.filter(pk=self.user.pk).exists())
+        self.assertTrue(get_user_model().objects.filter(pk=self.other.pk).exists())
+        self.assertEqual(self.client.get(self.url).status_code, 401)
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", CONTACT_EMAIL_ENABLED=True, CONTACT_RECIPIENT_EMAIL="owner@example.test", DEFAULT_FROM_EMAIL="portal@example.test")

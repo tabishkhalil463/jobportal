@@ -11,28 +11,35 @@ function TextHelp({ text }: { text: string }) {
 export function WorkflowField({ field }: { field: Field }) {
   const value = field.value == null ? "" : String(field.value);
   const [selected, setSelected] = useState(value);
+  const errorId = field.errors.length ? `${field.name}-errors` : undefined;
+  const validity = { "aria-invalid": errorId ? true : undefined, "aria-describedby": errorId };
   if (field.kind === "hidden") return <input type="hidden" name={field.name} value={value} />;
   if (field.kind === "checkbox") return (
-    <label className="workflow-check">
-      <input type="checkbox" name={field.name} defaultChecked={field.value === true || value === "on" || value === "True"} />
-      {field.label}
-    </label>
+    <div>
+      <label className="workflow-check">
+        <input type="checkbox" name={field.name} required={field.required} {...validity}
+          defaultChecked={field.value === true || value === "on" || value === "True"} />
+        {field.label}
+      </label>
+      {errorId && <p className="workflow-error-text" id={errorId}>{field.errors.join(" ")}</p>}
+    </div>
   );
 
   return (
     <div className="workflow-field">
       <label htmlFor={field.name}>{field.label}</label>
       {field.kind === "textarea" ? (
-        <textarea id={field.name} name={field.name} defaultValue={value} required={field.required} rows={4} />
+        <textarea id={field.name} name={field.name} defaultValue={value} required={field.required} rows={4}
+          maxLength={field.attrs.maxlength ? Number(field.attrs.maxlength) : undefined} {...validity} />
       ) : field.options ? (
-        <select id={field.name} name={field.name} required={field.required}
+        <select id={field.name} name={field.name} required={field.required} {...validity}
           multiple={field.kind === "multiple"}
           defaultValue={field.kind === "multiple" ? (Array.isArray(field.value) ? field.value : []) : value}
           onChange={field.other ? (event) => setSelected(event.target.value) : undefined}>
           {field.options.map((option, index) => <option key={index} value={option.value}>{option.label}</option>)}
         </select>
       ) : (
-        <input id={field.name} name={field.name} type={field.kind} required={field.required}
+        <input id={field.name} name={field.name} type={field.kind} required={field.required} {...validity}
           defaultValue={field.kind === "file" ? undefined : value}
           autoComplete={String(field.attrs.autocomplete ?? (field.kind === "password" ? "new-password" : ""))}
           min={field.attrs.min} max={field.attrs.max} step={field.attrs.step}
@@ -46,7 +53,7 @@ export function WorkflowField({ field }: { field: Field }) {
         </label>
       )}
       <TextHelp text={field.help} />
-      {field.errors.map((message) => <p className="workflow-error-text" key={message}>{message}</p>)}
+      {errorId && <p className="workflow-error-text" id={errorId}>{field.errors.join(" ")}</p>}
     </div>
   );
 }

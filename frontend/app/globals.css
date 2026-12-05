@@ -435,3 +435,16 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 /* One consistent, subtle divider after each homepage section. */
 .homepage > section { border-bottom:1px solid var(--line); }
 .homepage > .home-about,.homepage > .home-contact { border-top:0; }
+
+.profile-settings { max-width:42rem; padding-block:clamp(1.5rem,4vw,3rem); }
+.profile-settings h1 { font-size:clamp(1.8rem,5vw,2.5rem); font-weight:750; margin-bottom:1rem; }
+.profile-settings h2 { font-size:1.25rem; font-weight:700; }
+.profile-settings-tabs { display:flex; flex-wrap:wrap; gap:.25rem; margin-bottom:1rem; border-bottom:1px solid var(--line); }
+.profile-settings-tabs button { min-height:44px; padding:.55rem .85rem; border-bottom:2px solid transparent; font-weight:650; color:var(--muted); cursor:pointer; }
+.profile-settings-tabs button[aria-selected=true] { border-color:var(--teal); color:var(--teal); }
+.profile-settings form + form { margin-top:1rem; }
+.profile-settings form>button { justify-self:start; }
+.profile-phone-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:.75rem; }
+.profile-settings .workflow-field { min-width:0; }
+.profile-settings .workflow-field :is(select,input,textarea) { width:100%; min-width:0; min-height:44px; }
+@media(max-width:440px) { .profile-phone-fields { grid-template-columns:minmax(0,1fr); } }

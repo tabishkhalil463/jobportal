@@ -27,7 +27,9 @@ export function newPasswordErrors(form: FormData, first: string, second: string)
 
 export function focusFirstError(form: HTMLFormElement, errors: Errors) {
   requestAnimationFrame(() => {
-    const input = Array.from(form.querySelectorAll<HTMLInputElement>("input:not([type=hidden])"))
+    const input = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+      "input:not([type=hidden]), select, textarea",
+    ))
       .find(input => errors[input.name]?.length);
     (input ?? form.querySelector<HTMLElement>(".account-error"))?.focus();
   });

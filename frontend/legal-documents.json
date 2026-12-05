@@ -3,7 +3,7 @@
     "title": "Privacy Policy",
     "slug": "privacy-policy",
     "description": "Learn what JobPortal collects and how it uses and shares account, profile, and job application data.",
-    "version": "2026-12-05",
+    "version": "2026-12-05.2",
     "published": "2026-12-05",
     "effective": "2026-12-05",
     "updated": "2026-12-05",
@@ -65,7 +65,7 @@
         "id": "requests",
         "title": "Privacy rights, deletion and contact",
         "paragraphs": [
-          "You can update profile information while signed in. Depending on applicable law, you may also have rights to access, correct or delete personal information or to object to certain uses. Use the JobPortal contact form for privacy questions or account and data requests. Account deletion requires a request. We may need to confirm your identity before disclosing or deleting personal information. Please leave passwords and sensitive documents out of your message."
+          "You can update your profile or delete your account in Account settings while signed in. Deletion requires your current password and confirmation. It removes your account, profile, saved jobs and applications. For recruiters, it also removes your listings and applications associated with those listings. JobPortal attempts to remove uploaded files tied to deleted application records. Copies held by employers, email and backups may be retained separately. Depending on applicable law, you may also have rights to access, correct or delete personal information or to object to certain uses. Use the JobPortal contact form for privacy questions or data requests. Please leave passwords and sensitive documents out of your message."
         ]
       },
       {
