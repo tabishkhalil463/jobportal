@@ -4,7 +4,7 @@ import logging
 from django import forms
 from django.conf import settings
 from django.core.cache import cache
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMessage, get_connection
 from django.http import JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -45,8 +45,9 @@ class ContactForm(forms.Form):
 @require_POST
 @never_cache
 def contact_api(request):
+    backend = settings.CONTACT_EMAIL_BACKEND or settings.EMAIL_BACKEND
     if (not settings.CONTACT_EMAIL_ENABLED or not settings.CONTACT_RECIPIENT_EMAIL
-            or settings.EMAIL_BACKEND in {"django.core.mail.backends.console.EmailBackend", "django.core.mail.backends.dummy.EmailBackend", "django.core.mail.backends.filebased.EmailBackend"}):
+            or backend in {"django.core.mail.backends.console.EmailBackend", "django.core.mail.backends.dummy.EmailBackend", "django.core.mail.backends.filebased.EmailBackend"}):
         return JsonResponse({"error": "Messaging is currently unavailable. Please try again later."}, status=503)
     address = hashlib.sha256(request.META.get("REMOTE_ADDR", "unknown").encode()).hexdigest()
     quota = f"contact-address:{address}"
@@ -77,6 +78,7 @@ def contact_api(request):
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[settings.CONTACT_RECIPIENT_EMAIL],
             reply_to=[data["email"]],
+            connection=get_connection(backend=backend),
         ).send(fail_silently=False)
         if sent != 1:
             raise RuntimeError("Contact email was not accepted by the mail backend.")
