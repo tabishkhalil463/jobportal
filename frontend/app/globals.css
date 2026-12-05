@@ -98,7 +98,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .pagination { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1.1rem; }
 .pagination a { padding: .45rem; }
 
-.jp-page-hero { background: var(--wash); border-bottom: 1px solid var(--line); padding-block: clamp(1.75rem, 5vw, 3.5rem); }
+.jp-page-hero { border-bottom: 1px solid var(--line); padding-block: clamp(1.75rem, 5vw, 3.5rem); }
 .jp-page-hero h1 { font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 750; letter-spacing: -.04em; line-height: 1.12; overflow-wrap: anywhere; }
 .jp-back-link { display: inline-block; color: var(--teal); font-weight: 650; }
 .jp-back-link:hover { text-decoration: underline; }
@@ -268,7 +268,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .salary-sliders label { font-size:.8rem; color:var(--muted); display:grid; gap:.2rem; }
 .salary-sliders input { width:100%; accent-color:var(--teal); }
 
-.directory-header { background:transparent; border-bottom:0; }
+.directory-header { border-bottom:0; }
 .directory-search { max-width:48rem; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; }
 .directory-search > label { height:54px; padding:.3rem .65rem; font-size:.75rem; }
 .directory-search input[type=search] { min-height:24px; font-size:.9rem; }
