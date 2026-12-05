@@ -47,7 +47,7 @@ def field_schema(field):
         "value": model_id,
         "errors": [str(message) for message in field.errors],
         "help": str(field.help_text or ""),
-        "attrs": {key: widget.attrs[key] for key in ("min", "max", "step", "accept", "autocomplete", "maxlength", "placeholder") if key in widget.attrs},
+        "attrs": {key: widget.attrs[key] for key in ("min", "max", "step", "accept", "autocomplete", "maxlength", "placeholder", "pattern") if key in widget.attrs},
     }
     if isinstance(widget, forms.Select):
         result["options"] = [
@@ -194,10 +194,7 @@ def workflow_page(request, template, context):
             return page(f"Apply for {job.title}", "You have already applied for this role.",
                         actions=[action("View your applications", reverse("dashboard"))])
         return page(f"Apply for {job.title}", job.company, forms=[
-            form_schema(context["candidate_form"], "Your application", "Submit application", {
-                "formsets": [formset_schema(context["education_formset"], "Education"),
-                             formset_schema(context["work_formset"], "Work experience")],
-            })
+            form_schema(context["candidate_form"], "Your application", "Submit application")
         ])
     if template == "jobs/profile.html":
         return page("Your profile", "Manage your contact information, experience, and password.",

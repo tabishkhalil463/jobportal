@@ -226,42 +226,47 @@ class JobForm(forms.ModelForm):
 
 # CandidateApplicationForm: Form for candidate job applications
 class CandidateApplicationForm(forms.ModelForm):
-    skills = forms.MultipleChoiceField(choices=IT_SKILLS, widget=forms.SelectMultiple(attrs={'class': 'form-control'}), required=True)
-    
     class Meta:
         model = CandidateApplication
-        fields = ['first_name', 'last_name', 'email', 'phone', 'country', 'province', 'city', 
-                  'address', 'referral_source', 'resume', 'cover_letter', 'skills']
+        fields = ['first_name', 'last_name', 'email', 'phone', 'resume']
+        labels = {'phone': 'Phone number', 'resume': 'Attach resume'}
         widgets = {
-            'address': forms.Textarea(attrs={'rows': 4, 'class': 'form-control'}),
-            'referral_source': forms.Select(attrs={'class': 'form-control'}),
-            'resume': forms.FileInput(attrs={'class': 'form-control'}),
-            'cover_letter': forms.FileInput(attrs={'class': 'form-control'}),
+            'first_name': forms.TextInput(attrs={'placeholder': 'Enter your first name', 'autocomplete': 'given-name'}),
+            'last_name': forms.TextInput(attrs={'placeholder': 'Enter your last name', 'autocomplete': 'family-name'}),
+            'email': forms.EmailInput(attrs={'placeholder': 'name@example.com', 'autocomplete': 'email'}),
+            'phone': forms.TextInput(attrs={'type': 'tel', 'placeholder': '+92 300 1234567', 'autocomplete': 'tel', 'pattern': r'\+?[0-9() .\-]{7,20}'}),
+            'resume': forms.FileInput(attrs={'accept': '.pdf,.doc,.docx'}),
         }
-    
-    def __init__(self, *args, **kwargs):
-        self.user = kwargs.pop('user', None)
-        super().__init__(*args, **kwargs)
-        self.fields['skills'].choices = IT_SKILLS
-        self.fields['skills'].widget.attrs['class'] += ' select2'
-        for field_name, field in self.fields.items():
-            field.widget.attrs['class'] = field.widget.attrs.get('class', '') + ' form-control'
-            if field.required:
-                field.widget.attrs['required'] = 'required'
-        self.fields['cover_letter'].required = False
-        self.fields['address'].required = False
-        self.fields['referral_source'].required = False
-        
-        # Hide resume field for recruiters
-        if self.user and hasattr(self.user, 'userprofile') and self.user.userprofile.role == 'recruiter':
-            del self.fields['resume']
+        help_texts = {'resume': 'PDF, DOC or DOCX. Maximum 5 MB.'}
 
-    # Validate that at least one skill is selected
-    def clean_skills(self):
-        skills = self.cleaned_data['skills']
-        if not skills:
-            raise forms.ValidationError("At least one skill is required.")
-        return ','.join(skills)
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.required = True
+        if user:
+            self.initial.update(first_name=user.first_name, last_name=user.last_name, email=user.email,
+                                phone=getattr(getattr(user, 'userprofile', None), 'phone', '') or '')
+
+    def clean_phone(self):
+        phone = self.cleaned_data['phone'].strip()
+        digits = re.sub(r'\D', '', phone)
+        if not re.fullmatch(r'\+?[0-9() .-]+', phone) or not 7 <= len(digits) <= 15:
+            raise forms.ValidationError('Enter a valid phone number, including your country code.')
+        return phone
+
+    def clean_resume(self):
+        resume = self.cleaned_data['resume']
+        if resume.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('Your resume must be 5 MB or smaller.')
+        extension = resume.name.rsplit('.', 1)[-1].lower()
+        header = resume.read(8)
+        resume.seek(0)
+        signatures = {'pdf': header.startswith(b'%PDF-'), 'doc': header.startswith(bytes.fromhex('d0cf11e0a1b11ae1')),
+                      'docx': header.startswith(b'PK\x03\x04')}
+        if not signatures.get(extension, False):
+            raise forms.ValidationError('Upload a valid PDF, DOC or DOCX resume.')
+        return resume
 
 # EducationDetailForm: Form for candidate's education details
 class EducationDetailForm(forms.ModelForm):

@@ -61,6 +61,18 @@ export function WorkflowField({ field }: { field: Field }) {
           autoComplete={String(field.attrs.autocomplete ?? (field.kind === "password" ? "new-password" : ""))}
           min={field.attrs.min} max={field.attrs.max} step={field.attrs.step}
           accept={field.attrs.accept ? String(field.attrs.accept) : undefined}
+          pattern={field.attrs.pattern ? String(field.attrs.pattern) : undefined}
+          onChange={event => {
+            if (field.name === "phone") {
+              const digits = event.target.value.replace(/\D/g, "");
+              event.target.setCustomValidity(digits.length < 7 || digits.length > 15 ? "Enter a valid phone number with 7–15 digits." : "");
+              return;
+            }
+            if (field.name !== "resume") return;
+            const file = event.target.files?.[0];
+            event.target.setCustomValidity(file && (file.size > 5 * 1024 * 1024 || !/\.(pdf|docx?)$/i.test(file.name))
+              ? "Upload a PDF, DOC or DOCX résumé of 5 MB or smaller." : "");
+          }}
           maxLength={field.attrs.maxlength ? Number(field.attrs.maxlength) : undefined} />
       )}
       {field.other && selected === "Other" && (

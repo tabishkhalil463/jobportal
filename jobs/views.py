@@ -432,28 +432,6 @@ def apply_job(request, job_id):
                     }
                 }, status=400)
 
-            # Process the education formset
-            education_formset = EducationDetailFormSet(request.POST, prefix='education')
-            if not education_formset.is_valid():
-                return JsonResponse({
-                    'success': False,
-                    'errors': 'Invalid education data.',
-                    'details': {
-                        'education': [{'errors': form.errors} for form in education_formset]
-                    }
-                }, status=400)
-
-            # Process the work experience formset
-            work_formset = WorkExperienceFormSet(request.POST, prefix='work')
-            if not work_formset.is_valid():
-                return JsonResponse({
-                    'success': False,
-                    'errors': 'Invalid work experience data.',
-                    'details': {
-                        'work': [{'errors': form.errors} for form in work_formset]
-                    }
-                }, status=400)
-
             with transaction.atomic():
                 locked_job = Job.objects.select_for_update().filter(pk=job.pk, is_active=True).first()
                 if locked_job is None:
@@ -463,10 +441,6 @@ def apply_job(request, job_id):
                 candidate = candidate_form.save(commit=False)
                 candidate.applicant = request.user
                 candidate.save()
-                education_formset.instance = candidate
-                education_formset.save()
-                work_formset.instance = candidate
-                work_formset.save()
                 JobApplication.objects.create(job=locked_job, candidate_application=candidate)
 
             # Notify candidate
@@ -496,14 +470,10 @@ def apply_job(request, job_id):
         else:
             # Initialize forms for GET request
             candidate_form = CandidateApplicationForm(user=request.user)
-            education_formset = EducationDetailFormSet(prefix='education')
-            work_formset = WorkExperienceFormSet(prefix='work')
 
             return render(request, 'jobs/apply_job.html', {
                 'job': job,
                 'candidate_form': candidate_form,
-                'education_formset': education_formset,
-                'work_formset': work_formset,
                 'already_applied': False
             })
 
