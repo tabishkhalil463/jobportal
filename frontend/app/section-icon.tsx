@@ -30,7 +30,7 @@ export default function SectionIcon({ name }: { name: string }) {
   else if (key === "eye-off") shape = <><path d="m3 3 18 18M10.5 6.1A12 12 0 0 1 12 6c6.5 0 10 6 10 6a14 14 0 0 1-3 3.4M6.2 7.7A15.4 15.4 0 0 0 2 12s3.5 6 10 6a12 12 0 0 0 4.3-.8" /><path d="M9.9 10a2.7 2.7 0 0 0 4 3.7" /></>;
   else if (key === "conversation") shape = <path d="M4 4h9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7l-5 4V6a2 2 0 0 1 2-2Zm6 12v1a2 2 0 0 0 2 2h5l5 3V11a2 2 0 0 0-2-2h-2" />;
   else if (/people|human|candidates/.test(key)) shape = <><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 4a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5" /></>;
-  else if (/categor/.test(key)) shape = <>{[4,14].flatMap(x => [4,14].map(y => <rect key={x+y} x={x} y={y} width="6" height="6" rx="2" />))}</>;
+  else if (/categor/.test(key)) shape = <>{[4,14].flatMap(x => [4,14].map(y => <rect key={`${x}-${y}`} x={x} y={y} width="6" height="6" rx="2" />))}</>;
   else if (/compan/.test(key)) shape = <><path d="M2 21h20M5 21V5h9v16M14 10h5v11M8 8h3M8 12h3M8 16h3" /></>;
   else if (/technology|information|engineering/.test(key)) shape = <path d="m8 6-5 6 5 6m8-12 5 6-5 6m-3-14-2 16" />;
   else if (/design/.test(key)) shape = <><circle cx="12" cy="12" r="9" /><circle cx="8" cy="9" r="1" /><circle cx="13" cy="7" r="1" /><circle cx="17" cy="11" r="1" /><path d="M5 16h7l3 4" /></>;
