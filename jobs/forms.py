@@ -7,6 +7,7 @@ from .legal import LegalAcceptanceForm
 from .rich_text import MAX_TEXT_LENGTH, sanitize_html, visible_text
 from decimal import Decimal, InvalidOperation
 import re
+import phonenumbers
 
 class PublicFormSetMixin:
     def _get_to_python(self, field):
@@ -226,15 +227,20 @@ class JobForm(forms.ModelForm):
 
 # CandidateApplicationForm: Form for candidate job applications
 class CandidateApplicationForm(forms.ModelForm):
+    country_code = forms.ChoiceField(
+        choices=tuple((region, f"+{phonenumbers.country_code_for_region(region)}")
+                      for region in sorted(phonenumbers.SUPPORTED_REGIONS)),
+        label="Country code", initial="PK",
+    )
     class Meta:
         model = CandidateApplication
-        fields = ['first_name', 'last_name', 'email', 'phone', 'resume']
+        fields = ['first_name', 'last_name', 'email', 'country_code', 'phone', 'resume']
         labels = {'phone': 'Phone number', 'resume': 'Attach resume'}
         widgets = {
             'first_name': forms.TextInput(attrs={'placeholder': 'Enter your first name', 'autocomplete': 'given-name'}),
             'last_name': forms.TextInput(attrs={'placeholder': 'Enter your last name', 'autocomplete': 'family-name'}),
             'email': forms.EmailInput(attrs={'placeholder': 'name@example.com', 'autocomplete': 'email'}),
-            'phone': forms.TextInput(attrs={'type': 'tel', 'placeholder': '+92 300 1234567', 'autocomplete': 'tel', 'pattern': r'\+?[0-9() .\-]{7,20}'}),
+            'phone': forms.TextInput(attrs={'type': 'tel', 'placeholder': '300 1234567', 'autocomplete': 'tel-national', 'pattern': r'\+?[0-9() .\-]{5,20}'}),
             'resume': forms.FileInput(attrs={'accept': '.pdf,.doc,.docx'}),
         }
         help_texts = {'resume': 'PDF, DOC or DOCX. Maximum 5 MB.'}
@@ -247,6 +253,13 @@ class CandidateApplicationForm(forms.ModelForm):
         if user:
             self.initial.update(first_name=user.first_name, last_name=user.last_name, email=user.email,
                                 phone=getattr(getattr(user, 'userprofile', None), 'phone', '') or '')
+            try:
+                parsed = phonenumbers.parse(self.initial['phone'], 'PK')
+                region = phonenumbers.region_code_for_number(parsed)
+                if region in phonenumbers.SUPPORTED_REGIONS:
+                    self.initial.update(country_code=region, phone=phonenumbers.national_significant_number(parsed))
+            except phonenumbers.NumberParseException:
+                pass
 
     def clean_phone(self):
         phone = self.cleaned_data['phone'].strip()
@@ -254,6 +267,19 @@ class CandidateApplicationForm(forms.ModelForm):
         if not re.fullmatch(r'\+?[0-9() .-]+', phone) or not 7 <= len(digits) <= 15:
             raise forms.ValidationError('Enter a valid phone number, including your country code.')
         return phone
+
+    def clean(self):
+        data = super().clean()
+        phone, region = data.get('phone'), data.get('country_code')
+        if phone and region:
+            try:
+                number = phonenumbers.parse(phone, region)
+                if not phonenumbers.is_valid_number_for_region(number, region):
+                    raise phonenumbers.NumberParseException(0, 'Invalid number')
+                data['phone'] = phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
+            except phonenumbers.NumberParseException:
+                self.add_error('phone', 'Enter a valid local phone number for the selected country code.')
+        return data
 
     def clean_resume(self):
         resume = self.cleaned_data['resume']

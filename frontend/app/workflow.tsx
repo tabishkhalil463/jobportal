@@ -71,7 +71,14 @@ function SubmitForm({ form, submit, busy }: {
       {form.title && <h2>{form.title}</h2>}
       {Object.entries(form.flags ?? {}).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       <div className="workflow-fields">
-        {form.fields.map((field) => <WorkflowField key={field.name} field={field} />)}
+        {form.fields.map((field) => {
+          if (field.name === "phone" && form.fields.some(item => item.name === "country_code")) return null;
+          if (field.name === "country_code") return <div className="profile-phone-fields" key={field.name}>
+            <WorkflowField field={field} />
+            <WorkflowField field={form.fields.find(item => item.name === "phone")!} />
+          </div>;
+          return <WorkflowField key={field.name} field={field} />;
+        })}
       </div>
       {form.formsets?.map((group) => <WorkflowFormset key={group.prefix} group={group} />)}
       <button className="primary workflow-submit" type="submit" disabled={busy}>{form.submit}</button>

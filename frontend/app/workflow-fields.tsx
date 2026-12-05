@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AccountField } from "./account-form";
 import type { Field, Formset } from "./workflow-types";
+import CountryCodePicker from "./country-code-picker";
 
 function TextHelp({ text }: { text: string }) {
   if (!text) return null;
@@ -14,6 +15,7 @@ export function WorkflowField({ field }: { field: Field }) {
   const [selected, setSelected] = useState(value);
   const errorId = field.errors.length ? `${field.name}-errors` : undefined;
   const validity = { "aria-invalid": errorId ? true : undefined, "aria-describedby": errorId };
+  if (field.name === "country_code") return <CountryCodePicker field={field} />;
   if (field.kind === "hidden") return <input type="hidden" name={field.name} value={value} />;
   if (field.kind === "password") return <AccountField name={field.name} label={field.label} type="password"
     autoComplete={String(field.attrs.autocomplete ?? "new-password")} required={field.required}
