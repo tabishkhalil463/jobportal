@@ -20,6 +20,9 @@ def field_schema(field):
     widget = field.field.widget
     value = field.value()
     model_id = getattr(value, "value", value)
+    if field.name == "category" and field.form.__class__.__name__ == "JobForm" and not field.form.is_bound:
+        category = getattr(field.form.instance, "category", None)
+        model_id = str(category.public_id) if category else ""
     if isinstance(model_id, (date, datetime)):
         model_id = model_id.isoformat()
     if isinstance(widget, (forms.PasswordInput, forms.FileInput)):

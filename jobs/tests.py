@@ -87,7 +87,7 @@ class HiringWorkflowTests(TestCase):
         job = data["jobs"][0]
         self.assertEqual(uuid.UUID(job["id"]), self.job.public_id)
         self.assertIn(self.job.public_key, job["path"])
-        self.assertEqual(data["categories"][0]["id"], str(self.category.public_id))
+        self.assertIn(str(self.category.public_id), [category["id"] for category in data["categories"]])
         company = self.job.company_record
         result = self.client.get(reverse("company_api", args=[company.public_key])).json()
         self.assertEqual(result["id"], str(company.public_id))

@@ -2,7 +2,7 @@
   {
     "code": "AFN",
     "name": "Afghan Afghani",
-    "symbol": "AFN",
+    "symbol": "؋",
     "countries": [
       {
         "code": "AF",
@@ -13,7 +13,7 @@
   {
     "code": "ALL",
     "name": "Albanian Lek",
-    "symbol": "ALL",
+    "symbol": "Lekë",
     "countries": [
       {
         "code": "AL",
@@ -24,7 +24,7 @@
   {
     "code": "DZD",
     "name": "Algerian Dinar",
-    "symbol": "DZD",
+    "symbol": "د.ج.‏",
     "countries": [
       {
         "code": "DZ",
@@ -35,7 +35,7 @@
   {
     "code": "AOA",
     "name": "Angolan Kwanza",
-    "symbol": "AOA",
+    "symbol": "Kz",
     "countries": [
       {
         "code": "AO",
@@ -46,7 +46,7 @@
   {
     "code": "ARS",
     "name": "Argentine Peso",
-    "symbol": "ARS",
+    "symbol": "$",
     "countries": [
       {
         "code": "AR",
@@ -57,7 +57,7 @@
   {
     "code": "AMD",
     "name": "Armenian Dram",
-    "symbol": "AMD",
+    "symbol": "֏",
     "countries": [
       {
         "code": "AM",
@@ -68,7 +68,7 @@
   {
     "code": "AWG",
     "name": "Aruban Florin",
-    "symbol": "AWG",
+    "symbol": "Afl.",
     "countries": [
       {
         "code": "AW",
@@ -118,7 +118,7 @@
   {
     "code": "AZN",
     "name": "Azerbaijani Manat",
-    "symbol": "AZN",
+    "symbol": "₼",
     "countries": [
       {
         "code": "AZ",
@@ -129,7 +129,7 @@
   {
     "code": "BSD",
     "name": "Bahamian Dollar",
-    "symbol": "BSD",
+    "symbol": "$",
     "countries": [
       {
         "code": "BS",
@@ -140,7 +140,7 @@
   {
     "code": "BHD",
     "name": "Bahraini Dinar",
-    "symbol": "BHD",
+    "symbol": "د.ب.‏",
     "countries": [
       {
         "code": "BH",
@@ -151,7 +151,7 @@
   {
     "code": "BDT",
     "name": "Bangladeshi Taka",
-    "symbol": "BDT",
+    "symbol": "৳",
     "countries": [
       {
         "code": "BD",
@@ -162,7 +162,7 @@
   {
     "code": "BBD",
     "name": "Barbadian Dollar",
-    "symbol": "BBD",
+    "symbol": "$",
     "countries": [
       {
         "code": "BB",
@@ -173,7 +173,7 @@
   {
     "code": "BYN",
     "name": "Belarusian Ruble",
-    "symbol": "BYN",
+    "symbol": "Br",
     "countries": [
       {
         "code": "BY",
@@ -184,7 +184,7 @@
   {
     "code": "BZD",
     "name": "Belize Dollar",
-    "symbol": "BZD",
+    "symbol": "$",
     "countries": [
       {
         "code": "BZ",
@@ -195,7 +195,7 @@
   {
     "code": "BMD",
     "name": "Bermudan Dollar",
-    "symbol": "BMD",
+    "symbol": "$",
     "countries": [
       {
         "code": "BM",
@@ -206,7 +206,7 @@
   {
     "code": "BTN",
     "name": "Bhutanese Ngultrum",
-    "symbol": "BTN",
+    "symbol": "Nu.",
     "countries": [
       {
         "code": "BT",
@@ -217,7 +217,7 @@
   {
     "code": "BOB",
     "name": "Bolivian Boliviano",
-    "symbol": "BOB",
+    "symbol": "Bs",
     "countries": [
       {
         "code": "BO",
@@ -228,7 +228,7 @@
   {
     "code": "BAM",
     "name": "Bosnia-Herzegovina Convertible Mark",
-    "symbol": "BAM",
+    "symbol": "КМ",
     "countries": [
       {
         "code": "BA",
@@ -239,7 +239,7 @@
   {
     "code": "BWP",
     "name": "Botswanan Pula",
-    "symbol": "BWP",
+    "symbol": "P",
     "countries": [
       {
         "code": "BW",
@@ -292,7 +292,7 @@
   {
     "code": "BND",
     "name": "Brunei Dollar",
-    "symbol": "BND",
+    "symbol": "$",
     "countries": [
       {
         "code": "BN",
@@ -303,7 +303,7 @@
   {
     "code": "BIF",
     "name": "Burundian Franc",
-    "symbol": "BIF",
+    "symbol": "FBu",
     "countries": [
       {
         "code": "BI",
@@ -333,7 +333,7 @@
   {
     "code": "KHR",
     "name": "Cambodian Riel",
-    "symbol": "KHR",
+    "symbol": "៛",
     "countries": [
       {
         "code": "KH",
@@ -355,7 +355,7 @@
   {
     "code": "CVE",
     "name": "Cape Verdean Escudo",
-    "symbol": "CVE",
+    "symbol": "​",
     "countries": [
       {
         "code": "CV",
@@ -381,7 +381,7 @@
   {
     "code": "KYD",
     "name": "Cayman Islands Dollar",
-    "symbol": "KYD",
+    "symbol": "$",
     "countries": [
       {
         "code": "KY",
@@ -423,7 +423,7 @@
   {
     "code": "CLP",
     "name": "Chilean Peso",
-    "symbol": "CLP",
+    "symbol": "$",
     "countries": [
       {
         "code": "CL",
@@ -445,7 +445,7 @@
   {
     "code": "COP",
     "name": "Colombian Peso",
-    "symbol": "COP",
+    "symbol": "$",
     "countries": [
       {
         "code": "CO",
@@ -456,7 +456,7 @@
   {
     "code": "KMF",
     "name": "Comorian Franc",
-    "symbol": "KMF",
+    "symbol": "CF",
     "countries": [
       {
         "code": "KM",
@@ -467,7 +467,7 @@
   {
     "code": "CDF",
     "name": "Congolese Franc",
-    "symbol": "CDF",
+    "symbol": "FC",
     "countries": [
       {
         "code": "CD",
@@ -478,7 +478,7 @@
   {
     "code": "CRC",
     "name": "Costa Rican Colón",
-    "symbol": "CRC",
+    "symbol": "₡",
     "countries": [
       {
         "code": "CR",
@@ -489,7 +489,7 @@
   {
     "code": "CUP",
     "name": "Cuban Peso",
-    "symbol": "CUP",
+    "symbol": "$",
     "countries": [
       {
         "code": "CU",
@@ -500,7 +500,7 @@
   {
     "code": "CZK",
     "name": "Czech Koruna",
-    "symbol": "CZK",
+    "symbol": "Kč",
     "countries": [
       {
         "code": "CZ",
@@ -511,7 +511,7 @@
   {
     "code": "DKK",
     "name": "Danish Krone",
-    "symbol": "DKK",
+    "symbol": "kr.",
     "countries": [
       {
         "code": "DK",
@@ -530,7 +530,7 @@
   {
     "code": "DJF",
     "name": "Djiboutian Franc",
-    "symbol": "DJF",
+    "symbol": "Fdj",
     "countries": [
       {
         "code": "DJ",
@@ -541,7 +541,7 @@
   {
     "code": "DOP",
     "name": "Dominican Peso",
-    "symbol": "DOP",
+    "symbol": "RD$",
     "countries": [
       {
         "code": "DO",
@@ -591,7 +591,7 @@
   {
     "code": "EGP",
     "name": "Egyptian Pound",
-    "symbol": "EGP",
+    "symbol": "ج.م.‏",
     "countries": [
       {
         "code": "EG",
@@ -602,7 +602,7 @@
   {
     "code": "ERN",
     "name": "Eritrean Nakfa",
-    "symbol": "ERN",
+    "symbol": "Nfk",
     "countries": [
       {
         "code": "ER",
@@ -613,7 +613,7 @@
   {
     "code": "ETB",
     "name": "Ethiopian Birr",
-    "symbol": "ETB",
+    "symbol": "Br",
     "countries": [
       {
         "code": "ET",
@@ -791,7 +791,7 @@
   {
     "code": "FKP",
     "name": "Falkland Islands Pound",
-    "symbol": "FKP",
+    "symbol": "£",
     "countries": [
       {
         "code": "FK",
@@ -802,7 +802,7 @@
   {
     "code": "FJD",
     "name": "Fijian Dollar",
-    "symbol": "FJD",
+    "symbol": "$",
     "countries": [
       {
         "code": "FJ",
@@ -813,7 +813,7 @@
   {
     "code": "GMD",
     "name": "Gambian Dalasi",
-    "symbol": "GMD",
+    "symbol": "D",
     "countries": [
       {
         "code": "GM",
@@ -824,7 +824,7 @@
   {
     "code": "GEL",
     "name": "Georgian Lari",
-    "symbol": "GEL",
+    "symbol": "₾",
     "countries": [
       {
         "code": "GE",
@@ -835,7 +835,7 @@
   {
     "code": "GHS",
     "name": "Ghanaian Cedi",
-    "symbol": "GHS",
+    "symbol": "GH₵",
     "countries": [
       {
         "code": "GH",
@@ -846,7 +846,7 @@
   {
     "code": "GIP",
     "name": "Gibraltar Pound",
-    "symbol": "GIP",
+    "symbol": "£",
     "countries": [
       {
         "code": "GI",
@@ -857,7 +857,7 @@
   {
     "code": "GTQ",
     "name": "Guatemalan Quetzal",
-    "symbol": "GTQ",
+    "symbol": "Q",
     "countries": [
       {
         "code": "GT",
@@ -868,7 +868,7 @@
   {
     "code": "GNF",
     "name": "Guinean Franc",
-    "symbol": "GNF",
+    "symbol": "FG",
     "countries": [
       {
         "code": "GN",
@@ -879,7 +879,7 @@
   {
     "code": "GYD",
     "name": "Guyanaese Dollar",
-    "symbol": "GYD",
+    "symbol": "$",
     "countries": [
       {
         "code": "GY",
@@ -890,7 +890,7 @@
   {
     "code": "HTG",
     "name": "Haitian Gourde",
-    "symbol": "HTG",
+    "symbol": "G",
     "countries": [
       {
         "code": "HT",
@@ -901,7 +901,7 @@
   {
     "code": "HNL",
     "name": "Honduran Lempira",
-    "symbol": "HNL",
+    "symbol": "L",
     "countries": [
       {
         "code": "HN",
@@ -923,7 +923,7 @@
   {
     "code": "HUF",
     "name": "Hungarian Forint",
-    "symbol": "HUF",
+    "symbol": "Ft",
     "countries": [
       {
         "code": "HU",
@@ -934,7 +934,7 @@
   {
     "code": "ISK",
     "name": "Icelandic Króna",
-    "symbol": "ISK",
+    "symbol": "kr.",
     "countries": [
       {
         "code": "IS",
@@ -960,7 +960,7 @@
   {
     "code": "IDR",
     "name": "Indonesian Rupiah",
-    "symbol": "IDR",
+    "symbol": "Rp",
     "countries": [
       {
         "code": "ID",
@@ -971,7 +971,7 @@
   {
     "code": "IRR",
     "name": "Iranian Rial",
-    "symbol": "IRR",
+    "symbol": "ریال",
     "countries": [
       {
         "code": "IR",
@@ -982,7 +982,7 @@
   {
     "code": "IQD",
     "name": "Iraqi Dinar",
-    "symbol": "IQD",
+    "symbol": "د.ع.‏",
     "countries": [
       {
         "code": "IQ",
@@ -1008,7 +1008,7 @@
   {
     "code": "JMD",
     "name": "Jamaican Dollar",
-    "symbol": "JMD",
+    "symbol": "$",
     "countries": [
       {
         "code": "JM",
@@ -1030,7 +1030,7 @@
   {
     "code": "JOD",
     "name": "Jordanian Dinar",
-    "symbol": "JOD",
+    "symbol": "د.أ.‏",
     "countries": [
       {
         "code": "JO",
@@ -1045,7 +1045,7 @@
   {
     "code": "KZT",
     "name": "Kazakhstani Tenge",
-    "symbol": "KZT",
+    "symbol": "₸",
     "countries": [
       {
         "code": "KZ",
@@ -1056,7 +1056,7 @@
   {
     "code": "KES",
     "name": "Kenyan Shilling",
-    "symbol": "KES",
+    "symbol": "Ksh",
     "countries": [
       {
         "code": "KE",
@@ -1067,7 +1067,7 @@
   {
     "code": "KWD",
     "name": "Kuwaiti Dinar",
-    "symbol": "KWD",
+    "symbol": "د.ك.‏",
     "countries": [
       {
         "code": "KW",
@@ -1078,7 +1078,7 @@
   {
     "code": "KGS",
     "name": "Kyrgyz Som",
-    "symbol": "KGS",
+    "symbol": "сом",
     "countries": [
       {
         "code": "KG",
@@ -1089,7 +1089,7 @@
   {
     "code": "LAK",
     "name": "Laotian Kip",
-    "symbol": "LAK",
+    "symbol": "₭",
     "countries": [
       {
         "code": "LA",
@@ -1100,7 +1100,7 @@
   {
     "code": "LBP",
     "name": "Lebanese Pound",
-    "symbol": "LBP",
+    "symbol": "ل.ل.‏",
     "countries": [
       {
         "code": "LB",
@@ -1111,7 +1111,7 @@
   {
     "code": "LSL",
     "name": "Lesotho Loti",
-    "symbol": "LSL",
+    "symbol": "M",
     "countries": [
       {
         "code": "LS",
@@ -1122,7 +1122,7 @@
   {
     "code": "LRD",
     "name": "Liberian Dollar",
-    "symbol": "LRD",
+    "symbol": "$",
     "countries": [
       {
         "code": "LR",
@@ -1133,7 +1133,7 @@
   {
     "code": "LYD",
     "name": "Libyan Dinar",
-    "symbol": "LYD",
+    "symbol": "د.ل.‏",
     "countries": [
       {
         "code": "LY",
@@ -1144,7 +1144,7 @@
   {
     "code": "MOP",
     "name": "Macanese Pataca",
-    "symbol": "MOP",
+    "symbol": "MOP$",
     "countries": [
       {
         "code": "MO",
@@ -1155,7 +1155,7 @@
   {
     "code": "MKD",
     "name": "Macedonian Denar",
-    "symbol": "MKD",
+    "symbol": "ден.",
     "countries": [
       {
         "code": "MK",
@@ -1166,7 +1166,7 @@
   {
     "code": "MGA",
     "name": "Malagasy Ariary",
-    "symbol": "MGA",
+    "symbol": "Ar",
     "countries": [
       {
         "code": "MG",
@@ -1177,7 +1177,7 @@
   {
     "code": "MWK",
     "name": "Malawian Kwacha",
-    "symbol": "MWK",
+    "symbol": "MK",
     "countries": [
       {
         "code": "MW",
@@ -1188,7 +1188,7 @@
   {
     "code": "MYR",
     "name": "Malaysian Ringgit",
-    "symbol": "MYR",
+    "symbol": "RM",
     "countries": [
       {
         "code": "MY",
@@ -1199,7 +1199,7 @@
   {
     "code": "MVR",
     "name": "Maldivian Rufiyaa",
-    "symbol": "MVR",
+    "symbol": "Rf",
     "countries": [
       {
         "code": "MV",
@@ -1210,7 +1210,7 @@
   {
     "code": "MRU",
     "name": "Mauritanian Ouguiya",
-    "symbol": "MRU",
+    "symbol": "أ.م.",
     "countries": [
       {
         "code": "MR",
@@ -1221,7 +1221,7 @@
   {
     "code": "MUR",
     "name": "Mauritian Rupee",
-    "symbol": "MUR",
+    "symbol": "Rs",
     "countries": [
       {
         "code": "MU",
@@ -1243,7 +1243,7 @@
   {
     "code": "MDL",
     "name": "Moldovan Leu",
-    "symbol": "MDL",
+    "symbol": "L",
     "countries": [
       {
         "code": "MD",
@@ -1254,7 +1254,7 @@
   {
     "code": "MNT",
     "name": "Mongolian Tugrik",
-    "symbol": "MNT",
+    "symbol": "₮",
     "countries": [
       {
         "code": "MN",
@@ -1265,7 +1265,7 @@
   {
     "code": "MAD",
     "name": "Moroccan Dirham",
-    "symbol": "MAD",
+    "symbol": "د.م.‏",
     "countries": [
       {
         "code": "EH",
@@ -1280,7 +1280,7 @@
   {
     "code": "MZN",
     "name": "Mozambican Metical",
-    "symbol": "MZN",
+    "symbol": "MTn",
     "countries": [
       {
         "code": "MZ",
@@ -1291,7 +1291,7 @@
   {
     "code": "MMK",
     "name": "Myanmar Kyat",
-    "symbol": "MMK",
+    "symbol": "K",
     "countries": [
       {
         "code": "MM",
@@ -1302,7 +1302,7 @@
   {
     "code": "NAD",
     "name": "Namibian Dollar",
-    "symbol": "NAD",
+    "symbol": "$",
     "countries": [
       {
         "code": "NA",
@@ -1313,7 +1313,7 @@
   {
     "code": "NPR",
     "name": "Nepalese Rupee",
-    "symbol": "NPR",
+    "symbol": "नेरू",
     "countries": [
       {
         "code": "NP",
@@ -1362,7 +1362,7 @@
   {
     "code": "NIO",
     "name": "Nicaraguan Córdoba",
-    "symbol": "NIO",
+    "symbol": "C$",
     "countries": [
       {
         "code": "NI",
@@ -1373,7 +1373,7 @@
   {
     "code": "NGN",
     "name": "Nigerian Naira",
-    "symbol": "NGN",
+    "symbol": "₦",
     "countries": [
       {
         "code": "NG",
@@ -1395,7 +1395,7 @@
   {
     "code": "NOK",
     "name": "Norwegian Krone",
-    "symbol": "NOK",
+    "symbol": "kr",
     "countries": [
       {
         "code": "BV",
@@ -1414,7 +1414,7 @@
   {
     "code": "OMR",
     "name": "Omani Rial",
-    "symbol": "OMR",
+    "symbol": "ر.ع.‏",
     "countries": [
       {
         "code": "OM",
@@ -1425,7 +1425,7 @@
   {
     "code": "PKR",
     "name": "Pakistani Rupee",
-    "symbol": "PKR",
+    "symbol": "Rs",
     "countries": [
       {
         "code": "PK",
@@ -1436,7 +1436,7 @@
   {
     "code": "PAB",
     "name": "Panamanian Balboa",
-    "symbol": "PAB",
+    "symbol": "B/.",
     "countries": [
       {
         "code": "PA",
@@ -1447,7 +1447,7 @@
   {
     "code": "PGK",
     "name": "Papua New Guinean Kina",
-    "symbol": "PGK",
+    "symbol": "K",
     "countries": [
       {
         "code": "PG",
@@ -1458,7 +1458,7 @@
   {
     "code": "PYG",
     "name": "Paraguayan Guarani",
-    "symbol": "PYG",
+    "symbol": "Gs.",
     "countries": [
       {
         "code": "PY",
@@ -1469,7 +1469,7 @@
   {
     "code": "PEN",
     "name": "Peruvian Sol",
-    "symbol": "PEN",
+    "symbol": "S/",
     "countries": [
       {
         "code": "PE",
@@ -1491,7 +1491,7 @@
   {
     "code": "PLN",
     "name": "Polish Zloty",
-    "symbol": "PLN",
+    "symbol": "zł",
     "countries": [
       {
         "code": "PL",
@@ -1502,7 +1502,7 @@
   {
     "code": "QAR",
     "name": "Qatari Riyal",
-    "symbol": "QAR",
+    "symbol": "ر.ق.‏",
     "countries": [
       {
         "code": "QA",
@@ -1524,7 +1524,7 @@
   {
     "code": "RUB",
     "name": "Russian Ruble",
-    "symbol": "RUB",
+    "symbol": "₽",
     "countries": [
       {
         "code": "RU",
@@ -1535,7 +1535,7 @@
   {
     "code": "RWF",
     "name": "Rwandan Franc",
-    "symbol": "RWF",
+    "symbol": "RF",
     "countries": [
       {
         "code": "RW",
@@ -1546,7 +1546,7 @@
   {
     "code": "WST",
     "name": "Samoan Tala",
-    "symbol": "WST",
+    "symbol": "WS$",
     "countries": [
       {
         "code": "WS",
@@ -1557,7 +1557,7 @@
   {
     "code": "SAR",
     "name": "Saudi Riyal",
-    "symbol": "SAR",
+    "symbol": "ر.س.‏",
     "countries": [
       {
         "code": "SA",
@@ -1579,7 +1579,7 @@
   {
     "code": "SCR",
     "name": "Seychellois Rupee",
-    "symbol": "SCR",
+    "symbol": "SR",
     "countries": [
       {
         "code": "SC",
@@ -1590,7 +1590,7 @@
   {
     "code": "SLE",
     "name": "Sierra Leonean Leone",
-    "symbol": "SLE",
+    "symbol": "Le",
     "countries": [
       {
         "code": "SL",
@@ -1601,7 +1601,7 @@
   {
     "code": "SGD",
     "name": "Singapore Dollar",
-    "symbol": "SGD",
+    "symbol": "$",
     "countries": [
       {
         "code": "SG",
@@ -1612,7 +1612,7 @@
   {
     "code": "SBD",
     "name": "Solomon Islands Dollar",
-    "symbol": "SBD",
+    "symbol": "$",
     "countries": [
       {
         "code": "SB",
@@ -1623,7 +1623,7 @@
   {
     "code": "SOS",
     "name": "Somali Shilling",
-    "symbol": "SOS",
+    "symbol": "S",
     "countries": [
       {
         "code": "SO",
@@ -1634,7 +1634,7 @@
   {
     "code": "ZAR",
     "name": "South African Rand",
-    "symbol": "ZAR",
+    "symbol": "R",
     "countries": [
       {
         "code": "LS",
@@ -1664,7 +1664,7 @@
   {
     "code": "SSP",
     "name": "South Sudanese Pound",
-    "symbol": "SSP",
+    "symbol": "£",
     "countries": [
       {
         "code": "SS",
@@ -1675,7 +1675,7 @@
   {
     "code": "LKR",
     "name": "Sri Lankan Rupee",
-    "symbol": "LKR",
+    "symbol": "රු.",
     "countries": [
       {
         "code": "LK",
@@ -1686,7 +1686,7 @@
   {
     "code": "SHP",
     "name": "St. Helena Pound",
-    "symbol": "SHP",
+    "symbol": "£",
     "countries": [
       {
         "code": "AC",
@@ -1701,7 +1701,7 @@
   {
     "code": "SDG",
     "name": "Sudanese Pound",
-    "symbol": "SDG",
+    "symbol": "ج.س.",
     "countries": [
       {
         "code": "SD",
@@ -1712,7 +1712,7 @@
   {
     "code": "SRD",
     "name": "Surinamese Dollar",
-    "symbol": "SRD",
+    "symbol": "$",
     "countries": [
       {
         "code": "SR",
@@ -1723,7 +1723,7 @@
   {
     "code": "SZL",
     "name": "Swazi Lilangeni",
-    "symbol": "SZL",
+    "symbol": "E",
     "countries": [
       {
         "code": "SZ",
@@ -1734,7 +1734,7 @@
   {
     "code": "SEK",
     "name": "Swedish Krona",
-    "symbol": "SEK",
+    "symbol": "kr",
     "countries": [
       {
         "code": "SE",
@@ -1760,7 +1760,7 @@
   {
     "code": "SYP",
     "name": "Syrian Pound",
-    "symbol": "SYP",
+    "symbol": "ل.س.‏",
     "countries": [
       {
         "code": "SY",
@@ -1771,7 +1771,7 @@
   {
     "code": "STN",
     "name": "São Tomé & Príncipe Dobra",
-    "symbol": "STN",
+    "symbol": "Db",
     "countries": [
       {
         "code": "ST",
@@ -1793,7 +1793,7 @@
   {
     "code": "TZS",
     "name": "Tanzanian Shilling",
-    "symbol": "TZS",
+    "symbol": "TSh",
     "countries": [
       {
         "code": "TZ",
@@ -1804,7 +1804,7 @@
   {
     "code": "THB",
     "name": "Thai Baht",
-    "symbol": "THB",
+    "symbol": "฿",
     "countries": [
       {
         "code": "TH",
@@ -1815,7 +1815,7 @@
   {
     "code": "TOP",
     "name": "Tongan Paʻanga",
-    "symbol": "TOP",
+    "symbol": "T$",
     "countries": [
       {
         "code": "TO",
@@ -1826,7 +1826,7 @@
   {
     "code": "TTD",
     "name": "Trinidad & Tobago Dollar",
-    "symbol": "TTD",
+    "symbol": "$",
     "countries": [
       {
         "code": "TT",
@@ -1837,7 +1837,7 @@
   {
     "code": "TND",
     "name": "Tunisian Dinar",
-    "symbol": "TND",
+    "symbol": "د.ت.‏",
     "countries": [
       {
         "code": "TN",
@@ -1848,7 +1848,7 @@
   {
     "code": "TRY",
     "name": "Turkish Lira",
-    "symbol": "TRY",
+    "symbol": "₺",
     "countries": [
       {
         "code": "TR",
@@ -1961,7 +1961,7 @@
   {
     "code": "UGX",
     "name": "Ugandan Shilling",
-    "symbol": "UGX",
+    "symbol": "USh",
     "countries": [
       {
         "code": "UG",
@@ -1972,7 +1972,7 @@
   {
     "code": "UAH",
     "name": "Ukrainian Hryvnia",
-    "symbol": "UAH",
+    "symbol": "₴",
     "countries": [
       {
         "code": "UA",
@@ -1983,7 +1983,7 @@
   {
     "code": "AED",
     "name": "United Arab Emirates Dirham",
-    "symbol": "AED",
+    "symbol": "د.إ.‏",
     "countries": [
       {
         "code": "AE",
@@ -1994,7 +1994,7 @@
   {
     "code": "UYU",
     "name": "Uruguayan Peso",
-    "symbol": "UYU",
+    "symbol": "$",
     "countries": [
       {
         "code": "UY",
@@ -2005,7 +2005,7 @@
   {
     "code": "UZS",
     "name": "Uzbekistani Som",
-    "symbol": "UZS",
+    "symbol": "сўм",
     "countries": [
       {
         "code": "UZ",
@@ -2016,7 +2016,7 @@
   {
     "code": "VUV",
     "name": "Vanuatu Vatu",
-    "symbol": "VUV",
+    "symbol": "VT",
     "countries": [
       {
         "code": "VU",
@@ -2027,7 +2027,7 @@
   {
     "code": "VES",
     "name": "Venezuelan Bolívar",
-    "symbol": "VES",
+    "symbol": "Bs.S",
     "countries": [
       {
         "code": "VE",
@@ -2088,7 +2088,7 @@
   {
     "code": "YER",
     "name": "Yemeni Rial",
-    "symbol": "YER",
+    "symbol": "ر.ي.‏",
     "countries": [
       {
         "code": "YE",
@@ -2099,7 +2099,7 @@
   {
     "code": "ZMW",
     "name": "Zambian Kwacha",
-    "symbol": "ZMW",
+    "symbol": "K",
     "countries": [
       {
         "code": "ZM",

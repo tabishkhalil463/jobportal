@@ -15,7 +15,7 @@ export default function JobPostForm({ form, submit, busy }: {
   const [error, setError] = useTimedFeedback("");
   const field = (name: string) => {
     const value = form.fields.find(field => field.name === name);
-    return value ? name === "currency" ? <CountryCodePicker key={name} field={value} /> : <WorkflowField key={name} field={value} /> : null;
+    return value ? ["currency", "category"].includes(name) ? <CountryCodePicker key={name} field={value} /> : <WorkflowField key={name} field={value} /> : null;
   };
   return <form className="workflow-panel workflow-form job-post-form" onSubmit={event => {
     const element = event.currentTarget;

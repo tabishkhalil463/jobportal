@@ -16,6 +16,13 @@ class Command(BaseCommand):
             'Sales',
             'Design',
             'Customer Service',
+            'Accounting', 'Administration', 'Agriculture', 'Architecture', 'Banking',
+            'Business Development', 'Construction', 'Consulting', 'Data and Analytics',
+            'Hospitality', 'Insurance', 'Legal', 'Logistics and Supply Chain', 'Manufacturing',
+            'Media and Communications', 'Operations', 'Product Management', 'Project Management',
+            'Quality Assurance', 'Real Estate', 'Research and Development', 'Retail',
+            'Science', 'Security', 'Social Services', 'Telecommunications', 'Transportation',
+            'Travel and Tourism', 'Writing and Translation',
         ]
         
         for category_name in categories:
