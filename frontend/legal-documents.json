@@ -66,8 +66,7 @@
         "title": "Privacy rights, deletion and contact",
         "paragraphs": [
           "You can update profile information while signed in. Depending on applicable law, you may also have rights to access, correct or delete personal information or to object to certain uses. Use the JobPortal contact form for privacy questions or account and data requests. Account deletion requires a request. We may need to confirm your identity before disclosing or deleting personal information. Please leave passwords and sensitive documents out of your message."
-        ],
-        "contact": true
+        ]
       },
       {
         "id": "eligibility",
@@ -165,8 +164,7 @@
         "title": "Changes and contact",
         "paragraphs": [
           "The current Terms and their dates appear on this page. When appropriate, JobPortal will show signed-in users a notice and ask them to affirmatively accept materially revised Terms. For questions or reports about listings or account misuse, use the JobPortal contact form."
-        ],
-        "contact": true
+        ]
       }
     ]
   }

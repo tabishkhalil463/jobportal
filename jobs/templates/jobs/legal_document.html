@@ -20,7 +20,6 @@
     <section id="{{ section.id }}" aria-labelledby="heading-{{ section.id }}">
       <h2 id="heading-{{ section.id }}">{{ section.title }}</h2>
       {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
-      {% if section.contact and contact_url %}<p><a href="{{ contact_url }}">Contact JobPortal</a></p>{% endif %}
     </section>
   {% endfor %}
 </article>

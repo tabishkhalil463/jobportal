@@ -118,7 +118,6 @@ def legal_document(request, key):
     return render_template(request, "jobs/legal_document.html", {
         "document": document,
         "canonical_url": f"{origin}/{document['slug']}/" if origin else request.build_absolute_uri(request.path),
-        "contact_url": f"{origin}/#contact-us" if origin else "",
     })
 
 

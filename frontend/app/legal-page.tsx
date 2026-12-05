@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { type LegalDocument, terms } from "./legal-documents";
 import LegalRenewal from "./legal-renewal";
 import LegalToc from "./legal-toc";
@@ -29,11 +28,10 @@ export default async function LegalPage({ document }: { document: LegalDocument 
         <div className="jp-width legal-layout">
           <LegalToc sections={document.sections.map(({ id, title }) => ({ id, title }))} />
           <article className="legal-article" aria-label={document.title}>
-            {document.sections.map(({ id, title, paragraphs, contact }) => (
+            {document.sections.map(({ id, title, paragraphs }) => (
               <section key={id} id={id} tabIndex={-1} aria-labelledby={`legal-heading-${id}`}>
                 <h2 id={`legal-heading-${id}`}>{title}</h2>
                 {paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-                {contact && <p><Link href="/#contact-us">Contact JobPortal</Link></p>}
               </section>
             ))}
             {document.slug === terms.slug && viewer.legal_renewal_requested && <LegalRenewal />}
