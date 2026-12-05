@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: jobportal-api
+    runtime: python
+    plan: free
+    buildCommand: bash deploy/render-build.sh
+    startCommand: python manage.py migrate --noinput && python manage.py populate_categories && gunicorn jobportal.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --access-logfile -
+    healthCheckPath: /health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_TRUST_PROXY_SSL
+        value: "true"
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "true"
+      - key: JOB_NOTIFICATIONS_ENABLED
+        value: "false"
+      - key: CONTACT_EMAIL_ENABLED
+        value: "true"
+      - key: EMAIL_BACKEND
+        value: anymail.backends.resend.EmailBackend
+      - key: SUPABASE_STORAGE_ENABLED
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: PORTAL_PUBLIC_ORIGIN
+        sync: false
+      - key: SUPABASE_S3_ENDPOINT_URL
+        sync: false
+      - key: SUPABASE_S3_REGION
+        sync: false
+      - key: SUPABASE_S3_ACCESS_KEY_ID
+        sync: false
+      - key: SUPABASE_S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: jobportal-private
+      - key: RESEND_API_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: CONTACT_RECIPIENT_EMAIL
+        sync: false

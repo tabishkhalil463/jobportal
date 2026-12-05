@@ -2,9 +2,11 @@ from django.contrib import admin
 from django.urls import path, include
 from django.contrib.auth import views as auth_views
 from jobs import views
+from .health import health
 
 # Main URL patterns for the project
 urlpatterns = [
+    path('health/', health, name='health'),
     # Django admin site
     path('admin/', admin.site.urls),
 
