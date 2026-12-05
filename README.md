@@ -20,6 +20,8 @@ A comprehensive job portal built with Django that allows job seekers to browse a
 
 ## Technology stack
 
+Deployment guide: [Vercel, Render, Neon and private Supabase storage](DEPLOYMENT.md).
+
 Python 3.13, Django 5.2 LTS, PostgreSQL or MySQL, Django templates and Bootstrap.
 Celery can use Redis for asynchronous notifications.
 
