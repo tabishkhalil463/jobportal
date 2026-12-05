@@ -12,6 +12,7 @@ import type { WorkflowAction, WorkflowForm, WorkflowPage } from "./workflow-type
 import { useTimedFeedback } from "./timed-feedback";
 import JobPostForm from "./job-post-form";
 import PageNavigation from "./page-navigation";
+import ApplicationReview from "./application-review";
 
 type WorkflowResponse = Partial<WorkflowPage> & { success?: boolean; redirect?: string; redirect_url?: string; error?: string; errors?: unknown; details?: unknown };
 
@@ -270,6 +271,11 @@ export default function Workflow({ path, account }: { path: string; account: boo
     try {
       const result = await request(action?.url ?? path + window.location.search, body);
       if (!result) return;
+      if (result.applicationDetails) {
+        setPage(result as WorkflowPage);
+        setMessage("Application status updated successfully.");
+        return;
+      }
       if (result.success && /^\/job\/[^/]+\/apply\/$/.test(path)) {
         router.replace("/dashboard/");
         return;
@@ -331,7 +337,7 @@ export default function Workflow({ path, account }: { path: string; account: boo
   }
 
   return (
-    <main id="main" tabIndex={-1} className={jobForm ? "job-post-page" : /^\/job\/[^/]+\/apply\/$/.test(path) ? "job-apply-page" : undefined}>
+    <main id="main" tabIndex={-1} className={page?.applicationDetails ? "application-review-page" : jobForm ? "job-post-page" : /^\/job\/[^/]+\/apply\/$/.test(path) ? "job-apply-page" : undefined}>
       <section className="jp-page-hero">
         <div className="jp-width">
           <PageNavigation current={page?.title ?? "Loading…"} parent={navigationParent} />
@@ -345,6 +351,7 @@ export default function Workflow({ path, account }: { path: string; account: boo
           {errors.map((error) => <li key={error}>{error}</li>)}
         </ul></div>}
         {message && <p className="contact-success" role="status">{message}</p>}
+        {page?.applicationDetails && <ApplicationReview key={page.applicationDetails.status} data={page.applicationDetails} busy={busy} submit={submit} />}
         {page?.actions && <div className="workflow-actions">
           {page.actions.map((action) => <Action key={action.url} action={action} submit={submit} busy={busy} />)}
         </div>}

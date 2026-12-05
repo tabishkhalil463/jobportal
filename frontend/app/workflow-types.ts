@@ -46,6 +46,7 @@ export type WorkflowPage = {
   description: string;
   message?: string;
   tableTabs?: boolean;
+  applicationDetails?: { firstName: string; lastName: string; email: string; phone: string; role: string; company: string; status: string; resumeName: string; resumeUrl: string | null; statusUrl: string; statuses: string[] };
   forms?: WorkflowForm[];
   facts?: [string, string][];
   actions?: WorkflowAction[];

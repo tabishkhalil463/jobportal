@@ -654,7 +654,8 @@ def update_application_status(request, application_id):
                         'candidate': application.candidate_application,
                         'job': application.job,
                         'status': status
-                    }
+                    },
+                    background=True,
                 )
             else:
                 send_notification_email(
@@ -665,7 +666,8 @@ def update_application_status(request, application_id):
                         'candidate': application.candidate_application,
                         'job': application.job,
                         'status': status
-                    }
+                    },
+                    background=True,
                 )
             # Notify recruiter
             send_notification_email(
@@ -677,8 +679,14 @@ def update_application_status(request, application_id):
                     'candidate': application.candidate_application,
                     'job': application.job,
                     'status': status
-                }
+                },
+                background=True,
             )
+            if hasattr(request, "workflow_path"):
+                result = render(request, 'jobs/view_application_details.html', {'application': application})
+                return result
+        elif hasattr(request, "workflow_path"):
+            return JsonResponse({'error': 'Select a valid application status.'}, status=400)
         return redirect('dashboard')
     return redirect('dashboard')
 

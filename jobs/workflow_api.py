@@ -165,17 +165,17 @@ def application_page(application, recruiter):
             actions=[action("Download resume", reverse("application_document", args=[application.public_id, "resume"]), download=True)]
                     if candidate.resume else [],
         )
-    actions = []
-    if candidate.resume:
-        actions.append(action("Download resume", reverse("application_document", args=[application.public_id, "resume"]), download=True))
-    actions.append(action("Update status", reverse("update_application_status", args=[application.public_id]),
-                          "POST", options=[value for value, _ in application.STATUS_CHOICES], value=application.status))
     return page(
-        f"Application for {application.job.title}",
-        f"{application.job.company} · {application.status}",
-        facts=[["First name", candidate.first_name], ["Last name", candidate.last_name],
-               ["Email", candidate.email], ["Phone number", candidate.phone]],
-        actions=actions,
+        "Application details", "Review candidate information and manage the application status.",
+        applicationDetails={
+            "firstName": candidate.first_name, "lastName": candidate.last_name,
+            "email": candidate.email, "phone": candidate.phone,
+            "role": application.job.title, "company": application.job.company, "status": application.status,
+            "resumeName": PurePosixPath(candidate.resume.name).name if candidate.resume else "",
+            "resumeUrl": reverse("application_document", args=[application.public_id, "resume"]) if candidate.resume else None,
+            "statusUrl": reverse("update_application_status", args=[application.public_id]),
+            "statuses": [value for value, _ in application.STATUS_CHOICES],
+        },
     )
 
 

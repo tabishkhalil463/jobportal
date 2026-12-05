@@ -472,6 +472,38 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .profile-settings .workflow-field { min-width:0; }
 .profile-settings .workflow-field :is(select,input,textarea) { width:100%; min-width:0; min-height:44px; }
 .dashboard-icon-action { display:inline-flex; align-items:center; justify-content:center; min-width:40px; min-height:40px; padding:.5rem; }
+.application-review-page .jp-width { max-width:62rem; }
+.application-review-page .jp-page-hero { border:0; padding-block:1.5rem 1rem; }
+.application-review-page .jp-page-hero h1 { font-size:clamp(1.6rem,4vw,2rem); letter-spacing:-.02em; }
+.application-review-page .workflow-content { padding-top:0; }
+.application-review > section { padding-top:1.5rem; margin-top:1.5rem; border-top:1px solid var(--line); }
+.application-review p { color:var(--muted); margin:.25rem 0; font-size:.9rem; }
+.application-candidate { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+.application-candidate h2 { margin:0; }
+.application-avatar { display:grid; place-items:center; width:60px; height:60px; border-radius:50%; background:var(--wash); color:var(--teal); font-weight:650; flex-shrink:0; }
+.application-candidate > .application-badge { margin-inline-start:auto; }
+.application-contact { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.application-contact > div,.application-resume { display:flex; align-items:center; gap:.75rem; min-width:0; overflow-wrap:anywhere; }
+.application-field-icon { display:grid; place-items:center; width:42px; height:42px; flex-shrink:0; border-radius:.5rem; color:var(--teal); background:var(--wash); }
+.application-resume { padding:.75rem; background:var(--canvas); border:1px solid var(--line); border-radius:.65rem; flex-wrap:wrap; }
+.application-resume > div { flex:1; min-width:0; }
+.application-resume > a { display:inline-flex; align-items:center; gap:.4rem; }
+.application-status-form { display:flex; align-items:start; gap:.75rem; margin-top:1rem; flex-wrap:wrap; }
+.application-status-picker { position:relative; flex:1; min-width:min(100%,220px); }
+.application-status-picker summary { display:flex; justify-content:space-between; align-items:center; min-height:48px; padding:.65rem; border:1px solid var(--line); border-radius:.5rem; cursor:pointer; list-style:none; }
+.application-status-picker summary::-webkit-details-marker { display:none; }
+.application-status-picker summary:focus-visible { outline:3px solid #b45309; outline-offset:3px; }
+.application-status-options { position:absolute; z-index:5; inset:100% 0 auto; padding:.5rem; border:1px solid var(--line); border-radius:.6rem; background:var(--paper); box-shadow:0 8px 24px #17284218; }
+.application-status-options button { display:flex; width:100%; align-items:center; gap:.6rem; padding:.6rem; border-radius:.4rem; text-align:start; cursor:pointer; }
+.application-status-options button:hover,.application-status-options button[aria-pressed=true] { background:var(--wash); }
+.application-status-options .application-badge { margin-inline-start:auto; }
+.application-badge { display:inline-flex; align-items:center; white-space:nowrap; padding:.15rem .5rem; border-radius:2rem; font-size:.75rem; font-weight:650; }
+.application-badge--applied { color:#1266ac; background:#e1efff; }
+.application-badge--shortlisted { color:#7043a3; background:#efe6fa; }
+.application-badge--interview-scheduled { color:#a64c10; background:#fff0df; }
+.application-badge--hired { color:#167339; background:#e3f4e8; }
+.application-badge--rejected { color:#a32e3b; background:#fbe7ea; }
+@media(max-width:600px) { .application-contact { grid-template-columns:minmax(0,1fr); } .application-status-options .application-badge { display:none; } }
 .workflow-secondary.dashboard-withdraw-action { color:#912b3b; }
 .page-navigation { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem 1rem; margin-bottom:1rem; font-size:.85rem; }
 .page-navigation nav { min-width:0; max-width:100%; overflow-x:auto; }
