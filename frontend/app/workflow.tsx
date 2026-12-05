@@ -10,6 +10,7 @@ import { AccountField, AccountFormError, focusFirstError, newPasswordErrors, typ
 import type { WorkflowAction, WorkflowForm, WorkflowPage } from "./workflow-types";
 import { useTimedFeedback } from "./timed-feedback";
 import JobPostForm from "./job-post-form";
+import PageNavigation from "./page-navigation";
 
 type WorkflowResponse = Partial<WorkflowPage> & { redirect?: string; redirect_url?: string; error?: string; errors?: unknown; details?: unknown };
 
@@ -205,6 +206,11 @@ export default function Workflow({ path, account }: { path: string; account: boo
   const [busy, setBusy] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const jobForm = path === "/post/" || /^\/job\/[^/]+\/edit\/$/.test(path);
+  const jobParent = path.match(/^(\/job\/[^/]+\/)(?:edit|apply|delete)\/$/);
+  const navigationParent = account ? { label: "Sign in", href: "/login/" }
+    : jobParent ? { label: "Job details", href: jobParent[1] }
+    : path.startsWith("/profile/") ? { label: "Profile", href: "/profile/" }
+    : path === "/dashboard/" ? undefined : { label: "Dashboard", href: "/dashboard/" };
 
   useEffect(() => {
     if (errors.length) feedbackRef.current?.focus();
@@ -284,6 +290,7 @@ export default function Workflow({ path, account }: { path: string; account: boo
     return (
       <main id="main" tabIndex={-1} className="jp-width">
         <section className="account-panel account-panel--compact" aria-labelledby="reset-heading" aria-busy={busy}>
+          <PageNavigation current={page?.title ?? "Password reset"} parent={navigationParent} />
           <div className="account-heading">
             <h1 id="reset-heading">{page?.title ?? (loadFailed ? "Page unavailable" : "Loading…")}</h1>
             {!form && page?.description && <p>{page.description}</p>}
@@ -313,6 +320,7 @@ export default function Workflow({ path, account }: { path: string; account: boo
     <main id="main" tabIndex={-1} className={jobForm ? "job-post-page" : undefined}>
       <section className="jp-page-hero">
         <div className="jp-width">
+          <PageNavigation current={page?.title ?? "Loading…"} parent={navigationParent} />
           <h1>{page?.title ?? (loadFailed ? "Page unavailable" : "Loading…")}</h1>
           {page?.description && <p className="job-detail-location">{page.description}</p>}
         </div>

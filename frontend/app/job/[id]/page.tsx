@@ -4,6 +4,7 @@ import { cache } from "react";
 import { fetchPortalApi, getPortalSession, getPortalViewer } from "../../portal-api";
 import { PortalFooter, PortalHeader } from "../../portal-chrome";
 import { TimedNotice } from "../../timed-feedback";
+import PageNavigation from "../../page-navigation";
 
 type JobDetail = {
   id: string;
@@ -58,7 +59,8 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       <main id="main" tabIndex={-1}>
         <section className="jp-page-hero" aria-labelledby="job-heading">
           <div className="jp-width">
-            <div className="job-detail-navigation"><Link className="jp-back-link" href="/jobs/">← Browse jobs</Link></div>
+            <PageNavigation current={job?.title ?? "Job details"} parent={{ label: "Browse jobs", href: "/jobs/" }}
+              back={job?.can_manage ? { label: "Dashboard", href: "/dashboard/" } : undefined} />
             {job && <p className="job-detail-company">{job.company}</p>}
             <h1 id="job-heading">{job?.title ?? "Job details unavailable"}</h1>
           </div>
@@ -95,12 +97,6 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
                 </dl>
                 {job.can_apply && <Link className="primary" href={`${job.path}apply/`}>Apply now</Link>}
                 {!viewer.authenticated && <Link className="primary" href={`/login/?next=${encodeURIComponent(job.path + "apply/")}`}>Sign in to apply</Link>}
-                {job.can_manage && (
-                  <>
-                    <Link className="primary" href={`${job.path}edit/`}>Edit job</Link>
-                    <Link className="jp-back-link" href={`${job.path}delete/`}>Manage listing</Link>
-                  </>
-                )}
               </aside>
             </>
           ) : <p className="empty"><TimedNotice>Job details are temporarily unavailable.</TimedNotice>{" "}<Link href={`/job/${id}/`}>Try again</Link>.</p>}
