@@ -22,6 +22,16 @@
     </div>
     {{ form.role.errors }}
   </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+  <div class="account-legal">
+    {{ form.legal_acceptance }}
+    <span id="legal-acceptance-label"><label for="{{ form.legal_acceptance.id_for_label }}">I agree to the</label>
+      <a href="{% url 'terms_and_conditions' %}" target="_blank" rel="noopener" aria-label="Terms &amp; Conditions (opens in a new tab)">Terms &amp; Conditions</a>
+      and acknowledge the
+      <a href="{% url 'privacy_policy' %}" target="_blank" rel="noopener" aria-label="Privacy Policy (opens in a new tab)">Privacy Policy</a>.
+    </span>
+    {{ form.legal_acceptance.errors }}
+  </div>
   <button type="submit" class="btn btn-primary btn-block">Create an account</button>
 </form>
 <p class="account-links">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>

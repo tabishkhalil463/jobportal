@@ -1,8 +1,10 @@
 import { FooterGroup, BackToTop, FooterContactLink, FooterYear } from "./footer-controls";
 import Link from "next/link";
+import { privacy, terms } from "./legal-documents";
 export type PortalViewer = {
   authenticated: boolean;
   recruiter: boolean;
+  legal_renewal_requested?: boolean;
   csrfToken?: string;
 };
 
@@ -42,6 +44,11 @@ export function PortalHeader({ viewer = anonymousViewer, hero = false }: {
           )}
         </nav>
       </div>
+      {viewer.legal_renewal_requested && (
+        <div className="legal-notice">
+          <div className="jp-width"><Link href={`/${terms.slug}/#review`}>Review and accept the updated Terms &amp; Conditions</Link></div>
+        </div>
+      )}
     </header>
   );
 }
@@ -78,7 +85,16 @@ export function PortalFooter({ viewer = anonymousViewer }: { viewer?: PortalView
           <Link href="/password_reset/">Reset password</Link>
         </FooterGroup>
       </div>
-      <div className="jp-width footer-bottom"><p>© <FooterYear initialYear={new Date().getFullYear()} /> JobPortal. All rights reserved.</p><BackToTop /></div>
+      <div className="jp-width footer-bottom">
+        <p>© <FooterYear initialYear={new Date().getFullYear()} /> JobPortal. All rights reserved.</p>
+        <div className="footer-bottom-actions">
+          <nav aria-label="Legal">
+            <Link href={`/${privacy.slug}/`}>{privacy.title}</Link>
+            <Link href={`/${terms.slug}/`}>{terms.title}</Link>
+          </nav>
+          <BackToTop />
+        </div>
+      </div>
     </footer>
   );
 }

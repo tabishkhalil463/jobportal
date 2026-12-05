@@ -1,0 +1,28 @@
+{% extends 'jobs/base.html' %}
+{% block title %}{{ document.title }} | JobPortal{% endblock %}
+{% block metadata %}
+<meta name="description" content="{{ document.description }}">
+<link rel="canonical" href="{{ canonical_url }}">
+{% endblock %}
+{% block content %}
+<article class="jp-legal" id="legal-top" tabindex="-1">
+  <header>
+    <h1>{{ document.title }}</h1>
+    <p>Effective <time datetime="{{ document.effective }}">{{ document.effective }}</time> · Updated <time datetime="{{ document.updated }}">{{ document.updated }}</time></p>
+  </header>
+  <details>
+    <summary>On this page</summary>
+    <nav aria-label="On this page">
+      <ul>{% for section in document.sections %}<li><a href="#{{ section.id }}">{{ section.title }}</a></li>{% endfor %}</ul>
+    </nav>
+  </details>
+  {% for section in document.sections %}
+    <section id="{{ section.id }}" aria-labelledby="heading-{{ section.id }}">
+      <h2 id="heading-{{ section.id }}">{{ section.title }}</h2>
+      {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+      {% if section.contact and contact_url %}<p><a href="{{ contact_url }}">Contact JobPortal</a></p>{% endif %}
+    </section>
+  {% endfor %}
+  <p><a href="/{{ related.slug }}/">{{ related.title }}</a> · <a href="#legal-top">Back to top</a></p>
+</article>
+{% endblock %}

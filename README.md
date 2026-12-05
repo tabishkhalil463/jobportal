@@ -102,6 +102,29 @@ validation, sessions, permissions, workflow actions, and database access.
 Applicant files are served through an authorized download endpoint.
 Django Admin remains at `/admin/` for staff.
 
+### Legal documents and acceptance
+
+The public Privacy Policy and Terms & Conditions are defined in
+`frontend/legal-documents.json` and shared by Next.js and Django. Both registration
+roles require the current versions and an affirmative submission. The migration
+adds versioned, per-user acceptance records with server timestamps. Existing
+accounts receive no historical records.
+
+For a revision, update the document, assign a new version, and set its
+publication, effective and last updated dates. Keep previous revisions in Git
+and deploy Django and Next.js together when the revised version takes effect.
+For material changes to the Terms, set `requestRenewal` to `true` on the revised
+Terms to show signed-in users a review notice and collect a new acceptance.
+
+Before publishing, confirm the operator's identity, applicable law, eligibility
+and dispute terms, the production origin, and the document dates. Configure and
+test the contact inbox and the process for responding to privacy requests.
+Confirm hosting and email providers, data locations, retention and backup
+schedules, and how staff remove uploaded files when handling deletion requests.
+Verify HTTPS, secure session and CSRF cookie settings, private media storage,
+and log retention for the actual deployment. Have the final documents reviewed
+for the locations and users the service will cover.
+
 For live password-reset email, configure Django's email backend and set
 `PORTAL_PUBLIC_ORIGIN` to your HTTPS frontend address. With local debug
 settings, reset links use `http://localhost:3000`.

@@ -1,0 +1,173 @@
+{
+  "privacy": {
+    "title": "Privacy Policy",
+    "slug": "privacy-policy",
+    "description": "Learn what JobPortal collects and how it uses and shares account, profile, and job application data.",
+    "version": "2026-12-05",
+    "published": "2026-12-05",
+    "effective": "2026-12-05",
+    "updated": "2026-12-05",
+    "sections": [
+      {
+        "id": "scope",
+        "title": "Scope",
+        "paragraphs": [
+          "This policy covers JobPortal’s job listings, candidate and recruiter accounts, applications, and contact form. Employers handle information they receive for their own recruitment and may have their own privacy notices."
+        ]
+      },
+      {
+        "id": "information",
+        "title": "Information you provide",
+        "paragraphs": [
+          "When you register, we collect your name, email address, password and account role. Django stores a password hash. We also record the versions of the Terms & Conditions and Privacy Policy you reviewed at registration, along with the time of your acceptance and acknowledgment.",
+          "Profiles can include a phone number, biography, education and work history. Recruiters provide the listing, company and role information they publish. Public job and company pages display published listing and company information. Saved jobs are associated with your account.",
+          "When you apply, we collect the details in your application, including your contact and location information, skills, any address or referral source you provide, your résumé, and any cover letter, education or work history you submit. Files are stored with the application. We also store the role you applied for, when you applied and the status assigned to your application."
+        ]
+      },
+      {
+        "id": "cookies",
+        "title": "Cookies and technical information",
+        "paragraphs": [
+          "JobPortal uses a session cookie to keep you signed in and a CSRF cookie to help protect form submissions. The server processes request information such as your network address to deliver and protect the service. Where contact delivery is enabled, the contact form uses short-lived cache entries keyed by hashes of network and email addresses to limit repeated submissions."
+        ]
+      },
+      {
+        "id": "uses",
+        "title": "How we use your information",
+        "paragraphs": [
+          "We use this information to operate accounts and listings, manage saved jobs and applications, help candidates and recruiters use the portal, protect forms from abuse, record legal acceptance and respond to inquiries. When email is configured, we use email addresses for password resets and may send welcome and recruitment notifications. When the contact form is enabled, we use your name, email address, subject and message to deliver and respond to the inquiry."
+        ]
+      },
+      {
+        "id": "sharing",
+        "title": "What employers can access",
+        "paragraphs": [
+          "When you apply for a job, the recruiter who owns that listing can see the information submitted for that application, including your name, email, phone, location, skills, any address or referral source you submitted, education and work details, résumé and any cover letter. The recruiter can also see and update the application status. Employers may download and keep copies of submitted documents. Ask the employer directly about copies it holds.",
+          "JobPortal checks that a requester is the applicant or the listing owner with the appropriate account role before serving an application document. Authorized staff can access records through administration tools."
+        ]
+      },
+      {
+        "id": "services",
+        "title": "Service providers and hosting",
+        "paragraphs": [
+          "JobPortal uses a web host, database and file storage to operate its service. When mail delivery is configured, the configured email service processes addresses and message contents. The systems that host the portal or deliver its email may process information in other countries, depending on the deployment. If you follow a link to an external website, that service’s privacy practices apply."
+        ]
+      },
+      {
+        "id": "retention",
+        "title": "Retention and security",
+        "paragraphs": [
+          "JobPortal currently has no automatic schedule for purging account, application, uploaded file or acceptance records. Profile information stays on your account until it is changed or removed. Candidates can withdraw eligible applications in the portal. Withdrawal removes the application from the recruitment workflow. Separately stored files, backups, email and copies held by employers may need separate handling.",
+          "JobPortal uses password hashing, session authentication, form protection and role and ownership checks for restricted workflows and document downloads. Limit the personal information in uploaded documents to what the employer needs."
+        ]
+      },
+      {
+        "id": "requests",
+        "title": "Privacy rights, deletion and contact",
+        "paragraphs": [
+          "You can update profile information while signed in. Depending on applicable law, you may also have rights to access, correct or delete personal information or to object to certain uses. Use the JobPortal contact form for privacy questions or account and data requests. Account deletion requires a request. We may need to confirm your identity before disclosing or deleting personal information. Please leave passwords and sensitive documents out of your message."
+        ],
+        "contact": true
+      },
+      {
+        "id": "eligibility",
+        "title": "Children’s privacy",
+        "paragraphs": [
+          "JobPortal is intended for people eligible to enter these Terms and participate in recruitment under applicable law. Children who cannot meet those requirements should avoid creating an account or submitting personal information. Contact us if you believe a child has submitted information in these circumstances."
+        ]
+      },
+      {
+        "id": "changes",
+        "title": "Policy changes",
+        "paragraphs": [
+          "The current policy is available on this page with its version and dates. We may update it as the service or its data practices change and will provide additional notice when required."
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Terms & Conditions",
+    "slug": "terms-and-conditions",
+    "description": "Read the rules for creating a JobPortal account, applying for jobs and recruiting through the portal.",
+    "version": "2026-12-05",
+    "published": "2026-12-05",
+    "effective": "2026-12-05",
+    "updated": "2026-12-05",
+    "requestRenewal": false,
+    "sections": [
+      {
+        "id": "acceptance",
+        "title": "Agreement and eligibility",
+        "paragraphs": [
+          "These Terms govern use of JobPortal. When creating an account, you agree to these Terms and separately acknowledge the Privacy Policy in the registration form.",
+          "You must be legally able to enter this agreement and to participate in recruitment under applicable law. If you act on behalf of an employer, you must have authority to act for that organization."
+        ]
+      },
+      {
+        "id": "platform",
+        "title": "What JobPortal does",
+        "paragraphs": [
+          "JobPortal lets recruiters publish vacancies and candidates browse listings, apply and track their applications. Employers make their own decisions. JobPortal does not guarantee jobs, interviews, responses or hiring outcomes, and cannot guarantee that every user-submitted listing is authentic, current or accurate. Verify the employer and role before sharing information or accepting an offer."
+        ]
+      },
+      {
+        "id": "accounts",
+        "title": "Accounts and security",
+        "paragraphs": [
+          "Choose the correct account role, provide accurate details and keep them up to date. Keep your sign-in credentials private and secure. Notify JobPortal promptly if you suspect someone has accessed your account."
+        ]
+      },
+      {
+        "id": "candidates",
+        "title": "Candidate responsibilities",
+        "paragraphs": [
+          "Submit accurate information and apply for roles you genuinely intend to pursue. Upload only files you are entitled to share and include only information relevant to the application. You are responsible for checking the listing and any employer requests before responding."
+        ]
+      },
+      {
+        "id": "recruiters",
+        "title": "Employer responsibilities and job listings",
+        "paragraphs": [
+          "Post only genuine openings you are authorized to advertise. Describe the position, employer, location, compensation information and eligibility requirements honestly, and update or close outdated listings promptly. Follow applicable employment and recruitment laws. Use applicant data only for legitimate recruitment for the role, limit access to authorized people and protect any copies you keep. Do not sell applicant information or use it for unrelated marketing."
+        ]
+      },
+      {
+        "id": "conduct",
+        "title": "Prohibited conduct",
+        "paragraphs": [
+          "Fraudulent or misleading listings, fee scams, impersonation, unlawful discrimination, spam, harassment and malicious uploads are prohibited. Do not attempt unauthorized access, bypass technical restrictions, scrape candidate information, or use automated tools to overload the portal or make unsolicited bulk submissions."
+        ]
+      },
+      {
+        "id": "content",
+        "title": "Content and intellectual property",
+        "paragraphs": [
+          "You keep the rights you have in your listings, profile information and application materials. By submitting content you give JobPortal permission to store, process, display and share it as needed to provide the requested features, including public job listings and delivery of applications to the relevant recruiter. Obtain any permissions needed before submitting another person’s materials. JobPortal’s own branding and interface materials may be used only as permitted by their rights holders or by law."
+        ]
+      },
+      {
+        "id": "availability",
+        "title": "External services and availability",
+        "paragraphs": [
+          "External websites and services may have their own terms and practices. The portal may be unavailable during maintenance, technical failures or changes. JobPortal may remove listings or restrict or suspend access for misuse, security risks or legal obligations. You can stop using the service or contact JobPortal about closing your account."
+        ]
+      },
+      {
+        "id": "liability",
+        "title": "Responsibility, applicable law and disputes",
+        "paragraphs": [
+          "Candidates and employers are responsible for their recruitment decisions and interactions. To the extent permitted by applicable law, JobPortal is not liable for losses arising from hiring decisions, user submissions or interruptions to the service. Rights and remedies that cannot lawfully be limited continue to apply.",
+          "If a dispute arises, you can contact JobPortal first. Applicable law governs any dispute, which may be brought before a court or authority with jurisdiction."
+        ]
+      },
+      {
+        "id": "changes",
+        "title": "Changes and contact",
+        "paragraphs": [
+          "The current Terms and their dates appear on this page. When appropriate, JobPortal will show signed-in users a notice and ask them to affirmatively accept materially revised Terms. For questions or reports about listings or account misuse, use the JobPortal contact form."
+        ],
+        "contact": true
+      }
+    ]
+  }
+}

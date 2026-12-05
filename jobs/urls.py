@@ -24,6 +24,9 @@ urlpatterns = [
     path('api/v1/auth/csrf/', views.account_csrf_api, name='account_csrf_api'),
     path('api/v1/auth/login/', views.account_login_api, name='account_login_api'),
     path('api/v1/auth/register/', views.account_register_api, name='account_register_api'),
+    path('api/v1/auth/legal-acceptance/', views.legal_acceptance_api, name='legal_acceptance_api'),
+    path('privacy-policy/', views.legal_document, {"key": "privacy"}, name='privacy_policy'),
+    path('terms-and-conditions/', views.legal_document, {"key": "terms"}, name='terms_and_conditions'),
     # Home and job detail pages
     path('', views.home, name='home'),
     path('job/<int:job_id>/', partial(legacy_redirect, model=Job, route="job_detail", parameter="job_id"), name='legacy_job_detail'),
