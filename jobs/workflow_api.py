@@ -252,8 +252,9 @@ def open_application_document(request, application_id, field):
 
 class ResetRequestApi(auth_views.PasswordResetView):
     def render_to_response(self, context, **response_kwargs):
-        return JsonResponse(page("Reset your password", "Enter the email address on your account.",
-                                 forms=[form_schema(context["form"], submit="Send reset link")]))
+        form = context["form"]
+        return JsonResponse(page("Reset your password", forms=[form_schema(form, submit="Send reset link")]),
+                            status=400 if form.errors else 200)
 
     def form_valid(self, form):
         public_origin = getattr(settings, "PORTAL_PUBLIC_ORIGIN", "")
@@ -273,8 +274,9 @@ class ResetConfirmApi(auth_views.PasswordResetConfirmView):
                 "Reset link expired", "Request a new link to reset your password.",
                 actions=[action("Request a new link", reverse("password_reset"))],
             ))
-        return JsonResponse(page("Set a new password",
-                                 forms=[form_schema(context["form"], submit="Set password")]))
+        form = context["form"]
+        return JsonResponse(page("Set a new password", forms=[form_schema(form, submit="Set password")]),
+                            status=400 if form.errors else 200)
 
 
 RESET_ROUTES = {

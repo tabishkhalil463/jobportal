@@ -229,6 +229,13 @@ class HiringWorkflowTests(TestCase):
         }
         self.assertEqual(browser.post(url, credentials).status_code, 403)
         token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        invalid = browser.post(url, {**credentials, "email": "invalid", "password": ""}, HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(invalid.status_code, 400)
+        self.assertTrue({"email", "password"}.issubset(invalid.json()["errors"]))
+        wrong_password = browser.post(url, {**credentials, "password": "wrong"}, HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(wrong_password.status_code, 400)
+        self.assertIn("__all__", wrong_password.json()["errors"])
+        self.assertFalse(browser.get(reverse("portal_viewer_api")).json()["authenticated"])
         result = browser.post(url, credentials, HTTP_X_CSRFTOKEN=token)
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.json()["redirect"], reverse("dashboard"))
@@ -288,6 +295,33 @@ class HiringWorkflowTests(TestCase):
         accepted = self.client.post(reverse("register"), {**payload, "legal_acceptance": "on"})
         self.assertRedirects(accepted, reverse("home"), fetch_redirect_response=False)
         self.assertTrue(LegalAcceptance.objects.filter(user__email=payload["email"], user__userprofile__role="recruiter").exists())
+
+    def test_direct_registration_validates_account_fields_and_passwords(self):
+        route = reverse("account_register_api")
+        browser = Client(enforce_csrf_checks=True)
+        payload = {
+            "first_name": "Demo", "last_name": "Applicant", "email": "validation@example.test",
+            "password1": "A-demo-password-753!", "password2": "A-demo-password-753!",
+            "role": "candidate", "legal_acceptance": "on", **CURRENT_VERSIONS,
+        }
+        self.assertEqual(browser.post(route, payload).status_code, 403)
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        for changes, field in [
+            ({"first_name": "   "}, "first_name"),
+            ({"last_name": "a" * 31}, "last_name"),
+            ({"email": "invalid"}, "email"),
+            ({"email": self.recruiter.email}, "email"),
+            ({"role": "admin"}, "role"),
+            ({"password2": "Different-password-753!"}, "password2"),
+            ({"password1": "short", "password2": "short"}, "password2"),
+            ({"password1": "password", "password2": "password"}, "password2"),
+        ]:
+            with self.subTest(changes=changes):
+                response = browser.post(route, {**payload, **changes}, HTTP_X_CSRFTOKEN=token)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.json()["errors"])
+        self.assertFalse(get_user_model().objects.filter(email=payload["email"]).exists())
+        self.assertFalse(LegalAcceptance.objects.exists())
 
     def test_legal_pages_and_renewal(self):
         for name, title in (("privacy_policy", "Privacy Policy"), ("terms_and_conditions", "Terms &amp; Conditions")):
@@ -442,6 +476,15 @@ class HiringWorkflowTests(TestCase):
         self.recruiter.set_password("Old-demo-password-513!")
         self.recruiter.save(update_fields=["password"])
         api = "/api/v1/workflow"
+        browser = Client(enforce_csrf_checks=True)
+        request_url = f"{api}/password_reset/"
+        self.assertEqual(browser.post(request_url, {"email": self.recruiter.email}).status_code, 403)
+        invalid = self.client.post(request_url, {"email": "invalid"})
+        self.assertEqual(invalid.status_code, 400)
+        self.assertTrue(invalid.json()["forms"][0]["fields"][0]["errors"])
+        unknown = self.client.post(request_url, {"email": "unknown@example.test"})
+        self.assertEqual(unknown.json()["redirect"], "/password_reset/done/")
+        self.assertEqual(len(mail.outbox), 0)
         result = self.client.post(f"{api}/password_reset/", {"email": self.recruiter.email})
         self.assertEqual(result.json()["redirect"], "/password_reset/done/")
         reset_url = next(line.strip() for line in mail.outbox[0].body.splitlines()
@@ -450,6 +493,14 @@ class HiringWorkflowTests(TestCase):
         clean_route = self.client.get(f"{api}{token_route}").json()["redirect"]
         self.assertTrue(clean_route.endswith("/set-password/"))
         self.assertEqual(self.client.get(f"{api}{clean_route}").json()["title"], "Set a new password")
+        for passwords in (("Strong-password-639!", "Different-password-639!"), ("password", "password")):
+            invalid = self.client.post(f"{api}{clean_route}", {
+                "new_password1": passwords[0], "new_password2": passwords[1],
+            })
+            self.assertEqual(invalid.status_code, 400)
+            fields = invalid.json()["forms"][0]["fields"]
+            self.assertTrue(any(field["errors"] for field in fields))
+            self.assertTrue(all(field["value"] is None for field in fields))
         result = self.client.post(f"{api}{clean_route}", {
             "new_password1": "New-demo-password-639!", "new_password2": "New-demo-password-639!",
         })

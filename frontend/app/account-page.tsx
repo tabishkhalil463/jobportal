@@ -12,14 +12,9 @@ export default async function AccountPage({ mode, destination }: { mode: "login"
       <Link className="skip-link" href="#main">Skip to content</Link>
       <PortalHeader viewer={viewer} />
       <main id="main" tabIndex={-1}>
-        <section className="jp-page-hero" aria-labelledby="account-title">
-          <div className="jp-width">
-            <h1 id="account-title">{title}</h1>
-            {registering && <p className="job-detail-location">Choose a candidate or recruiter account to get started.</p>}
-          </div>
-        </section>
         <div className="jp-width">
-          <div className="account-panel">
+          <div className={registering ? "account-panel account-panel--compact account-panel--register" : "account-panel account-panel--compact"}>
+            <div className="account-heading"><h1>{title}</h1></div>
             <AccountForm mode={mode} destination={destination} />
             <p className="account-links">
               {registering ? "Already have an account? " : "New to JobPortal? "}

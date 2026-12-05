@@ -19,7 +19,7 @@ export default async function WorkflowRoute({ params }: { params: Promise<{ work
     <>
       <Link className="skip-link" href="#main">Skip to content</Link>
       <PortalHeader viewer={viewer} />
-      <Workflow key={path} path={path} />
+      <Workflow key={path} path={path} account={account} />
       <PortalFooter viewer={viewer} />
     </>
   );
