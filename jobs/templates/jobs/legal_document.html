@@ -5,7 +5,7 @@
 <link rel="canonical" href="{{ canonical_url }}">
 {% endblock %}
 {% block content %}
-<article class="jp-legal" id="legal-top" tabindex="-1">
+<article class="jp-legal">
   <header>
     <h1>{{ document.title }}</h1>
     <p>Effective <time datetime="{{ document.effective }}">{{ document.effective }}</time> · Updated <time datetime="{{ document.updated }}">{{ document.updated }}</time></p>
@@ -23,6 +23,5 @@
       {% if section.contact and contact_url %}<p><a href="{{ contact_url }}">Contact JobPortal</a></p>{% endif %}
     </section>
   {% endfor %}
-  <p><a href="/{{ related.slug }}/">{{ related.title }}</a> · <a href="#legal-top">Back to top</a></p>
 </article>
 {% endblock %}

@@ -13,14 +13,14 @@ function LegalDate({ value }: { value: string }) {
   return <time dateTime={value}>{dateFormat.format(new Date(value))}</time>;
 }
 
-export default async function LegalPage({ document, related }: { document: LegalDocument; related: LegalDocument }) {
+export default async function LegalPage({ document }: { document: LegalDocument }) {
   const viewer = await getPortalViewer(await getPortalSession());
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
       <PortalHeader viewer={viewer} />
       <main id="main" tabIndex={-1}>
-        <header className="jp-page-hero legal-hero" id="legal-top" tabIndex={-1}>
+        <header className="jp-page-hero legal-hero">
           <div className="jp-width">
             <h1>{document.title}</h1>
             <p>Effective <LegalDate value={document.effective} /> · Last updated <LegalDate value={document.updated} /></p>
@@ -37,10 +37,6 @@ export default async function LegalPage({ document, related }: { document: Legal
               </section>
             ))}
             {document.slug === terms.slug && viewer.legal_renewal_requested && <LegalRenewal />}
-            <nav className="legal-actions" aria-label="More legal information">
-              <Link href={`/${related.slug}/`}>{related.title}</Link>
-              <a href="#legal-top">Back to top</a>
-            </nav>
           </article>
         </div>
       </main>
