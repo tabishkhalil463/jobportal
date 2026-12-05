@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ContactIdentity } from "./portal-api";
 
 const messageLimit = 2000;
@@ -54,6 +54,18 @@ export default function ContactForm({ identity }: { identity?: ContactIdentity }
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const feedback = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => {
+      if (document.activeElement === feedback.current) {
+        heading.current?.focus({ preventScroll: true });
+      }
+      setSuccess("");
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [success]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current) return;
@@ -114,7 +126,7 @@ export default function ContactForm({ identity }: { identity?: ContactIdentity }
       setSuccess(""); setError("");
     }}>
     <div className="contact-form-heading">
-      <h3 id="contact-form-heading">Send us a message</h3>
+      <h3 id="contact-form-heading" ref={heading} tabIndex={-1}>Send us a message</h3>
     </div>
     <div ref={feedback} tabIndex={-1} className="contact-feedback">{error && <p className="account-error" role="alert">{error}</p>}{success && <p className="contact-success" role="status">{success}</p>}</div>
     <fieldset className="contact-fields" disabled={busy}>
