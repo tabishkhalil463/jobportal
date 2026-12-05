@@ -62,13 +62,16 @@ def saved_jobs_api(request):
     if request.method == "GET":
         saved_jobs = SavedJob.objects.filter(user=request.user)
         if request.GET.get("include") == "jobs":
+            order = "pk" if request.GET.get("sort") == "oldest" else "-pk"
+            page = Paginator(saved_jobs.select_related("job__category", "job__company_record").order_by(order), 8)
+            current = page.get_page(request.GET.get("page"))
             return JsonResponse({"jobs": [job_card_data(entry.job) if entry.job.is_active else {
                 "id": str(entry.job.public_id),
                 "title": entry.job.title,
                 "company": entry.job.company,
                 "location": entry.job.location,
                 "path": None,
-            } for entry in saved_jobs.select_related("job__category", "job__company_record").order_by("-pk")]})
+            } for entry in current], "count": page.count, "page": current.number, "pages": page.num_pages})
         return JsonResponse({"ids": list(saved_jobs.values_list("job__public_id", flat=True))})
     try:
         job_id = uuid.UUID(request.POST.get("job_id", ""))

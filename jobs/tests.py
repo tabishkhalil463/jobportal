@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .legal import CURRENT_VERSIONS, DOCUMENTS
-from .models import CandidateApplication, Job, JobApplication, JobCategory, LegalAcceptance, WorkExperience
+from .models import CandidateApplication, Job, JobApplication, JobCategory, LegalAcceptance, SavedJob, WorkExperience
 
 
 class HiringWorkflowTests(TestCase):
@@ -127,6 +127,27 @@ class HiringWorkflowTests(TestCase):
         protected = Client(enforce_csrf_checks=True)
         protected.force_login(self.candidate)
         self.assertEqual(protected.post(endpoint, payload).status_code, 403)
+
+    def test_saved_jobs_pagination_and_sorting(self):
+        saved = [self.job]
+        saved.extend(Job.objects.create(
+            employer=self.recruiter, **{**self.job_data, "category": self.category, "title": f"Saved role {index}"},
+        ) for index in range(16))
+        for job in saved:
+            SavedJob.objects.create(user=self.candidate, job=job)
+
+        self.client.force_login(self.candidate)
+        endpoint = reverse("saved_jobs_api")
+        for number, expected in ((1, saved[:8]), (2, saved[8:16]), (3, saved[16:])):
+            result = self.client.get(endpoint, {"include": "jobs", "sort": "oldest", "page": number}).json()
+            self.assertEqual((result["count"], result["page"], result["pages"]), (17, number, 3))
+            self.assertEqual([job["id"] for job in result["jobs"]], [str(job.public_id) for job in expected])
+
+        recent = self.client.get(endpoint, {"include": "jobs"}).json()
+        self.assertEqual([job["id"] for job in recent["jobs"]], [str(job.public_id) for job in saved[::-1][:8]])
+        self.client.post(endpoint, {"job_id": str(saved[-1].public_id), "saved": "false"})
+        last = self.client.get(endpoint, {"include": "jobs", "page": 3}).json()
+        self.assertEqual((last["count"], last["page"], last["pages"], len(last["jobs"])), (16, 2, 2, 8))
 
     def test_home_applies_filters_before_limiting_results(self):
         other_category = JobCategory.objects.create(name="Design")
