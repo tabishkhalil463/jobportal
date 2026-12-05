@@ -3,6 +3,7 @@ from django.forms import inlineformset_factory, modelformset_factory, BaseModelF
 from .models import Job, JobCategory, UserProfile, CandidateApplication, EducationDetail, WorkExperience
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from .legal import LegalAcceptanceForm
 
 class PublicFormSetMixin:
     def _get_to_python(self, field):
@@ -329,7 +330,7 @@ WorkExperienceFormSet = inlineformset_factory(
 )
 
 # CustomUserCreationForm: Registration form for new users
-class CustomUserCreationForm(UserCreationForm):
+class CustomUserCreationForm(LegalAcceptanceForm, UserCreationForm):
     first_name = forms.CharField(max_length=30, required=True)
     last_name = forms.CharField(max_length=30, required=True)
     email = forms.EmailField(required=True)
@@ -346,8 +347,9 @@ class CustomUserCreationForm(UserCreationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field_name, field in self.fields.items():
-            field.widget.attrs['class'] = 'form-control'
+        for field in self.visible_fields():
+            if field.name != "legal_acceptance":
+                field.field.widget.attrs['class'] = 'form-control'
         self.fields['first_name'].widget.attrs['placeholder'] = 'First name'
         self.fields['last_name'].widget.attrs['placeholder'] = 'Last name'
         self.fields['email'].widget.attrs['placeholder'] = 'Email'

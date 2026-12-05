@@ -12,7 +12,7 @@ export default function JobCard({ job }: { job: JobCardData }) {
   return <li className="job-card polished-job-card">
     <article className="job-card-surface">
       <div className="directory-company">
-        <span className="company-avatar" aria-hidden="true">{job.company.slice(0, 2).toUpperCase()}</span>
+        <img className="company-avatar" src="/icon.svg" width="42" height="42" alt="" />
         <div><p className="company">{job.company}</p>{job.category && <p className="company-category">{job.category}</p>}</div>
       </div>
       <SaveJob id={job.id} title={job.title} />

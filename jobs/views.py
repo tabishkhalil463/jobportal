@@ -4,7 +4,7 @@ import re
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
-from django.shortcuts import redirect, get_object_or_404
+from django.shortcuts import redirect, get_object_or_404, render as render_template
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login, logout
 from django.contrib import messages
@@ -32,6 +32,7 @@ from .workflow_api import render
 from .forms import PublicModelFormSet
 from .models import SavedJob, Company
 from django.views.decorators.http import require_http_methods
+from .legal import DOCUMENTS, LegalAcceptanceForm, renewal_requested
 
 
 @require_http_methods(["GET", "POST"])
@@ -94,6 +95,30 @@ def portal_viewer_api(request):
     return JsonResponse({
         "authenticated": request.user.is_authenticated,
         "recruiter": role == "recruiter",
+        "legal_renewal_requested": renewal_requested(request.user),
+    })
+
+
+@require_POST
+@never_cache
+def legal_acceptance_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Sign in to update your legal acceptance."}, status=401)
+    form = LegalAcceptanceForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": dict(form.errors)}, status=400)
+    form.record_acceptance(request.user)
+    return JsonResponse({"accepted": True})
+
+
+@require_safe
+def legal_document(request, key):
+    document = DOCUMENTS[key]
+    origin = settings.PORTAL_PUBLIC_ORIGIN.rstrip("/")
+    return render_template(request, "jobs/legal_document.html", {
+        "document": document,
+        "related": DOCUMENTS["privacy" if key == "terms" else "terms"],
+        "canonical_url": f"{origin}/{document['slug']}/" if origin else request.build_absolute_uri(request.path),
     })
 
 
@@ -393,7 +418,7 @@ def apply_job(request, job_id):
                 context={'user': request.user, 'job': job}
             )
 
-            # Notify recruiter with detailed application information
+            # Keep applicant information in the signed-in recruiter workflow.
             send_notification_email(
                 subject=f'New Application for {job.title}',
                 to_email=job.employer.email,
@@ -401,7 +426,6 @@ def apply_job(request, job_id):
                 context={
                     'recruiter': job.employer,
                     'job': job,
-                    'candidate': candidate
                 }
             )
 
@@ -424,11 +448,10 @@ def apply_job(request, job_id):
                 'already_applied': False
             })
 
-    except Exception as e:
-        print("Error in apply_job:", str(e))
+    except Exception:
         return JsonResponse({
             'success': False,
-            'errors': str(e)
+            'errors': 'We could not complete your application. Check your applications before trying again.'
         }, status=500)
 
 # Withdraw a job application (candidate only)
@@ -492,7 +515,9 @@ def view_application_details(request, application_id):
 
 # User registration view
 def register_user(request, form):
-    user = form.save()
+    with transaction.atomic():
+        user = form.save()
+        form.record_acceptance(user)
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
     send_notification_email(
         subject="Welcome to JobPortal",
@@ -668,10 +693,10 @@ def profile(request):
                 if request.headers.get('x-requested-with') == 'XMLHttpRequest':
                     return JsonResponse({'success': False, 'errors': errors}, status=400)
                 messages.error(request, 'Please correct the errors below.')
-        except Exception as e:
+        except Exception:
             if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-                return JsonResponse({'success': False, 'error': str(e)}, status=500)
-            messages.error(request, f'An error occurred: {str(e)}')
+                return JsonResponse({'success': False, 'error': 'We could not save your profile.'}, status=500)
+            messages.error(request, 'We could not save your profile.')
     elif request.method == 'POST' and 'change_password' in request.POST:
         password_form = PasswordChangeForm(user=request.user, data=request.POST)
         if password_form.is_valid():

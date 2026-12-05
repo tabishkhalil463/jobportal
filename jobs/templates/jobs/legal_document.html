@@ -1,0 +1,31 @@
+{% extends 'jobs/base.html' %}
+{% block title %}{{ document.title }} | JobPortal{% endblock %}
+{% block metadata %}
+<meta name="description" content="{{ document.description }}">
+<link rel="canonical" href="{{ canonical_url }}">
+{% endblock %}
+{% block content %}
+<article class="jp-legal">
+  <header>
+    <h1>{{ document.title }}</h1>
+    <ul class="legal-meta" aria-label="Document details">
+      <li>Effective <time datetime="{{ document.effective }}">{{ document.effective }}</time></li>
+      <li>Last updated <time datetime="{{ document.updated }}">{{ document.updated }}</time></li>
+      <li>Version {{ document.version }}</li>
+    </ul>
+    <nav class="legal-related" aria-label="Related legal document"><a href="/{{ related.slug }}/">{{ related.title }}</a></nav>
+  </header>
+  <details>
+    <summary>On this page</summary>
+    <nav aria-label="On this page">
+      <ol>{% for section in document.sections %}<li><a href="#{{ section.id }}">{{ section.title }}</a></li>{% endfor %}</ol>
+    </nav>
+  </details>
+  {% for section in document.sections %}
+    <section id="{{ section.id }}" tabindex="-1" aria-labelledby="heading-{{ section.id }}">
+      <h2 id="heading-{{ section.id }}">{{ forloop.counter }}. {{ section.title }}</h2>
+      {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+    </section>
+  {% endfor %}
+</article>
+{% endblock %}

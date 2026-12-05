@@ -6,8 +6,10 @@ from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
-from .models import Job, JobApplication, JobCategory, WorkExperience
+from .legal import CURRENT_VERSIONS, DOCUMENTS
+from .models import Job, JobApplication, JobCategory, LegalAcceptance, WorkExperience
 
 
 class HiringWorkflowTests(TestCase):
@@ -207,6 +209,8 @@ class HiringWorkflowTests(TestCase):
                 "password1": "A-demo-password-751!",
                 "password2": "A-demo-password-751!",
                 "role": "candidate",
+                "legal_acceptance": "on",
+                **CURRENT_VERSIONS,
             },
             HTTP_X_CSRFTOKEN=token,
         )
@@ -214,8 +218,70 @@ class HiringWorkflowTests(TestCase):
         self.assertEqual(result.json()["redirect"], reverse("dashboard"))
         self.assertEqual(
             browser.get(reverse("portal_viewer_api")).json(),
-            {"authenticated": True, "recruiter": False},
+            {"authenticated": True, "recruiter": False, "legal_renewal_requested": False},
         )
+        acceptance = LegalAcceptance.objects.get(user__email="new-applicant@example.test")
+        for field, version in CURRENT_VERSIONS.items():
+            self.assertEqual(getattr(acceptance, field), version)
+        self.assertTrue(timezone.is_aware(acceptance.terms_accepted_at))
+        self.assertEqual(acceptance.terms_accepted_at, acceptance.privacy_acknowledged_at)
+
+    @override_settings(JOB_NOTIFICATIONS_ENABLED=False)
+    def test_registration_rejects_missing_false_and_outdated_acceptance(self):
+        payload = {
+            "first_name": "Demo", "last_name": "Recruiter", "email": "new-recruiter@example.test",
+            "password1": "A-demo-password-752!", "password2": "A-demo-password-752!",
+            "role": "recruiter", **CURRENT_VERSIONS,
+        }
+        route = reverse("account_register_api")
+        for value in (None, "false", "0", "arbitrary"):
+            with self.subTest(value=value):
+                data = payload if value is None else {**payload, "legal_acceptance": value}
+                response = self.client.post(route, data)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("legal_acceptance", response.json()["errors"])
+        outdated = self.client.post(route, {**payload, "legal_acceptance": "on", "terms_version": "old"})
+        self.assertEqual(outdated.status_code, 400)
+        self.assertIn("__all__", outdated.json()["errors"])
+        legacy = self.client.post(reverse("register"), payload)
+        self.assertContains(legacy, "acknowledge the Privacy Policy to continue")
+        self.assertFalse(get_user_model().objects.filter(email=payload["email"]).exists())
+        self.assertFalse(LegalAcceptance.objects.exists())
+        accepted = self.client.post(reverse("register"), {**payload, "legal_acceptance": "on"})
+        self.assertRedirects(accepted, reverse("home"), fetch_redirect_response=False)
+        self.assertTrue(LegalAcceptance.objects.filter(user__email=payload["email"], user__userprofile__role="recruiter").exists())
+
+    def test_legal_pages_and_renewal(self):
+        for name, title in (("privacy_policy", "Privacy Policy"), ("terms_and_conditions", "Terms &amp; Conditions")):
+            response = self.client.get(reverse(name))
+            self.assertContains(response, f"<h1>{title}</h1>")
+            for legal_route in ("privacy_policy", "terms_and_conditions"):
+                self.assertContains(response, f'href="{reverse(legal_route)}"')
+
+        browser = Client(enforce_csrf_checks=True)
+        route = reverse("legal_acceptance_api")
+        data = {**CURRENT_VERSIONS, "legal_acceptance": "on"}
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        self.assertEqual(browser.post(route, data, HTTP_X_CSRFTOKEN=token).status_code, 401)
+        browser.force_login(self.candidate)
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        self.assertEqual(browser.post(route, data).status_code, 403)
+        with patch.dict(DOCUMENTS["terms"], {"requestRenewal": True}):
+            viewer = reverse("portal_viewer_api")
+            self.assertTrue(browser.get(viewer).json()["legal_renewal_requested"])
+            self.assertFalse(LegalAcceptance.objects.filter(user=self.candidate).exists())
+            previous = LegalAcceptance.objects.create(
+                user=self.candidate, terms_version="old", privacy_version="old",
+                terms_accepted_at=timezone.now(), privacy_acknowledged_at=timezone.now(),
+            )
+            self.assertEqual(browser.post(route, CURRENT_VERSIONS, HTTP_X_CSRFTOKEN=token).status_code, 400)
+            self.assertEqual(browser.post(route, data, HTTP_X_CSRFTOKEN=token).status_code, 200)
+            accepted_at = LegalAcceptance.objects.get(user=self.candidate, **CURRENT_VERSIONS).terms_accepted_at
+            self.assertEqual(browser.post(route, data, HTTP_X_CSRFTOKEN=token).status_code, 200)
+            self.assertFalse(browser.get(viewer).json()["legal_renewal_requested"])
+            self.assertEqual(LegalAcceptance.objects.filter(user=self.candidate).count(), 2)
+            self.assertEqual(LegalAcceptance.objects.get(user=self.candidate, **CURRENT_VERSIONS).terms_accepted_at, accepted_at)
+            self.assertTrue(LegalAcceptance.objects.filter(pk=previous.pk, terms_version="old").exists())
 
     def test_signed_out_job_post_redirects_to_login(self):
         post_url = reverse("post_job")

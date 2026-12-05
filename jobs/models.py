@@ -7,6 +7,25 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
+
+class LegalAcceptance(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="legal_acceptances")
+    terms_version = models.CharField(max_length=40)
+    privacy_version = models.CharField(max_length=40)
+    terms_accepted_at = models.DateTimeField()
+    privacy_acknowledged_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("user", "terms_version", "privacy_version"), name="unique_legal_acceptance_versions",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(terms_version="") & ~models.Q(privacy_version=""),
+                name="legal_acceptance_nonempty_versions",
+            ),
+        ]
+
 class PublicQuerySet(models.QuerySet):
     def update(self, **kwargs):
         if "public_id" in kwargs:
