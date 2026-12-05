@@ -101,15 +101,16 @@
 .account-panel .errorlist { color: #9c2334; padding-left: 1.2rem; margin: .3rem 0 0; }
 .account-panel .btn-block { min-height: 44px; margin: 0; }
 .account-links a { text-decoration: underline; text-underline-offset: .15em; }
-.account-panel--register {
+.account-panel--compact {
     margin-block:clamp(.75rem, 3vh, 1.75rem);
     padding:clamp(.875rem, 3vw, 1.5rem);
 }
-.account-panel--register .account-heading { margin-bottom:.8rem; }
-.account-panel--register :is(.account-form, .account-fields) { gap:.65rem; }
+.account-panel--compact .account-heading { margin-bottom:.8rem; }
+.account-panel--compact :is(.account-form, .account-fields) { gap:.65rem; }
+.account-panel--compact .account-heading p { margin-top:.55rem; }
+.account-panel--compact .account-links { margin-top:.65rem; }
 .account-panel--register .account-fields--pair { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .account-panel--register .account-role-options label { flex-basis:0; }
-.account-panel--register .account-links { margin-top:.65rem; }
 @media (max-width: 440px) {
     .account-panel:not(.account-panel--register) .account-fields--pair { grid-template-columns: 1fr; }
 }

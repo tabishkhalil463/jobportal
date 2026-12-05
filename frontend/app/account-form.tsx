@@ -4,7 +4,7 @@ import { LegalAcceptanceFields } from "./legal-acceptance";
 
 import { useState, type FormEvent } from "react";
 
-type Errors = Record<string, string[]>;
+export type Errors = Record<string, string[]>;
 const minimumPasswordLength = 8;
 
 function registrationErrors(form: FormData): Errors {
@@ -12,15 +12,20 @@ function registrationErrors(form: FormData): Errors {
   for (const [name, label] of [["first_name", "first name"], ["last_name", "last name"]]) {
     if (!String(form.get(name) ?? "").trim()) errors[name] = [`Enter your ${label}.`];
   }
-  const password = String(form.get("password1") ?? "");
+  return { ...errors, ...newPasswordErrors(form, "password1", "password2") };
+}
+
+export function newPasswordErrors(form: FormData, first: string, second: string): Errors {
+  const errors: Errors = {};
+  const password = String(form.get(first) ?? "");
   if (Array.from(password).length < minimumPasswordLength) {
-    errors.password1 = [`Use at least ${minimumPasswordLength} characters.`];
+    errors[first] = [`Use at least ${minimumPasswordLength} characters.`];
   }
-  if (password !== form.get("password2")) errors.password2 = ["The passwords do not match."];
+  if (password !== form.get(second)) errors[second] = ["The passwords do not match."];
   return errors;
 }
 
-function focusFirstError(form: HTMLFormElement, errors: Errors) {
+export function focusFirstError(form: HTMLFormElement, errors: Errors) {
   requestAnimationFrame(() => {
     const input = Array.from(form.querySelectorAll<HTMLInputElement>("input:not([type=hidden])"))
       .find(input => errors[input.name]?.length);
@@ -28,7 +33,7 @@ function focusFirstError(form: HTMLFormElement, errors: Errors) {
   });
 }
 
-function Field({ name, label, type = "text", autoComplete, errors, maxLength }: {
+export function AccountField({ name, label, type = "text", autoComplete, errors, maxLength }: {
   name: string;
   label: string;
   type?: "text" | "email" | "password";
@@ -107,21 +112,19 @@ export default function AccountForm({ mode, destination }: { mode: "login" | "re
 
   return (
     <form className="account-form" onSubmit={submit} aria-busy={pending}>
-      {errors.__all__?.length > 0 && (
-        <div className="account-error" role="alert" tabIndex={-1}>{errors.__all__.join(" ")}</div>
-      )}
+      <AccountFormError errors={errors} />
       {registering && (
         <div className="account-fields account-fields--pair">
-          <Field name="first_name" label="First name" autoComplete="given-name" maxLength={30} errors={errors} />
-          <Field name="last_name" label="Last name" autoComplete="family-name" maxLength={30} errors={errors} />
+          <AccountField name="first_name" label="First name" autoComplete="given-name" maxLength={30} errors={errors} />
+          <AccountField name="last_name" label="Last name" autoComplete="family-name" maxLength={30} errors={errors} />
         </div>
       )}
-      <Field name="email" label="Email" type="email" autoComplete="email" maxLength={registering ? 254 : undefined} errors={errors} />
-      <Field name={registering ? "password1" : "password"} label="Password" type="password"
+      <AccountField name="email" label="Email" type="email" autoComplete="email" maxLength={254} errors={errors} />
+      <AccountField name={registering ? "password1" : "password"} label="Password" type="password"
         autoComplete={registering ? "new-password" : "current-password"} errors={errors} />
       {registering ? (
         <>
-          <Field name="password2" label="Confirm password" type="password" autoComplete="new-password" errors={errors} />
+          <AccountField name="password2" label="Confirm password" type="password" autoComplete="new-password" errors={errors} />
           <fieldset className="account-roles" aria-invalid={errors.role?.length ? true : undefined}
             aria-describedby={errors.role?.length ? "account-role-errors" : undefined}>
             <legend>Account type</legend>
@@ -139,4 +142,10 @@ export default function AccountForm({ mode, destination }: { mode: "login" | "re
       <button className="primary account-submit" disabled={pending} type="submit">{pending ? "Please wait…" : title}</button>
     </form>
   );
+}
+
+export function AccountFormError({ errors }: { errors: Errors }) {
+  return errors.__all__?.length ? (
+    <div className="account-error" role="alert" tabIndex={-1}>{errors.__all__.join(" ")}</div>
+  ) : null;
 }

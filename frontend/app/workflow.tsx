@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { WorkflowField, WorkflowFormset } from "./workflow-fields";
+import { AccountField, AccountFormError, focusFirstError, newPasswordErrors, type Errors } from "./account-form";
 import type { WorkflowAction, WorkflowForm, WorkflowPage } from "./workflow-types";
 
 type WorkflowResponse = Partial<WorkflowPage> & { redirect?: string; redirect_url?: string; error?: string; errors?: unknown; details?: unknown };
@@ -90,9 +91,10 @@ function Action({ action, busy, submit }: {
   );
 }
 
-export default function Workflow({ path }: { path: string }) {
+export default function Workflow({ path, account }: { path: string; account: boolean }) {
   const [page, setPage] = useState<WorkflowPage>();
   const [errors, setErrors] = useState<string[]>([]);
+  const [accountErrors, setAccountErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
 
@@ -115,12 +117,33 @@ export default function Workflow({ path }: { path: string }) {
   async function submit(event: FormEvent<HTMLFormElement>, action?: WorkflowAction) {
     event.preventDefault();
     if (busy || (action?.confirm && !window.confirm(action.confirm))) return;
-    const body = new FormData(event.currentTarget);
+    const element = event.currentTarget;
+    const body = new FormData(element);
+    if (account && body.has("new_password1")) {
+      const issues = newPasswordErrors(body, "new_password1", "new_password2");
+      if (Object.keys(issues).length) {
+        setAccountErrors(issues);
+        focusFirstError(element, issues);
+        return;
+      }
+    }
     setBusy(true);
     setErrors([]);
+    setAccountErrors({});
     try {
       const result = await request(action?.url ?? path + window.location.search, body);
       if (!result) return;
+      if (account && result.forms?.[0]) {
+        const { fields, errors: generalErrors } = result.forms[0];
+        const issues: Errors = Object.fromEntries(fields.map(field => [field.name, field.errors]));
+        setAccountErrors({ ...issues, __all__: generalErrors });
+        focusFirstError(element, issues);
+        return;
+      }
+      if (account && result.title && result.actions?.length) {
+        setPage(result as WorkflowPage);
+        return;
+      }
       const issues = [...collectErrors(result.error), ...collectErrors(result.errors), ...collectErrors(result.details), ...pageErrors(result)];
       setErrors(issues.length ? [...new Set(issues)] : ["The change could not be saved."]);
     } catch (error) {
@@ -128,6 +151,35 @@ export default function Workflow({ path }: { path: string }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (account) {
+    const form = page?.forms?.[0];
+    return (
+      <main id="main" tabIndex={-1} className="jp-width">
+        <section className="account-panel account-panel--compact" aria-labelledby="reset-heading" aria-busy={busy}>
+          <div className="account-heading">
+            <h1 id="reset-heading">{page?.title ?? (errors.length ? "Page unavailable" : "Loading…")}</h1>
+            {!form && page?.description && <p>{page.description}</p>}
+          </div>
+          {errors.length > 0 && <div ref={feedbackRef} className="account-error" role="alert" tabIndex={-1}>{errors.join(" ")}</div>}
+          {form && (
+            <form className="account-form" onSubmit={submit}>
+              <AccountFormError errors={accountErrors} />
+              {form.fields.map(field => {
+                const password = field.kind === "password";
+                return <AccountField key={field.name} name={field.name} label={field.label}
+                  type={password ? "password" : "email"} autoComplete={password ? "new-password" : "email"}
+                  maxLength={password ? undefined : 254} errors={accountErrors} />;
+              })}
+              <button className="primary account-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : form.submit}</button>
+              <p className="account-links"><Link href="/login/">Back to sign in</Link></p>
+            </form>
+          )}
+          {page?.actions?.map(action => <Link key={action.url} className="primary account-submit" href={action.url}>{action.label}</Link>)}
+        </section>
+      </main>
+    );
   }
 
   return (
