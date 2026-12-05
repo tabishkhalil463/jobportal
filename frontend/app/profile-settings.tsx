@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
 import { AccountField, AccountFormError, focusFirstError, newPasswordErrors, type Errors } from "./account-form";
 import { WorkflowField } from "./workflow-fields";
 import type { Field, WorkflowForm } from "./workflow-types";
 import CountryCodePicker from "./country-code-picker";
 import ProfileSavedJobs from "./profile-saved-jobs";
 import { useTimedFeedback } from "./timed-feedback";
+import ProfilePhotoEditor from "./profile-photo-editor";
+import SectionIcon from "./section-icon";
 
 type Action = "profile" | "password" | "delete";
 type Tab = "profile" | "settings" | "saved";
@@ -17,11 +20,14 @@ type SettingsResponse = {
   error?: string;
   message?: string;
   redirect?: string;
+  photo?: string | null;
 };
 
 const settingsUrl = "/api/v1/profile/settings/";
-const tabs: { id: Tab; label: string }[] = [
-  { id: "profile", label: "Profile" }, { id: "settings", label: "Account settings" }, { id: "saved", label: "Saved jobs" },
+const tabs: { id: Tab; label: string; icon: string }[] = [
+  { id: "profile", label: "Profile", icon: "profile" },
+  { id: "settings", label: "Account settings", icon: "settings" },
+  { id: "saved", label: "Saved jobs", icon: "saved" },
 ];
 
 function signIn() {
@@ -52,7 +58,22 @@ function ProfileField({ field, errors }: { field: Field; errors: Errors }) {
   return <WorkflowField field={{ ...field, errors: errors[field.name] ?? [] }} />;
 }
 
+function ProfileBio({ field, errors }: { field: Field; errors: Errors }) {
+  const [bio, setBio] = useState(String(field.value ?? ""));
+  const maximum = Number(field.attrs.maxlength ?? 1000);
+  const issues = errors.bio;
+  return <div className="workflow-field">
+    <label htmlFor="bio">{field.label}</label>
+    <textarea id="bio" name="bio" rows={4} placeholder="Tell us a little about yourself…" value={bio}
+      maxLength={maximum} onChange={event => setBio(event.target.value)} aria-invalid={!!issues?.length}
+      aria-describedby={issues?.length ? "bio-count bio-errors" : "bio-count"} />
+    {!!issues?.length && <small className="workflow-error-text" id="bio-errors">{issues.join(" ")}</small>}
+    <small className="profile-bio-count" id="bio-count">{bio.length} / {maximum} characters</small>
+  </div>;
+}
+
 export default function ProfileSettings() {
+  const router = useRouter();
   const [forms, setForms] = useState<SettingsResponse["forms"]>();
   const [tab, setTab] = useState<Tab>("profile");
   const [validation, setValidation] = useTimedFeedback<Partial<Record<Action, Errors>>>({});
@@ -61,6 +82,8 @@ export default function ProfileSettings() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<Action>();
   const [profileRevision, setProfileRevision] = useState(0);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const pending = useRef(false);
   const tabButtons = useRef<Record<Tab, HTMLButtonElement | null>>({ profile: null, settings: null, saved: null });
 
@@ -71,6 +94,7 @@ export default function ProfileSettings() {
       const result: SettingsResponse = await response.json();
       if (!response.ok || !result.forms) throw new Error();
       setForms(result.forms);
+      setPhoto(result.photo ?? null);
     }).catch(() => {
       if (!controller.signal.aborted) {
         setLoadFailed(true);
@@ -85,6 +109,8 @@ export default function ProfileSettings() {
     const targets: Partial<Record<string, Tab>> = {
       ArrowLeft: tabs[(index + tabs.length - 1) % tabs.length].id,
       ArrowRight: tabs[(index + 1) % tabs.length].id,
+      ArrowUp: tabs[(index + tabs.length - 1) % tabs.length].id,
+      ArrowDown: tabs[(index + 1) % tabs.length].id,
       Home: "profile", End: "saved",
     };
     const next = targets[event.key];
@@ -144,49 +170,96 @@ export default function ProfileSettings() {
 
   const profileErrors = validation.profile ?? {};
   const profileField = (field: Field) => <ProfileField key={field.name} field={field} errors={profileErrors} />;
+  const profile = forms?.profile.fields;
+  const name = profile?.slice(0, 2).map(field => field.value).filter(Boolean).join(" ");
+  const bio = profile?.find(field => field.name === "bio");
 
   return <main className="jp-width profile-settings" id="main" tabIndex={-1}>
-    <h1>Your profile</h1>
-    <div className="profile-settings-tabs" role="tablist" aria-label="Account">
-      {tabs.map(({ id, label }) => <button key={id} type="button" role="tab" id={`tab-${id}`}
-        ref={element => { tabButtons.current[id] = element; }} aria-controls={`panel-${id}`}
-        aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} onKeyDown={moveTab}>{label}</button>)}
-    </div>
+    <header className="profile-settings-heading">
+      <h1>Your account</h1>
+      <p>Manage your profile, account settings and saved opportunities.</p>
+    </header>
     {loadError && <p className="account-error" role="alert">{loadError}</p>}
     {!forms && !loadFailed && <p role="status">Loading your settings…</p>}
     {loadFailed && <button type="button" className="workflow-secondary" onClick={() => window.location.reload()}>Reload profile</button>}
+    <div className="profile-settings-layout">
+    <aside className="workflow-panel profile-settings-sidebar">
+      <div className="profile-settings-identity">
+        {forms && <ProfilePhotoEditor photo={photo} onChange={value => {
+          setPhoto(value);
+          router.refresh();
+        }} />}
+        {name && <p className="profile-member-name">{name}</p>}
+        <p>JobPortal member</p>
+      </div>
+      <div className="profile-settings-tabs" role="tablist" aria-label="Account">
+        {tabs.map(({ id, label, icon }) => <button key={id} type="button" role="tab" id={`tab-${id}`}
+          ref={element => { tabButtons.current[id] = element; }} aria-controls={`panel-${id}`}
+          aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} onKeyDown={moveTab}>
+          <SectionIcon name={icon} />{label}</button>)}
+      </div>
+    </aside>
+    <div className="profile-settings-content">
     <div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" hidden={tab !== "profile"}>
-      {forms && <form key={profileRevision} className="workflow-panel account-form" onSubmit={event => submit(event, "profile")} aria-busy={busy === "profile"}>
+      {profile && <form key={profileRevision} className="workflow-panel account-form" onSubmit={event => submit(event, "profile")} aria-busy={busy === "profile"}>
+        <div className="profile-card-heading">
+          <h2>Personal information</h2>
+          <p>Manage your personal details and contact information.</p>
+        </div>
         <AccountFormError errors={profileErrors} />
-        <div className="account-fields account-fields--pair">{forms.profile.fields.slice(0, 2).map(profileField)}</div>
-        {forms.profile.fields.slice(2, 3).map(profileField)}
-        <div className="profile-phone-fields">{forms.profile.fields.slice(3, 5).map(profileField)}</div>
-        {forms.profile.fields.slice(5).map(profileField)}
-        <button type="submit" className="primary" disabled={!!busy}>{busy === "profile" ? "Updating…" : "Update profile"}</button>
+        <div className="account-fields account-fields--pair">{profile.slice(0, 2).map(profileField)}</div>
+        <div className="profile-contact-fields">
+          {profile.slice(2, 3).map(profileField)}
+          <div className="profile-phone-fields">{profile.slice(3, 5).map(profileField)}</div>
+        </div>
+        {bio && <ProfileBio field={bio} errors={profileErrors} />}
         {feedback && <p role="status">{feedback}</p>}
+        <div className="profile-form-actions">
+          <button type="button" className="workflow-secondary" disabled={!!busy} onClick={() => {
+            setValidation(previous => ({ ...previous, profile: {} }));
+            setFeedback("");
+            setProfileRevision(revision => revision + 1);
+          }}>Cancel</button>
+          <button type="submit" className="primary" disabled={!!busy}>{busy === "profile" ? "Saving…" : "Save changes"}</button>
+        </div>
       </form>}
     </div>
     <div className="profile-account-panels" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden={tab !== "settings"}>
       {forms && <>
         <form className="workflow-panel account-form" aria-labelledby="change-password-heading" onSubmit={event => submit(event, "password")} aria-busy={busy === "password"}>
-          <h2 id="change-password-heading">Change password</h2>
+          <div className="profile-card-heading">
+            <h2 id="change-password-heading"><SectionIcon name="lock" />Change password</h2>
+            <p>Update your password to keep your account secure.</p>
+          </div>
           <AccountFormError errors={validation.password ?? {}} />
           {forms.password.fields.map(field => <ProfileField key={field.name} field={{
             ...field, label: field.name === "new_password2" ? "Confirm new password" : field.label,
           }} errors={validation.password ?? {}} />)}
-          <button type="submit" className="primary" disabled={!!busy}>{busy === "password" ? "Updating…" : "Update password"}</button>
+          <div className="profile-form-actions"><button type="submit" className="primary" disabled={!!busy}>{busy === "password" ? "Updating…" : "Update password"}</button></div>
         </form>
-        <form className="workflow-panel account-form" aria-labelledby="delete-account-heading" onSubmit={event => submit(event, "delete")} aria-busy={busy === "delete"}>
-          <h2 id="delete-account-heading">Delete account</h2>
-          <p>This permanently removes your account and its records. If you recruit, it also removes your listings and their applications.</p>
-          <AccountFormError errors={validation.delete ?? {}} />
-          {forms.delete.fields.map(field => <ProfileField key={field.name} field={field} errors={validation.delete ?? {}} />)}
-          <button type="submit" className="workflow-secondary workflow-danger" disabled={!!busy}>{busy === "delete" ? "Deleting…" : "Delete account"}</button>
-        </form>
+        <section className="workflow-panel profile-danger-zone" aria-labelledby="danger-zone-heading">
+          <div className="profile-card-heading"><h2 id="danger-zone-heading">Danger zone</h2></div>
+          <div className="profile-danger-intro">
+            <div><h3>Delete account</h3><p>This permanently removes your account and its records. For recruiters, it also removes listings and their applications.</p></div>
+            {!confirmDelete && <button type="button" className="workflow-secondary workflow-danger"
+              onClick={() => setConfirmDelete(true)}>Delete account</button>}
+          </div>
+          {confirmDelete && <form className="account-form" aria-label="Confirm account deletion"
+            onSubmit={event => submit(event, "delete")} aria-busy={busy === "delete"}>
+            <AccountFormError errors={validation.delete ?? {}} />
+            {forms.delete.fields.map(field => <ProfileField key={field.name} field={field} errors={validation.delete ?? {}} />)}
+            <div className="profile-form-actions">
+              <button type="button" className="workflow-secondary" disabled={!!busy} onClick={() => setConfirmDelete(false)}>Cancel</button>
+              <button type="submit" className="workflow-secondary workflow-danger" disabled={!!busy}>{busy === "delete" ? "Deleting…" : "Delete account permanently"}</button>
+            </div>
+          </form>}
+        </section>
       </>}
     </div>
     <div role="tabpanel" id="panel-saved" aria-labelledby="tab-saved" hidden={tab !== "saved"}>
       {tab === "saved" && <ProfileSavedJobs signIn={signIn} />}
+    </div>
+    </div>
     </div>
   </main>;
 }

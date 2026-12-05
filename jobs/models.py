@@ -1,9 +1,11 @@
+import logging
 import uuid
+from functools import partial
 from django.utils.text import slugify
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.contrib.auth.models import User
-from django.db.models.signals import post_save
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
@@ -255,9 +257,25 @@ class UserProfile(PublicIdentity):
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='candidate')
     phone = models.CharField(max_length=20, blank=True, null=True)
     bio = models.TextField(blank=True, null=True, verbose_name='Bio')
+    photo = models.FileField(upload_to="profile-photos/", blank=True)
+    photo_original = models.FileField(upload_to="profile-photo-originals/", blank=True)
     
     def __str__(self):
         return f"{self.user.first_name} {self.user.last_name} - {self.get_role_display()}"  # type: ignore
+
+
+def delete_profile_photo_files(files):
+    for storage, name in files:
+        try:
+            storage.delete(name)
+        except Exception:
+            logging.getLogger(__name__).warning("Profile photo storage cleanup failed.")
+
+
+@receiver(post_delete, sender=UserProfile)
+def remove_profile_photos(sender, instance, **kwargs):
+    files = [(field.storage, field.name) for field in (instance.photo, instance.photo_original) if field]
+    transaction.on_commit(partial(delete_profile_photo_files, files), using=kwargs["using"])
 
 # Signal: create a UserProfile when a new User is created
 @receiver(post_save, sender=User)
@@ -269,4 +287,4 @@ def create_user_profile(sender, instance, created, **kwargs):
 @receiver(post_save, sender=User)
 def save_user_profile(sender, instance, **kwargs):
     if hasattr(instance, 'userprofile'):
-        instance.userprofile.save()
+        instance.userprofile.save(update_fields=["role", "phone", "bio"])

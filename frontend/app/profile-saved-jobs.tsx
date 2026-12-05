@@ -13,6 +13,7 @@ export default function ProfileSavedJobs({ signIn }: { signIn: () => void }) {
   const [feedback, setFeedback] = useTimedFeedback("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [sort, setSort] = useState("recent");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,6 +38,12 @@ export default function ProfileSavedJobs({ signIn }: { signIn: () => void }) {
   }
 
   return <div className="profile-saved-jobs">
+    <div className="profile-saved-heading">
+      <div><h2>Saved jobs</h2>{jobs && <p>{jobs.length} saved {jobs.length === 1 ? "opportunity" : "opportunities"}</p>}</div>
+      {!!jobs?.length && <select aria-label="Sort saved jobs" value={sort} onChange={event => setSort(event.target.value)}>
+        <option value="recent">Recently saved</option><option value="oldest">Oldest saved</option>
+      </select>}
+    </div>
     {error && <p className="account-error" role="alert">{error}</p>}
     <p role="status">{feedback}</p>
     {!jobs && !loadFailed && <p role="status">Loading saved jobs…</p>}
@@ -47,7 +54,7 @@ export default function ProfileSavedJobs({ signIn }: { signIn: () => void }) {
     }}>Retry loading saved jobs</button>}
     {jobs?.length === 0 && <p>You haven’t saved any jobs yet. <Link href="/jobs/" className="jp-back-link">Browse jobs</Link></p>}
     {!!jobs?.length && <ul className="job-grid directory-job-grid">
-      {jobs.map(job => <JobCard key={job.id} job={job} onUnsave={() => remove(job)} />)}
+      {(sort === "oldest" ? [...jobs].reverse() : jobs).map(job => <JobCard key={job.id} job={job} onUnsave={() => remove(job)} />)}
     </ul>}
   </div>;
 }

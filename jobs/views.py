@@ -33,6 +33,7 @@ from .models import SavedJob, Company
 from django.views.decorators.http import require_http_methods
 from .legal import DOCUMENTS, LegalAcceptanceForm, renewal_requested
 from .listing_content import listing_text, requirement_items
+from .profile_photos import photo_url
 
 
 def job_card_data(job):
@@ -122,7 +123,8 @@ def account_register_api(request):
 @require_safe
 @never_cache
 def portal_viewer_api(request):
-    role = getattr(getattr(request.user, "userprofile", None), "role", None)
+    profile = getattr(request.user, "userprofile", None)
+    role = getattr(profile, "role", None)
     viewer = {
         "authenticated": request.user.is_authenticated,
         "recruiter": role == "recruiter",
@@ -130,6 +132,9 @@ def portal_viewer_api(request):
     }
     if request.user.is_authenticated and request.GET.get("include") == "contact":
         viewer["contact"] = {"name": request.user.get_full_name(), "email": request.user.email}
+    avatar = photo_url(profile)
+    if avatar:
+        viewer["photo"] = avatar
     return JsonResponse(viewer)
 
 

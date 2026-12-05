@@ -1,7 +1,8 @@
 from unittest.mock import patch
 from tempfile import TemporaryDirectory
-from io import StringIO
+from io import BytesIO, StringIO
 from phonenumbers import SUPPORTED_REGIONS
+from PIL import Image
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -596,6 +597,71 @@ class ProfileSettingsTests(TestCase):
         self.assertEqual(len(fields["country_code"]["options"]), len(SUPPORTED_REGIONS))
         self.assertIn({"value": "ZW", "label": "+263"}, fields["country_code"]["options"])
         self.assertEqual(fields["bio"]["value"], "Python developer.")
+
+    def test_profile_photo_is_private_validated_and_removed_with_account(self):
+        from pathlib import Path
+
+        def image_file(name, size):
+            buffer = BytesIO()
+            Image.new("RGB", size, "teal").save(buffer, format="PNG")
+            return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
+
+        endpoint = reverse("profile_photo_api")
+        self.assertEqual(self.client.get(endpoint).status_code, 401)
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.user)
+        self.assertEqual(browser.post(endpoint, {"action": "remove"}).status_code, 403)
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            rejected = browser.post(endpoint, {
+                "action": "save", "photo": SimpleUploadedFile("fake.jpg", b"<script>alert(1)</script>"),
+                "original": image_file("original.png", (640, 480)),
+            }, HTTP_X_CSRFTOKEN=token)
+            self.assertEqual(rejected.status_code, 400)
+            self.assertEqual(browser.get(endpoint).status_code, 404)
+
+            saved = browser.post(endpoint, {
+                "action": "save", "photo": image_file("crop.png", (320, 320)),
+                "original": image_file("original.png", (2000, 1500)),
+            }, HTTP_X_CSRFTOKEN=token)
+            self.assertEqual(saved.status_code, 200)
+            url = saved.json()["photo"]
+            self.assertEqual(browser.get(reverse("portal_viewer_api")).json()["photo"], url)
+            photos = browser.get(self.url).json()
+            self.assertEqual(photos["photo"], url)
+            avatar = browser.get(url)
+            self.assertEqual(avatar["Content-Type"], "image/jpeg")
+            self.assertIn("no-store", avatar["Cache-Control"])
+            with Image.open(BytesIO(b"".join(avatar.streaming_content))) as image:
+                self.assertEqual(image.size, (320, 320))
+            original = browser.get(endpoint, {"original": "1"})
+            with Image.open(BytesIO(b"".join(original.streaming_content))) as image:
+                self.assertEqual(image.size, (1600, 1200))
+            self.client.force_login(self.other)
+            self.assertEqual(self.client.get(url).status_code, 404)
+            self.assertEqual(self.client.get(endpoint, {"original": "1"}).status_code, 404)
+
+            self.user.refresh_from_db()
+            first_files = [Path(field.path) for field in (self.user.userprofile.photo, self.user.userprofile.photo_original)]
+            with self.captureOnCommitCallbacks(execute=True):
+                result = browser.post(endpoint, {"action": "remove"}, HTTP_X_CSRFTOKEN=token)
+            self.assertIsNone(result.json()["photo"])
+            self.assertEqual(browser.get(endpoint).status_code, 404)
+            self.assertFalse(any(path.exists() for path in first_files))
+
+            browser.post(endpoint, {
+                "action": "save", "photo": image_file("crop.png", (320, 320)),
+                "original": image_file("original.png", (640, 480)),
+            }, HTTP_X_CSRFTOKEN=token)
+            self.user.refresh_from_db()
+            second_files = [Path(field.path) for field in (self.user.userprofile.photo, self.user.userprofile.photo_original)]
+            with self.captureOnCommitCallbacks(execute=True):
+                result = browser.post(self.url, {
+                    "action": "delete", "delete_password": self.password, "confirm_delete": "on",
+                }, HTTP_X_CSRFTOKEN=token)
+            self.assertEqual(result.status_code, 200)
+            self.assertFalse(any(path.exists() for path in second_files))
 
     def test_password_change_requires_current_and_matching_strong_password(self):
         self.client.force_login(self.user)

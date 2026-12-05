@@ -15,6 +15,7 @@ from django.views.decorators.http import require_http_methods
 
 from .legal import AffirmativeCheckbox
 from .models import CandidateApplication, JobApplication
+from .profile_photos import photo_url
 from .workflow_api import form_schema
 
 
@@ -158,7 +159,10 @@ def profile_settings_api(request):
         return JsonResponse({"error": "Sign in to continue."}, status=401)
     if request.method == "GET":
         account_forms = profile_forms(request.user)
-        return JsonResponse({"forms": {name: form_schema(form) for name, form in account_forms.items()}})
+        return JsonResponse({
+            "forms": {name: form_schema(form) for name, form in account_forms.items()},
+            "photo": photo_url(getattr(request.user, "userprofile", None)),
+        })
 
     action = request.POST.get("action")
     if action not in {"profile", "password", "delete"}:

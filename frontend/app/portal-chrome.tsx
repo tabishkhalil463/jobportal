@@ -1,11 +1,13 @@
 import { FooterGroup, BackToTop, FooterContactLink, FooterYear } from "./footer-controls";
 import Link from "next/link";
 import { privacy, terms } from "./legal-documents";
+import AccountMenu from "./account-menu";
 export type PortalViewer = {
   authenticated: boolean;
   recruiter: boolean;
   legal_renewal_requested?: boolean;
   csrfToken?: string;
+  photo?: string | null;
 };
 
 export const anonymousViewer: PortalViewer = { authenticated: false, recruiter: false };
@@ -26,15 +28,8 @@ export function PortalHeader({ viewer = anonymousViewer, hero = false }: {
           <Link href="/jobs/">Browse jobs</Link>
           {viewer.authenticated ? (
             <>
-              <Link href="/dashboard/">Dashboard</Link>
-              <Link href="/profile/">Profile</Link>
               {viewer.recruiter && <Link className="jp-nav-action" href="/post/">Post a job</Link>}
-              {viewer.csrfToken && (
-                <form action="/logout/" method="post">
-                  <input type="hidden" name="csrfmiddlewaretoken" value={viewer.csrfToken} />
-                  <button type="submit">Sign out</button>
-                </form>
-              )}
+              <AccountMenu photo={viewer.photo} csrfToken={viewer.csrfToken} />
             </>
           ) : (
             <>
