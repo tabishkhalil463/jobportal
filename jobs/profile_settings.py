@@ -2,6 +2,7 @@ import logging
 import re
 from functools import partial
 
+import phonenumbers
 from django import forms
 from django.contrib.auth import get_user_model, logout
 from django.contrib.auth.forms import PasswordChangeForm
@@ -18,14 +19,9 @@ from .workflow_api import form_schema
 
 
 logger = logging.getLogger(__name__)
-COUNTRY_CODES = (
-    ("+92", "Pakistan (+92)"), ("+1", "United States / Canada (+1)"), ("+44", "United Kingdom (+44)"),
-    ("+91", "India (+91)"), ("+971", "United Arab Emirates (+971)"), ("+61", "Australia (+61)"),
-    ("+81", "Japan (+81)"), ("+49", "Germany (+49)"), ("+33", "France (+33)"), ("+86", "China (+86)"),
-    ("+880", "Bangladesh (+880)"), ("+7", "Russia / Kazakhstan (+7)"), ("+39", "Italy (+39)"),
-    ("+34", "Spain (+34)"), ("+966", "Saudi Arabia (+966)"), ("+20", "Egypt (+20)"),
-    ("+62", "Indonesia (+62)"), ("+234", "Nigeria (+234)"), ("+90", "Türkiye (+90)"),
-    ("+27", "South Africa (+27)"), ("+82", "South Korea (+82)"),
+COUNTRY_CODES = tuple(
+    (region, f"+{phonenumbers.country_code_for_region(region)}")
+    for region in sorted(phonenumbers.SUPPORTED_REGIONS)
 )
 
 
@@ -44,18 +40,31 @@ class AccountProfileForm(forms.Form):
         self.user = user
         self.profile = user.userprofile
         phone = self.profile.phone or ""
-        code = next((code for code, _ in COUNTRY_CODES if phone.startswith(code)), "+92")
+        region = "PK"
+        local_phone = phone
+        if phone:
+            try:
+                parsed = phonenumbers.parse(phone, "PK")
+                if phonenumbers.is_valid_number(parsed):
+                    region = phonenumbers.region_code_for_number(parsed) or "existing"
+                    if region in phonenumbers.SUPPORTED_REGIONS:
+                        local_phone = phonenumbers.national_significant_number(parsed)
+                    else:
+                        region = "existing"
+                else:
+                    region = "existing"
+            except phonenumbers.NumberParseException:
+                region = "existing"
         super().__init__(*args, initial={
             "first_name": user.first_name,
             "last_name": user.last_name,
             "email": user.email,
-            "country_code": code,
-            "phone": phone.removeprefix(code).strip(),
+            "country_code": region,
+            "phone": local_phone,
             "bio": self.profile.bio,
         }, **kwargs)
-        if phone.startswith("+") and not phone.startswith(code):
+        if region == "existing":
             self.fields["country_code"].choices = (*COUNTRY_CODES, ("existing", "Existing international number"))
-            self.initial["country_code"] = "existing"
 
     def clean_email(self):
         email = self.cleaned_data["email"]
@@ -71,14 +80,16 @@ class AccountProfileForm(forms.Form):
             return data
         if code == "existing" and phone == self.profile.phone:
             return data
-        digits = re.sub(r"[\s().-]", "", phone)
-        if code == "+92":
-            digits = digits.removeprefix("0")
-        number = code + digits
-        if not re.fullmatch(r"\+[1-9][0-9]{7,14}", number) or not re.fullmatch(r"[0-9]{5,14}", digits):
+        number = None
+        if re.fullmatch(r"\+?[0-9\s().-]+", phone):
+            try:
+                number = phonenumbers.parse(phone, code)
+            except phonenumbers.NumberParseException:
+                pass
+        if not number or not phonenumbers.is_valid_number_for_region(number, code):
             self.add_error("phone", "Enter a valid local phone number for the selected country code.")
         else:
-            data["phone"] = number
+            data["phone"] = phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
         return data
 
     def save(self):

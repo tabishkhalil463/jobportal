@@ -41,19 +41,28 @@ def saved_jobs_api(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Sign in to save jobs."}, status=401)
     if request.method == "GET":
-        return JsonResponse({"ids": list(SavedJob.objects.filter(user=request.user).values_list("job__public_id", flat=True))})
+        saved_jobs = SavedJob.objects.filter(user=request.user)
+        if request.GET.get("include") == "jobs":
+            return JsonResponse({"jobs": [{
+                "id": str(entry.job.public_id),
+                "title": entry.job.title,
+                "company": entry.job.company,
+                "location": entry.job.location,
+                "path": reverse("job_detail", args=[entry.job.public_key]) if entry.job.is_active else None,
+            } for entry in saved_jobs.select_related("job").order_by("-pk")]})
+        return JsonResponse({"ids": list(saved_jobs.values_list("job__public_id", flat=True))})
     try:
         job_id = uuid.UUID(request.POST.get("job_id", ""))
     except (ValueError, TypeError, AttributeError):
         return JsonResponse({"error": "Invalid job."}, status=400)
-    job = get_object_or_404(Job, public_id=job_id, is_active=True)
     saved = request.POST.get("saved")
     if saved not in {"true", "false"}:
         return JsonResponse({"error": "Specify whether to save the job."}, status=400)
     if saved == "true":
+        job = get_object_or_404(Job, public_id=job_id, is_active=True)
         SavedJob.objects.get_or_create(user=request.user, job=job)
     else:
-        SavedJob.objects.filter(user=request.user, job=job).delete()
+        SavedJob.objects.filter(user=request.user, job__public_id=job_id).delete()
     return JsonResponse({"saved": saved == "true"})
 
 
@@ -71,10 +80,14 @@ def account_login_api(request):
         return JsonResponse({"errors": dict(form.errors)}, status=400)
 
     login(request, form.cleaned_data["user"])
-    destination = request.POST.get("next", "")
-    if not destination.startswith("/") or not url_has_allowed_host_and_scheme(destination, allowed_hosts=set()):
-        destination = reverse("dashboard")
-    return JsonResponse({"redirect": destination})
+    return JsonResponse({"redirect": login_destination(request)})
+
+
+def login_destination(request):
+    destination = request.POST.get("next", request.GET.get("next", ""))
+    if destination.startswith("/") and url_has_allowed_host_and_scheme(destination, allowed_hosts=set()):
+        return destination
+    return reverse("home")
 
 
 @require_POST
@@ -85,7 +98,7 @@ def account_register_api(request):
         return JsonResponse({"errors": dict(form.errors)}, status=400)
 
     register_user(request, form)
-    return JsonResponse({"redirect": reverse("dashboard")}, status=201)
+    return JsonResponse({"redirect": reverse("home")}, status=201)
 
 
 @require_safe
@@ -557,7 +570,7 @@ def login_view(request):
             user = form.cleaned_data['user']
             login(request, user)
             messages.success(request, 'Logged in successfully!')
-            return redirect('home')
+            return redirect(login_destination(request))
         else:
             messages.error(request, 'Invalid email or password.')
     else:

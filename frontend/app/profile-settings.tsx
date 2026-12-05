@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { AccountField, AccountFormError, focusFirstError, newPasswordErrors, type Errors } from "./account-form";
 import { WorkflowField } from "./workflow-fields";
 import type { Field, WorkflowForm } from "./workflow-types";
+import CountryCodePicker from "./country-code-picker";
+import ProfileSavedJobs from "./profile-saved-jobs";
 
 type Action = "profile" | "password" | "delete";
-type Tab = "profile" | "settings";
+type Tab = "profile" | "settings" | "saved";
 type SettingsResponse = {
   forms?: Record<Action, WorkflowForm>;
   form?: WorkflowForm;
@@ -18,7 +20,7 @@ type SettingsResponse = {
 
 const settingsUrl = "/api/v1/profile/settings/";
 const tabs: { id: Tab; label: string }[] = [
-  { id: "profile", label: "Profile" }, { id: "settings", label: "Account settings" },
+  { id: "profile", label: "Profile" }, { id: "settings", label: "Account settings" }, { id: "saved", label: "Saved jobs" },
 ];
 
 function signIn() {
@@ -32,17 +34,16 @@ function validateProfile(body: FormData): Errors {
   }
   const phone = String(body.get("phone") ?? "").trim();
   const code = String(body.get("country_code") ?? "");
-  if (phone && code !== "existing") {
-    let digits = phone.replace(/[\s().-]/g, "");
-    if (code === "+92") digits = digits.replace(/^0/, "");
-    if (!/^[0-9]{5,14}$/.test(digits) || !/^\+[1-9][0-9]{7,14}$/.test(code + digits)) {
-      errors.phone = ["Enter a valid local phone number for the selected country code."];
-    }
+  if (phone && code !== "existing" && !/^\+?[0-9]{5,15}$/.test(phone.replace(/[\s().-]/g, ""))) {
+    errors.phone = ["Enter a valid local phone number for the selected country code."];
   }
   return errors;
 }
 
 function ProfileField({ field, errors }: { field: Field; errors: Errors }) {
+  if (field.name === "country_code") {
+    return <CountryCodePicker field={{ ...field, errors: errors[field.name] ?? [] }} />;
+  }
   if (field.kind === "password") {
     return <AccountField name={field.name} label={field.label} type="password"
       autoComplete={field.name.startsWith("new_") ? "new-password" : "current-password"} errors={errors} />;
@@ -59,7 +60,7 @@ export default function ProfileSettings() {
   const [busy, setBusy] = useState<Action>();
   const [profileRevision, setProfileRevision] = useState(0);
   const pending = useRef(false);
-  const tabButtons = useRef<Record<Tab, HTMLButtonElement | null>>({ profile: null, settings: null });
+  const tabButtons = useRef<Record<Tab, HTMLButtonElement | null>>({ profile: null, settings: null, saved: null });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,8 +76,12 @@ export default function ProfileSettings() {
   }, []);
 
   function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
-    const other = tab === "profile" ? "settings" : "profile";
-    const targets: Partial<Record<string, Tab>> = { ArrowLeft: other, ArrowRight: other, Home: "profile", End: "settings" };
+    const index = tabs.findIndex(({ id }) => id === tab);
+    const targets: Partial<Record<string, Tab>> = {
+      ArrowLeft: tabs[(index + tabs.length - 1) % tabs.length].id,
+      ArrowRight: tabs[(index + 1) % tabs.length].id,
+      Home: "profile", End: "saved",
+    };
     const next = targets[event.key];
     if (!next) return;
     event.preventDefault();
@@ -173,6 +178,9 @@ export default function ProfileSettings() {
           <button type="submit" className="workflow-secondary workflow-danger" disabled={!!busy}>{busy === "delete" ? "Deleting…" : "Delete account"}</button>
         </form>
       </>}
+    </div>
+    <div role="tabpanel" id="panel-saved" aria-labelledby="tab-saved" hidden={tab !== "saved"}>
+      {tab === "saved" && <ProfileSavedJobs signIn={signIn} />}
     </div>
   </main>;
 }

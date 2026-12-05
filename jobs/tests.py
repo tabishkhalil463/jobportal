@@ -1,6 +1,7 @@
 from unittest.mock import patch
 from tempfile import TemporaryDirectory
 from io import StringIO
+from phonenumbers import SUPPORTED_REGIONS
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -107,9 +108,17 @@ class HiringWorkflowTests(TestCase):
         self.assertEqual(self.client.post(endpoint, payload).status_code, 200)
         self.client.post(endpoint, payload)
         self.assertEqual(self.client.get(endpoint).json()["ids"], [str(self.job.public_id)])
+        self.assertEqual(self.client.get(endpoint, {"include": "jobs"}).json()["jobs"], [{
+            "id": str(self.job.public_id), "title": self.job.title, "company": self.job.company,
+            "location": self.job.location, "path": reverse("job_detail", args=[self.job.public_key]),
+        }])
         other = Client()
         other.force_login(self.other_recruiter)
         self.assertEqual(other.get(endpoint).json()["ids"], [])
+        self.assertEqual(other.get(endpoint, {"include": "jobs"}).json()["jobs"], [])
+        self.job.is_active = False
+        self.job.save(update_fields=["is_active"])
+        self.assertIsNone(self.client.get(endpoint, {"include": "jobs"}).json()["jobs"][0]["path"])
         self.client.post(endpoint, {**payload, "saved": "false"})
         self.assertEqual(self.client.get(endpoint).json()["ids"], [])
         self.assertEqual(self.client.post(endpoint, {**payload, "saved": "invalid"}).status_code, 400)
@@ -238,8 +247,13 @@ class HiringWorkflowTests(TestCase):
         self.assertFalse(browser.get(reverse("portal_viewer_api")).json()["authenticated"])
         result = browser.post(url, credentials, HTTP_X_CSRFTOKEN=token)
         self.assertEqual(result.status_code, 200)
-        self.assertEqual(result.json()["redirect"], reverse("dashboard"))
+        self.assertEqual(result.json()["redirect"], reverse("home"))
         self.assertTrue(browser.get(reverse("portal_viewer_api")).json()["recruiter"])
+        token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
+        for destination in ("", "/profile/"):
+            result = browser.post(url, {**credentials, "next": destination}, HTTP_X_CSRFTOKEN=token)
+            self.assertEqual(result.json()["redirect"], destination or reverse("home"))
+            token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
 
     @override_settings(JOB_NOTIFICATIONS_ENABLED=False)
     def test_registration_api_creates_an_authenticated_candidate_session(self):
@@ -260,7 +274,7 @@ class HiringWorkflowTests(TestCase):
             HTTP_X_CSRFTOKEN=token,
         )
         self.assertEqual(result.status_code, 201)
-        self.assertEqual(result.json()["redirect"], reverse("dashboard"))
+        self.assertEqual(result.json()["redirect"], reverse("home"))
         self.assertEqual(
             browser.get(reverse("portal_viewer_api")).json(),
             {"authenticated": True, "recruiter": False, "legal_renewal_requested": False},
@@ -554,14 +568,15 @@ class ProfileSettingsTests(TestCase):
         browser.force_login(self.user)
         data = {
             "action": "profile", "first_name": "Sam", "last_name": "Taylor", "email": self.user.email,
-            "country_code": "+92", "phone": "0300 1234567", "bio": "Python developer.",
+            "country_code": "PK", "phone": "0300 1234567", "bio": "Python developer.",
         }
         self.assertEqual(browser.post(self.url, data).status_code, 403)
         token = browser.get(reverse("account_csrf_api")).json()["csrf_token"]
         for changes, field in [
             ({"first_name": "  "}, "first_name"),
             ({"email": self.other.email.upper()}, "email"),
-            ({"country_code": "+000"}, "country_code"),
+            ({"country_code": "ZZ"}, "country_code"),
+            ({"country_code": "GB", "phone": "+923001234567"}, "phone"),
             ({"phone": "not a number"}, "phone"),
         ]:
             with self.subTest(changes=changes):
@@ -576,7 +591,9 @@ class ProfileSettingsTests(TestCase):
         fields = {field["name"]: field for field in browser.get(self.url).json()["forms"]["profile"]["fields"]}
         self.assertEqual(fields["phone"]["kind"], "tel")
         self.assertEqual(fields["phone"]["value"], "3001234567")
-        self.assertEqual(fields["country_code"]["value"], "+92")
+        self.assertEqual(fields["country_code"]["value"], "PK")
+        self.assertEqual(len(fields["country_code"]["options"]), len(SUPPORTED_REGIONS))
+        self.assertIn({"value": "ZW", "label": "+263"}, fields["country_code"]["options"])
         self.assertEqual(fields["bio"]["value"], "Python developer.")
 
     def test_password_change_requires_current_and_matching_strong_password(self):
