@@ -54,7 +54,7 @@ export default async function JobSearch({ searchParams, directory = false }: {
   const page = readParam(params, "page", 12);
   const [results, viewer] = await Promise.all([
     getJobs(new URLSearchParams([...query, ["page", page]])),
-    getPortalViewer(await getPortalSession()),
+    getPortalViewer(await getPortalSession(), !directory),
   ]);
   const hasFilters = Boolean(keyword || location || category || jobType);
   const showAll = directory || hasFilters || Boolean(page) || params.view === "all";
@@ -163,8 +163,8 @@ export default async function JobSearch({ searchParams, directory = false }: {
           )}
         </section>
         {!directory && <AboutSection />}
-        {!directory && <ContactSection />}
-        {!directory && <section className="jp-width homepage-section homepage-faq" aria-labelledby="faq-heading">
+        {!directory && <ContactSection authenticated={viewer.authenticated} identity={viewer.contact} />}
+        {!directory && <section id="faq" tabIndex={-1} className="jp-width homepage-section homepage-faq" aria-labelledby="faq-heading">
           <h2 id="faq-heading">Frequently asked questions</h2>
           {[
             ["How do I apply for a job?", "Create a candidate account and sign in, then open a job listing and choose Apply now. Review the requirements, complete your contact details, skills, education, and experience, and upload your résumé. After submitting, you can find the application in your candidate dashboard."],

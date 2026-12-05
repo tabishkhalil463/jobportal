@@ -1,6 +1,8 @@
 import Link from "next/link";
 import ContactForm from "./contact-form";
 import SectionIcon from "./section-icon";
+import { HomeSectionLink } from "./footer-controls";
+import type { ContactIdentity } from "./portal-api";
 
 export function AboutSection() {
   return <section id="about-us" className="jp-width homepage-section home-about" aria-labelledby="about-heading">
@@ -31,9 +33,33 @@ export function AboutSection() {
   </section>;
 }
 
-export function ContactSection() {
+export function ContactSection({ authenticated, identity }: { authenticated: boolean; identity?: ContactIdentity }) {
   return <section id="contact-us" tabIndex={-1} className="jp-width homepage-section home-contact" aria-labelledby="contact-heading">
-    <div className="home-section-heading"><span className="section-eyebrow">Contact us</span><h2 id="contact-heading">How can we help?</h2><p>Have a question about your account, a job listing, or using JobPortal? Send a message with the details so we can understand your request.</p><div className="contact-note"><h3>Looking for an application update?</h3><p>Check your dashboard for the current status. Hiring decisions and interview arrangements are handled by the employer advertising the role.</p><Link className="jp-back-link" href="/dashboard/">View your dashboard <span aria-hidden="true">→</span></Link></div></div>
-    <ContactForm/>
+    <div className="home-section-heading">
+      <span className="section-eyebrow">Contact us</span>
+      <h2 id="contact-heading">How can we help?</h2>
+      <p>Have a question about your account, a job listing, or using JobPortal? Send a message with the details so we can understand your request.</p>
+      <div className="contact-notes">
+        <div className="contact-note">
+          <span className="contact-note-icon"><SectionIcon name="applications" /></span>
+          <div>
+            <h3>Looking for an application update?</h3>
+            <p>Check your dashboard for the current status. Employers handle hiring decisions and interviews.</p>
+            <Link className="jp-back-link" href={authenticated ? "/dashboard/" : "/login/?next=%2Fdashboard%2F"}>
+              View your dashboard <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </div>
+        <div className="contact-note">
+          <span className="contact-note-icon"><SectionIcon name="help" /></span>
+          <div>
+            <h3>Frequently asked questions</h3>
+            <p>Find quick answers to common questions.</p>
+            <HomeSectionLink id="faq" className="jp-back-link">Explore FAQs <span aria-hidden="true">→</span></HomeSectionLink>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ContactForm identity={identity} />
   </section>;
 }

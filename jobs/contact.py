@@ -10,14 +10,26 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 logger = logging.getLogger(__name__)
+MESSAGE_LIMIT = 2000
+
+
+class ContactMessageField(forms.CharField):
+    def to_python(self, value):
+        return super().to_python(value).replace("\r\n", "\n").replace("\r", "\n")
 
 
 class ContactForm(forms.Form):
     name = forms.CharField(min_length=2, max_length=100)
     email = forms.EmailField(max_length=254)
     subject = forms.CharField(max_length=160)
-    message = forms.CharField(max_length=5000)
+    message = ContactMessageField(max_length=MESSAGE_LIMIT, strip=False)
     website = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def clean_message(self):
+        message = self.cleaned_data["message"].strip()
+        if not message:
+            raise forms.ValidationError("Enter a message.")
+        return message
 
     def clean(self):
         cleaned = super().clean()
@@ -33,9 +45,6 @@ class ContactForm(forms.Form):
 @require_POST
 @never_cache
 def contact_api(request):
-    form = ContactForm(request.POST)
-    if not form.is_valid():
-        return JsonResponse({"errors": dict(form.errors)}, status=400)
     if (not settings.CONTACT_EMAIL_ENABLED or not settings.CONTACT_RECIPIENT_EMAIL
             or settings.EMAIL_BACKEND in {"django.core.mail.backends.console.EmailBackend", "django.core.mail.backends.dummy.EmailBackend", "django.core.mail.backends.filebased.EmailBackend"}):
         return JsonResponse({"error": "Messaging is currently unavailable. Please try again later."}, status=503)
@@ -51,6 +60,9 @@ def contact_api(request):
         response = JsonResponse({"error": "Too many messages. Please try again later."}, status=429)
         response["Retry-After"] = "600"
         return response
+    form = ContactForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": dict(form.errors)}, status=400)
     data = form.cleaned_data
     identity = hashlib.sha256(data["email"].lower().encode()).hexdigest()
     key = f"contact-email:{identity}"
