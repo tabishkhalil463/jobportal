@@ -325,7 +325,7 @@ export default function Workflow({ path, account }: { path: string; account: boo
   }
 
   return (
-    <main id="main" tabIndex={-1} className={jobForm ? "job-post-page" : undefined}>
+    <main id="main" tabIndex={-1} className={jobForm ? "job-post-page" : /^\/job\/[^/]+\/apply\/$/.test(path) ? "job-apply-page" : undefined}>
       <section className="jp-page-hero">
         <div className="jp-width">
           <PageNavigation current={page?.title ?? "Loading…"} parent={navigationParent} />
