@@ -36,25 +36,25 @@ export function AboutSection() {
 export function ContactSection({ authenticated, identity }: { authenticated: boolean; identity?: ContactIdentity }) {
   return <section id="contact-us" tabIndex={-1} className="jp-width homepage-section home-contact" aria-labelledby="contact-heading">
     <div className="home-section-heading">
-      <span className="section-eyebrow">Contact us</span>
+      <span className="section-eyebrow">Get in touch</span>
       <h2 id="contact-heading">How can we help?</h2>
-      <p>Have a question about your account, a job listing, or using JobPortal? Send a message with the details so we can understand your request.</p>
+      <p>Have questions about JobPortal? Send us a message and tell us how we can help.</p>
       <div className="contact-notes">
         <div className="contact-note">
           <span className="contact-note-icon"><SectionIcon name="applications" /></span>
           <div>
-            <h3>Looking for an application update?</h3>
-            <p>Check your dashboard for the current status. Employers handle hiring decisions and interviews.</p>
+            <h3>Application updates</h3>
+            <p>View and track your submitted job applications from your dashboard.</p>
             <Link className="jp-back-link" href={authenticated ? "/dashboard/" : "/login/?next=%2Fdashboard%2F"}>
-              View your dashboard <span aria-hidden="true">→</span>
+              View dashboard <span aria-hidden="true">→</span>
             </Link>
           </div>
         </div>
         <div className="contact-note">
-          <span className="contact-note-icon"><SectionIcon name="help" /></span>
+          <span className="contact-note-icon"><SectionIcon name="conversation" /></span>
           <div>
             <h3>Frequently asked questions</h3>
-            <p>Find quick answers to common questions.</p>
+            <p>Find answers to common questions about JobPortal.</p>
             <HomeSectionLink id="faq" className="jp-back-link">Explore FAQs <span aria-hidden="true">→</span></HomeSectionLink>
           </div>
         </div>

@@ -2,8 +2,7 @@ export default function SectionIcon({ name }: { name: string }) {
   const key = name.toLowerCase();
   let shape = <><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V4h8v3M3 12h18M10 12v3h4v-3" /></>;
   if (key === "applications") shape = <><rect x="8" y="2" width="8" height="4" rx="1" /><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 11h1m3 0h4m-8 5h1m3 0h4" /></>;
-  else if (key === "help") shape = <><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8m0 3h.01" /></>;
-  else if (key === "send") shape = <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />;
+  else if (key === "conversation") shape = <path d="M4 4h9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7l-5 4V6a2 2 0 0 1 2-2Zm6 12v1a2 2 0 0 0 2 2h5l5 3V11a2 2 0 0 0-2-2h-2" />;
   else if (/people|human|candidates/.test(key)) shape = <><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 4a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5" /></>;
   else if (/categor/.test(key)) shape = <>{[4,14].flatMap(x => [4,14].map(y => <rect key={x+y} x={x} y={y} width="6" height="6" rx="2" />))}</>;
   else if (/compan/.test(key)) shape = <><path d="M2 21h20M5 21V5h9v16M14 10h5v11M8 8h3M8 12h3M8 16h3" /></>;

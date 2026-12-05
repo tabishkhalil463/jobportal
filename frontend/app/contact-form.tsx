@@ -2,12 +2,11 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import type { ContactIdentity } from "./portal-api";
-import SectionIcon from "./section-icon";
 
 const messageLimit = 2000;
 
 const limits: Record<string, { label: string; max: number; min?: number }> = {
-  name: { label: "Your name", min: 2, max: 100 },
+  name: { label: "Full name", min: 2, max: 100 },
   email: { label: "Email address", max: 254 },
   subject: { label: "Subject", max: 160 },
   message: { label: "Message", max: messageLimit },
@@ -28,9 +27,9 @@ function validate(name: string, raw: string): string[] {
 }
 
 const fields = [
-  { name: "name", label: "Your name", autoComplete: "name", placeholder: "e.g. Sam Taylor", type: "text" },
-  { name: "email", label: "Email address", autoComplete: "email", placeholder: "you@example.com", type: "email" },
-  { name: "subject", label: "Subject", placeholder: "e.g. Help updating my profile", type: "text" },
+  { name: "name", label: "Full name", autoComplete: "name", placeholder: "Enter your name", type: "text" },
+  { name: "email", label: "Email address", autoComplete: "email", placeholder: "Enter your email", type: "email" },
+  { name: "subject", label: "Subject", placeholder: "Enter subject", type: "text" },
 ] as const;
 
 function ContactInput({ field, defaultValue, errors }: {
@@ -38,7 +37,7 @@ function ContactInput({ field, defaultValue, errors }: {
 }) {
   const id = `contact-${field.name}`;
   return <div className="contact-field">
-    <label htmlFor={id}>{field.label} <span aria-hidden="true">*</span></label>
+    <label htmlFor={id}>{field.label}</label>
     <input id={id} name={field.name} type={field.type} placeholder={field.placeholder} defaultValue={defaultValue}
       autoComplete={"autoComplete" in field ? field.autoComplete : undefined} minLength={limits[field.name].min}
       maxLength={limits[field.name].max} required aria-invalid={!!errors?.length}
@@ -116,7 +115,6 @@ export default function ContactForm({ identity }: { identity?: ContactIdentity }
     }}>
     <div className="contact-form-heading">
       <h3 id="contact-form-heading">Send us a message</h3>
-      <p>All fields are required.</p>
     </div>
     <div ref={feedback} tabIndex={-1} className="contact-feedback">{error && <p className="account-error" role="alert">{error}</p>}{success && <p className="contact-success" role="status">{success}</p>}</div>
     <fieldset className="contact-fields" disabled={busy}>
@@ -126,15 +124,17 @@ export default function ContactForm({ identity }: { identity?: ContactIdentity }
       </div>
       <ContactInput field={fields[2]} errors={errors.subject} />
       <div className="contact-field">
-        <label htmlFor="contact-message">Message <span aria-hidden="true">*</span></label>
-        <textarea id="contact-message" name="message" rows={5} placeholder="Tell us how we can help." required
+        <label htmlFor="contact-message">Message</label>
+        <textarea id="contact-message" name="message" rows={5} placeholder="Write your message here…" required
           value={message} onChange={event => setMessage(event.target.value)} aria-invalid={!!messageErrors?.length}
           aria-describedby={messageErrors?.length ? "contact-message-error contact-message-count" : "contact-message-count"} />
         {!!messageErrors?.length && <small id="contact-message-error">{messageErrors.join(" ")}</small>}
-        <small className="contact-count" id="contact-message-count">{messageLength.toLocaleString("en")} / 2,000 characters</small>
       </div>
       <div className="contact-honeypot" aria-hidden="true"><label>Leave this blank<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
-      <button className="primary" type="submit"><SectionIcon name="send" />{busy ? "Sending…" : "Send message"}</button>
+      <div className="contact-actions">
+        <button className="primary" type="submit">{busy ? "Sending…" : "Send message"} <span aria-hidden="true">→</span></button>
+        <small id="contact-message-count">{messageLength.toLocaleString("en")} / 2,000</small>
+      </div>
     </fieldset>
   </form>;
 }
