@@ -31,12 +31,19 @@ export function BackToTop({ className = "footer-top" }: { className?: string } =
 
 
 export function FooterContactLink({ children, label }: { children: ReactNode; label?: string }) {
-  return <Link href="/#contact-us" aria-label={label} title="Contact us" onClick={event => {
+  return <HomeSectionLink id="contact-us" label={label} title="Contact us">{children}</HomeSectionLink>;
+}
+
+export function HomeSectionLink({ id, children, label, title, className }: {
+  id: string; children: ReactNode; label?: string; title?: string; className?: string;
+}) {
+  const href = `/#${id}`;
+  return <Link href={href} aria-label={label} title={title} className={className} onClick={event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const section = document.getElementById("contact-us");
+    const section = document.getElementById(id);
     if (window.location.pathname !== "/" || !section) return;
     event.preventDefault();
-    window.history.replaceState(window.history.state, "", "/#contact-us");
+    window.history.replaceState(window.history.state, "", href);
     section.focus({ preventScroll: true });
     section.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
   }}>{children}</Link>;

@@ -1,4 +1,4 @@
-import { AboutSection, ContactSection } from "./home-info";
+import { AboutSection, ContactSection, FaqSection } from "./home-info";
 import Form from "next/form";
 import Link from "next/link";
 import JobCard from "./job-card";
@@ -54,7 +54,7 @@ export default async function JobSearch({ searchParams, directory = false }: {
   const page = readParam(params, "page", 12);
   const [results, viewer] = await Promise.all([
     getJobs(new URLSearchParams([...query, ["page", page]])),
-    getPortalViewer(await getPortalSession()),
+    getPortalViewer(await getPortalSession(), !directory),
   ]);
   const hasFilters = Boolean(keyword || location || category || jobType);
   const showAll = directory || hasFilters || Boolean(page) || params.view === "all";
@@ -163,16 +163,8 @@ export default async function JobSearch({ searchParams, directory = false }: {
           )}
         </section>
         {!directory && <AboutSection />}
-        {!directory && <ContactSection />}
-        {!directory && <section className="jp-width homepage-section homepage-faq" aria-labelledby="faq-heading">
-          <h2 id="faq-heading">Frequently asked questions</h2>
-          {[
-            ["How do I apply for a job?", "Create a candidate account and sign in, then open a job listing and choose Apply now. Review the requirements, complete your contact details, skills, education, and experience, and upload your résumé. After submitting, you can find the application in your candidate dashboard."],
-            ["How can I track my application?", "Open your candidate dashboard to see your submitted applications and their current status, including Applied, Shortlisted, Interview Scheduled, Hired, or Rejected. Employers update these statuses as they review candidates, so hiring timelines depend on the company advertising the role."],
-            ["Can I save a job to apply later?", "Select the bookmark icon on a job card to save the role to your account. You will need to sign in first, and your bookmark will remain saved when you return. Select it again to remove the job; bookmarking a role does not submit an application."],
-            ["How can employers post jobs and review applicants?", "Create a recruiter account and choose Post a job to publish a vacancy with its requirements, salary, employment type, workplace, and experience level. Your recruiter dashboard lets you manage your listings, review received applications, and update candidate statuses throughout the hiring process."]
-          ].map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
-        </section>}
+        {!directory && <ContactSection authenticated={viewer.authenticated} identity={viewer.contact} />}
+        {!directory && <FaqSection />}
       </main>
       <PortalFooter viewer={viewer} />
     </>

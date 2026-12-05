@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { anonymousViewer, type PortalViewer } from "./portal-chrome";
 
 const djangoOrigin = new URL(process.env.DJANGO_BASE_URL ?? "http://127.0.0.1:8001").origin;
+export type ContactIdentity = { name: string; email: string };
 
 export function fetchPortalApi(path: string, session?: string) {
   return fetch(new URL(path, djangoOrigin), {
@@ -19,10 +20,11 @@ export async function getPortalSession() {
   };
 }
 
-export async function getPortalViewer(session: Awaited<ReturnType<typeof getPortalSession>>): Promise<PortalViewer> {
+export async function getPortalViewer(session: Awaited<ReturnType<typeof getPortalSession>>, includeContact = false):
+  Promise<PortalViewer & { contact?: ContactIdentity }> {
   if (!session.session) return anonymousViewer;
   try {
-    const response = await fetchPortalApi("/api/v1/viewer/", session.session);
+    const response = await fetchPortalApi(includeContact ? "/api/v1/viewer/?include=contact" : "/api/v1/viewer/", session.session);
     if (response.ok) return { ...await response.json(), csrfToken: session.csrfToken };
   } catch {
     // Public pages still work during a backend outage.

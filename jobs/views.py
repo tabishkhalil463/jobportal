@@ -92,11 +92,14 @@ def account_register_api(request):
 @never_cache
 def portal_viewer_api(request):
     role = getattr(getattr(request.user, "userprofile", None), "role", None)
-    return JsonResponse({
+    viewer = {
         "authenticated": request.user.is_authenticated,
         "recruiter": role == "recruiter",
         "legal_renewal_requested": renewal_requested(request.user),
-    })
+    }
+    if request.user.is_authenticated and request.GET.get("include") == "contact":
+        viewer["contact"] = {"name": request.user.get_full_name(), "email": request.user.email}
+    return JsonResponse(viewer)
 
 
 @require_POST

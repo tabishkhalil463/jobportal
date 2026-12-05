@@ -490,9 +490,35 @@ class ContactFormTests(TestCase):
         self.assertIn("\n\nH", mail.outbox[0].body)
 
     def test_contact_rejects_oversized_fields(self):
-        for field, size in [("name",101), ("email",255), ("subject",161), ("message",5001)]:
+        for field, size in [("name",101), ("email",255), ("subject",161), ("message",2001)]:
             with self.subTest(field=field):
                 response = self.client.post(self.url, {**self.payload, field:"x" * size})
                 self.assertEqual(response.status_code, 400)
                 self.assertIn(field, response.json()["errors"])
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_contact_accepts_2000_characters_with_normalized_line_breaks(self):
+        message = "🌟" * 1998 + "\r\nX"
+        response = self.client.post(self.url, {**self.payload, "message": message})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(mail.outbox[0].body.endswith(message.replace("\r\n", "\n")))
+
+    def test_invalid_contact_attempts_count_toward_address_rate_limit(self):
+        for _ in range(20):
+            self.assertEqual(self.client.post(self.url, {}).status_code, 400)
+        result = self.client.post(self.url, self.payload)
+        self.assertEqual(result.status_code, 429)
+        self.assertEqual(result.headers["Retry-After"], "600")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_contact_prefill_is_opt_in_and_requires_a_session(self):
+        viewer_url = reverse("portal_viewer_api")
+        self.assertNotIn("contact", self.client.get(viewer_url, {"include": "contact"}).json())
+        user = get_user_model().objects.create_user(
+            username="contact-user", first_name="Sam", last_name="Taylor", email="sam@example.test",
+        )
+        self.client.force_login(user)
+        self.assertNotIn("contact", self.client.get(viewer_url).json())
+        response = self.client.get(viewer_url, {"include": "contact"})
+        self.assertEqual(response.json()["contact"], {"name": "Sam Taylor", "email": "sam@example.test"})
+        self.assertIn("no-store", response.headers["Cache-Control"])
