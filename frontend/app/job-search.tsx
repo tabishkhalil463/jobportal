@@ -113,7 +113,7 @@ export default async function JobSearch({ searchParams, directory = false }: {
           <section className="jp-width homepage-section" aria-labelledby="categories-heading">
             <div className="results-heading"><h2 id="categories-heading">Explore jobs by category</h2><Link className="jp-back-link" href="/jobs/">Browse all jobs</Link></div>
             <p className="section-intro">Find opportunities in your field of expertise.</p>
-            <div className="category-grid">{results?.categories?.map(category => <Link key={category.id} href={`/jobs/?category=${category.id}#jobs`}><span className="category-icon"><SectionIcon name={category.name} /></span><strong>{category.name}</strong><span className="category-count">{category.job_count} {category.job_count === 1 ? "job" : "jobs"}</span></Link>)}</div>
+            <div className="category-grid">{results?.categories?.slice(0, 16).map(category => <Link key={category.id} href={`/jobs/?category=${category.id}#jobs`}><span className="category-icon"><SectionIcon name={category.name} /></span><strong>{category.name}</strong><span className="category-count">{category.job_count} {category.job_count === 1 ? "job" : "jobs"}</span></Link>)}</div>
           </section>
         </>}
         <section id="jobs"  className="container-shell results" aria-labelledby="jobs-title">
