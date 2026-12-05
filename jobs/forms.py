@@ -152,8 +152,9 @@ class JobForm(forms.ModelForm):
     location = forms.ChoiceField(choices=PAKISTAN_CITIES_FULL, required=True, widget=forms.Select(attrs={'class': 'form-control'}))
     class Meta:
         model = Job
-        fields = ['title', 'company', 'location', 'category', 'salary', 'currency',
+        fields = ['title', 'company', 'company_description', 'location', 'department', 'category', 'salary', 'currency',
                  'description', 'requirements', 'job_type', 'workplace', 'experience_level', 'salary_amount']
+        labels = {'company_description': 'About the company'}
         widgets = {
             'title': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -163,6 +164,7 @@ class JobForm(forms.ModelForm):
                 'class': 'form-control',
                 'placeholder': 'Enter company name'
             }),
+            'company_description': forms.Textarea(attrs={'rows': 4}),
             'category': forms.Select(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={
                 'class': 'form-control rich-text-editor',

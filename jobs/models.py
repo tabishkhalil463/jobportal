@@ -112,6 +112,7 @@ class Job(PublicIdentity):
     company_record = models.ForeignKey(Company, on_delete=models.PROTECT, null=True, blank=True, editable=False, related_name="jobs")
     title = models.CharField(max_length=200)
     company = models.CharField(max_length=200)
+    company_description = models.TextField(blank=True)
     location = models.CharField(max_length=100)
     category = models.ForeignKey(JobCategory, on_delete=models.CASCADE)
     department = models.CharField(max_length=100, blank=True, null=True)

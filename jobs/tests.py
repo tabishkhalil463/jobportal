@@ -1,8 +1,10 @@
 from unittest.mock import patch
 from tempfile import TemporaryDirectory
+from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
@@ -178,6 +180,42 @@ class HiringWorkflowTests(TestCase):
         self.assertEqual(result.status_code, 200)
         self.assertTrue(result.json()["can_manage"])
         self.assertFalse(result.json()["can_apply"])
+
+    def test_job_detail_exposes_company_summary_and_requirement_items(self):
+        self.job.company_description = "<p>Builds tools &amp; reports for local teams.</p>"
+        self.job.description = "<p>Build data pipelines.</p><p>Review results with operations.</p>"
+        self.job.requirements = "<ul><li>Python</li><li>SQL &amp; relational databases</li></ul>\n• Clear communication"
+        self.job.workplace = "Hybrid"
+        self.job.experience_level = "Mid"
+        self.job.department = "Analytics"
+        self.job.save()
+        detail = self.client.get(reverse("job_detail_api", args=[self.job.public_key])).json()
+        self.assertEqual(detail["company_description"], "Builds tools & reports for local teams.")
+        self.assertEqual(detail["description"], "Build data pipelines.\n\nReview results with operations.")
+        self.assertEqual(detail["requirement_items"], ["Python", "SQL & relational databases", "Clear communication"])
+        self.assertEqual(detail["workplace"], "Hybrid")
+        self.assertEqual(detail["experience_level"], "Mid level")
+        self.assertEqual(detail["department"], "Analytics")
+        self.assertEqual(detail["location"], self.job.location)
+
+    def test_demo_refresh_updates_only_demo_text_and_preserves_listing_identity(self):
+        output = StringIO()
+        call_command("seed_demo_jobs", target=Job.objects.filter(is_active=True).count() + 1, stdout=output)
+        demo = Job.objects.get(employer__username="jobportal_demo_employer")
+        original = (demo.public_key, demo.salary, demo.posted_on)
+        self.assertTrue(demo.company_description)
+        Job.objects.filter(pk=demo.pk).update(description="Old demo description", requirements="Old demo requirements")
+        call_command("seed_demo_jobs", refresh_details=True, target=0, stdout=output)
+        demo.refresh_from_db()
+        self.job.refresh_from_db()
+        self.assertEqual((demo.public_key, demo.salary, demo.posted_on), original)
+        self.assertNotEqual(demo.description, "Old demo description")
+        self.assertEqual(len(demo.requirements.splitlines()), 7)
+        self.assertGreaterEqual(len(demo.company_description.split()), 85)
+        self.assertGreaterEqual(len(demo.description.split()), 80)
+        self.assertEqual(demo.department, "Platform Engineering")
+        self.assertEqual(self.job.description, self.job_data["description"])
+        self.assertEqual(self.job.requirements, self.job_data["requirements"])
 
     def test_login_api_requires_csrf_and_rejects_an_external_redirect(self):
         self.recruiter.set_password("A-demo-password-513!")
@@ -435,17 +473,20 @@ class PublicIdentifierMigrationTests(TransactionTestCase):
             model = apps.get_model("jobs", "Job")
             jobs = [model.objects.create(title=f"Engineer {index}", company="Migration Studio", employer_id=user.pk, category_id=category.pk, location="Lahore", salary="100000", description="Role", requirements="Skills", job_type="Full-time") for index in range(2)]
             saved = apps.get_model("jobs", "SavedJob").objects.create(user_id=user.pk, job_id=jobs[0].pk)
-            MigrationExecutor(connection).migrate(new_target)
-            upgraded = list(Job.objects.filter(pk__in=[job.pk for job in jobs]))
+            executor = MigrationExecutor(connection)
+            executor.migrate(new_target)
+            upgraded_model = executor.loader.project_state(new_target).apps.get_model("jobs", "Job")
+            upgraded = list(upgraded_model.objects.filter(pk__in=[job.pk for job in jobs]))
             self.assertEqual(len({job.public_id for job in upgraded}), 2)
             self.assertTrue(all(job.public_id.version == 4 and job.slug for job in upgraded))
             self.assertEqual(upgraded[0].category_id, category.pk)
             self.assertEqual(upgraded[0].employer_id, user.pk)
             self.assertEqual(upgraded[0].company_record_id, upgraded[1].company_record_id)
-            from .models import SavedJob
-            self.assertEqual(SavedJob.objects.get(pk=saved.pk).job_id, jobs[0].pk)
+            saved_model = executor.loader.project_state(new_target).apps.get_model("jobs", "SavedJob")
+            self.assertEqual(saved_model.objects.get(pk=saved.pk).job_id, jobs[0].pk)
         finally:
-            MigrationExecutor(connection).migrate(new_target)
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes())
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", CONTACT_EMAIL_ENABLED=True, CONTACT_RECIPIENT_EMAIL="owner@example.test", DEFAULT_FROM_EMAIL="portal@example.test")

@@ -102,13 +102,17 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .jp-page-hero h1 { font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 750; letter-spacing: -.04em; line-height: 1.12; overflow-wrap: anywhere; }
 .jp-back-link { display: inline-block; color: var(--teal); font-weight: 650; }
 .jp-back-link:hover { text-decoration: underline; }
-.job-detail-company { margin-top: 1rem; color: var(--teal); font-weight: 650; }
+.job-detail-company { margin-top: 1rem; color: var(--muted); font-weight: 650; }
+.job-detail-navigation { display:flex; justify-content:flex-end; }
 .job-detail-location { margin-top: .55rem; color: var(--muted); }
 .job-detail-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 1rem; padding-block: 1.75rem 3rem; }
 .job-detail-panel { min-width: 0; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: .9rem; background: var(--paper); overflow-wrap: anywhere; }
 .job-detail-panel h2 { font-size: 1.2rem; font-weight: 750; margin-bottom: .65rem; }
 .job-detail-panel p { white-space: pre-line; color: var(--muted); }
-.job-detail-panel p + h2 { margin-top: 1.25rem; }
+.job-detail-content section + section { margin-top:1.25rem; }
+.job-detail-content p + p { margin-top:.75rem; }
+.job-detail-content ul { list-style:disc; padding-inline-start:1.3rem; color:var(--muted); }
+.job-detail-content li + li { margin-top:.35rem; }
 .job-detail-facts dl { display: grid; gap: .75rem; margin-bottom: 1rem; }
 .job-detail-facts dt { color: var(--muted); font-size: .85rem; }
 .job-detail-facts dd { font-weight: 650; }
@@ -295,6 +299,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .polished-job-card .job-card-bottom { flex-direction:row; align-items:center; gap:.75rem; padding-top:1rem; margin-top:auto; }
 .polished-job-card time { display:flex; align-items:center; gap:.3rem; color:var(--muted); font-size:.75rem; }
 .polished-job-card .job-card-bottom .primary { display:inline-flex; align-items:center; gap:.5rem; min-height:2.4rem; padding:.4rem .65rem; font-size:.8rem; }
+.job-role-link > :first-child { min-width:8ch; }
 .polished-job-card .job-save-control button { border:0; background:transparent; color:var(--muted); }
 .polished-job-card .job-save-control button[aria-pressed=true] { color:var(--teal); background:var(--wash); }
 
