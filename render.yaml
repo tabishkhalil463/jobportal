@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: bash deploy/render-build.sh
-    startCommand: python manage.py migrate --noinput && python manage.py populate_categories && gunicorn jobportal.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --access-logfile -
+    startCommand: python manage.py migrate --noinput && python manage.py populate_categories && python manage.py seed_portfolio_jobs --if-enabled && gunicorn jobportal.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --access-logfile -
     healthCheckPath: /health/
     envVars:
       - key: PYTHON_VERSION
@@ -19,6 +19,8 @@ services:
         value: "true"
       - key: JOB_NOTIFICATIONS_ENABLED
         value: "false"
+      - key: SEED_PORTFOLIO_JOBS
+        value: "true"
       - key: CONTACT_EMAIL_ENABLED
         value: "true"
       - key: EMAIL_BACKEND

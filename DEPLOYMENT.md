@@ -21,6 +21,15 @@ The new database starts empty. Your computer's existing MySQL data does not move
 automatically. Do not run demo seed commands if you want only genuine postings.
 The deployment automatically creates the tables and category choices.
 
+For this portfolio deployment the blueprint also enables `SEED_PORTFOLIO_JOBS=true`.
+This creates 100 fictional but realistic listings spanning all 39 categories,
+all employment/experience/workplace choices, eight Pakistani cities, PKR salaries
+and selected USD-paid remote roles, with posting dates across the last 60 days.
+These are illustrative vacancies, not verified real recruitment offers or salary
+survey figures. Repeated startups do not duplicate jobs, overwrite recruiter
+listings or reset posting dates. Set the flag to `false` if you do not want to add
+the catalog. Existing portfolio listings remain when the flag is disabled.
+
 ## 2. Create private Supabase file storage
 
 1. Sign in at https://supabase.com/dashboard and create a project.
