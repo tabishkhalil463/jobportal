@@ -45,17 +45,16 @@ does not handle sign-in; Django still owns accounts and sessions in Neon.
 Render Free blocks SMTP ports 25, 465 and 587. Gmail app-password SMTP will not
 work there. Use the supported HTTPS backend instead:
 
-1. Create a Resend account at https://resend.com.
-2. Add a domain you own and complete its DNS verification.
-3. Create a sending API key.
-4. Choose a sender on that verified domain, e.g. `JobPortal <noreply@example.com>`.
-
-Resend's default testing domain cannot deliver password resets to arbitrary
-users. A verified domain is needed for unrestricted recipients; the free
-`vercel.app`/`onrender.com` subdomains are not domains you can verify in Resend.
-If you do not own a domain, finish website deployment first and keep email off
-until you have a suitable email provider/sender. Do not claim email is working
-until a real reset and Contact Us message arrive.
+1. Create a free Brevo account at https://www.brevo.com and verify your account.
+2. In Senders, add the name `JobPortal` and an email address you own. Complete
+   sender verification. For this demo a verified free-address sender can be used;
+   Brevo may rewrite the sender address to its compliant domain.
+3. Generate a restricted API key with **Transactional email: All** and all other
+   permissions **None**. Save it privately. This is an API key, not an SMTP key.
+4. Use that verified address in `DEFAULT_FROM_EMAIL`, e.g.
+   `JobPortal <your-verified-address@gmail.com>`.
+5. Your account may require transactional sending activation by Brevo. Verify
+   delivery with inboxes you own before inviting other users.
 
 Only password resets and Contact Us emails are enabled by the configuration
 below. Welcome, job-posting, application and status emails remain disabled.
@@ -89,7 +88,7 @@ Use the stable production address, not a per-commit preview address.
 | `SUPABASE_S3_REGION` | Supabase S3 region |
 | `SUPABASE_S3_ACCESS_KEY_ID` | Supabase S3 Access Key ID |
 | `SUPABASE_S3_SECRET_ACCESS_KEY` | Supabase S3 Secret Access Key |
-| `RESEND_API_KEY` | Resend sending API key |
+| `BREVO_API_KEY` | Brevo transactional email API key |
 | `DEFAULT_FROM_EMAIL` | Your verified sender, e.g. `JobPortal <noreply@example.com>` |
 | `CONTACT_RECIPIENT_EMAIL` | Inbox that should receive Contact Us messages |
 
@@ -101,7 +100,7 @@ DJANGO_TRUST_PROXY_SSL=true
 DJANGO_SECURE_SSL_REDIRECT=true
 JOB_NOTIFICATIONS_ENABLED=false
 CONTACT_EMAIL_ENABLED=true
-EMAIL_BACKEND=anymail.backends.resend.EmailBackend
+EMAIL_BACKEND=anymail.backends.brevo.EmailBackend
 SUPABASE_STORAGE_ENABLED=true
 SUPABASE_STORAGE_BUCKET=jobportal-private
 ```
@@ -179,4 +178,4 @@ Provider references:
 [Supabase S3 credentials](https://supabase.com/docs/guides/storage/s3/authentication),
 [Neon connections](https://neon.com/docs/connect/connect-from-any-app),
 [Vercel Hobby terms](https://vercel.com/docs/plans/hobby),
-[Resend email backend](https://anymail.dev/en/stable/esps/resend/).
+[Brevo email backend](https://anymail.dev/en/stable/esps/brevo/).

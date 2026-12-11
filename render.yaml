@@ -22,7 +22,7 @@ services:
       - key: CONTACT_EMAIL_ENABLED
         value: "true"
       - key: EMAIL_BACKEND
-        value: anymail.backends.resend.EmailBackend
+        value: anymail.backends.brevo.EmailBackend
       - key: SUPABASE_STORAGE_ENABLED
         value: "true"
       - key: DATABASE_URL
@@ -43,7 +43,7 @@ services:
         sync: false
       - key: SUPABASE_STORAGE_BUCKET
         value: jobportal-private
-      - key: RESEND_API_KEY
+      - key: BREVO_API_KEY
         sync: false
       - key: DEFAULT_FROM_EMAIL
         sync: false
